@@ -13,20 +13,20 @@ import { downloadCsv, downloadExcel } from '../../utils/tableExport';
 
 const COLS = [
   { id: 'date', label: 'Date' },
-  { id: 'adsSpend', label: 'Ads spend', fmt: 'money' },
-  { id: 'impressions', label: 'Impressions', fmt: 'num' },
+  { id: 'adsSpend', label: 'Ad spend', fmt: 'money' },
+  { id: 'impressions', label: 'Ad views', fmt: 'num' },
   { id: 'clicks', label: 'Clicks', fmt: 'num' },
-  { id: 'ctr', label: 'CTR', fmt: 'pct' },
-  { id: 'ecpm', label: 'Ads eCPM', fmt: 'ecpm' },
-  { id: 'earn', label: 'Earn', fmt: 'money' },
-  { id: 'otherExpenses', label: 'Expenses', fmt: 'money' },
-  { id: 'profitSpend', label: 'Profit (spend)', fmt: 'money', tone: true },
-  { id: 'profitExpense', label: 'Profit (expenses)', fmt: 'money', tone: true },
-  { id: 'roiSpendPercent', label: 'ROI spend %', fmt: 'pct', tone: true },
-  { id: 'roiExpensePercent', label: 'ROI expenses %', fmt: 'pct', tone: true },
+  { id: 'ctr', label: 'Click rate', fmt: 'pct' },
+  { id: 'ecpm', label: 'Cost per 1,000 views', fmt: 'ecpm' },
+  { id: 'earn', label: 'Earnings', fmt: 'money' },
+  { id: 'otherExpenses', label: 'Other expenses', fmt: 'money' },
+  { id: 'profitSpend', label: 'Profit after ad spend', fmt: 'money', tone: true },
+  { id: 'profitExpense', label: 'Profit after expenses', fmt: 'money', tone: true },
+  { id: 'roiSpendPercent', label: 'ROI on ad spend', fmt: 'pct', tone: true },
+  { id: 'roiExpensePercent', label: 'ROI on expenses', fmt: 'pct', tone: true },
   { id: 'gst', label: 'GST (3%)', fmt: 'money' },
   { id: 'profitAfterGst', label: 'Profit after GST', fmt: 'money', tone: true },
-  { id: 'roiAfterGst', label: 'ROI after GST %', fmt: 'pct', tone: true },
+  { id: 'roiAfterGst', label: 'ROI after GST', fmt: 'pct', tone: true },
 ];
 
 // GST charged on the Ads spend. Profit after GST = earn - spend - GST; ROI after GST = that profit / (spend + GST).
@@ -85,7 +85,12 @@ export default function RoiDateTable({
     const v = parseFloat(e.target.value);
     if (Number.isFinite(v) && v >= 0 && v <= 100) { try { localStorage.setItem(GST_KEY, String(v)); } catch { /* ignore */ } }
   };
-  const cols = COLS.map((c) => (c.id === 'gst' ? { ...c, label: `GST (${gstPct}%)` } : c));
+  // No other expenses recorded: hide the three expense-based columns so the table fits and reads simply.
+  const noExpenses = !(dailyRows || []).some((r) => Number(r.otherExpenses) > 0)
+    && !(accountRows || []).some((a) => (a.rows || []).some((r) => Number(r.otherExpenses) > 0));
+  const cols = COLS
+    .filter((c) => !(noExpenses && ['otherExpenses', 'profitExpense', 'roiExpensePercent'].includes(c.id)))
+    .map((c) => (c.id === 'gst' ? { ...c, label: `GST (${gstPct}%)` } : c));
   const { rows, total } = useMemo(() => {
     if (byAccount) {
       const per = accountRows.map((a) => ({ ...buildDateTable(a.rows).total, date: a.name, id: a.id })).filter((r) => r.date);
@@ -111,6 +116,25 @@ export default function RoiDateTable({
     return { rows: grouped.map((r) => withGst(r, gstPct / 100)), total: withGst(t.total, gstPct / 100) };
   }, [dailyRows, groupBy, gstPct, accountRows, byAccount]);
   const sorted = useMemo(() => (byAccount || dir === 'desc' ? rows : [...rows].reverse()), [rows, dir, byAccount]);
+  const [density, setDensity] = useState('comfortable');
+
+  // Visual data encoding: percent-type ROI columns are bounded, comparable ratios —
+  // same relative-fill recipe used by DynamicReportTable and RoiCountryTreeTable —
+  // scaled to the rows currently on screen (the total row is excluded, same as
+  // elsewhere, since it isn't a peer to compare against).
+  const pctMax = useMemo(() => {
+    const maxes = {};
+    cols.forEach((c) => {
+      if (c.fmt !== 'pct') return;
+      let max = 0;
+      sorted.forEach((r) => {
+        const n = Number(r[c.id]);
+        if (Number.isFinite(n) && n > max) max = n;
+      });
+      if (max > 0) maxes[c.id] = max;
+    });
+    return maxes;
+  }, [cols, sorted]);
 
   const exportCsv = () => downloadCsv(
     exportName,
@@ -155,10 +179,26 @@ export default function RoiDateTable({
               <button type="button" className="btn-reset table-tool-btn" onClick={exportExcel}>Excel</button>
             </>
           )}
+          <div className="table-density-toggle" role="group" aria-label="Table density">
+            <button
+              type="button"
+              className={`table-density-btn${density === 'compact' ? ' active' : ''}`}
+              onClick={() => setDensity('compact')}
+            >
+              Compact
+            </button>
+            <button
+              type="button"
+              className={`table-density-btn${density === 'comfortable' ? ' active' : ''}`}
+              onClick={() => setDensity('comfortable')}
+            >
+              Comfortable
+            </button>
+          </div>
         </div>
       </div>
       <div className="table-wrap">
-        <table className="data-table responsive-table report-table reporting-table">
+        <table className={`data-table responsive-table report-table reporting-table report-table--${density}`}>
           <thead>
             <tr>
               {cols.map((c) => (
@@ -180,11 +220,19 @@ export default function RoiDateTable({
               ))
             ) : sorted.map((r) => (
               <tr key={r.id || r.date}>
-                {cols.map((c) => (
+                {cols.map((c) => {
+                  const barMax = c.fmt === 'pct' ? pctMax[c.id] : null;
+                  const n = Number(r[c.id]);
+                  return (
                   <td
                     key={c.id}
                     data-label={c.label}
-                    className={[c.tone ? roiToneClass(r[c.id]) : '', c.id === 'earn' ? 'roi-earn-cell' : ''].filter(Boolean).join(' ') || undefined}
+                    className={[
+                      c.tone ? roiToneClass(r[c.id]) : '',
+                      c.id === 'earn' ? 'roi-earn-cell' : '',
+                      barMax ? 'rpt-bar-cell' : '',
+                    ].filter(Boolean).join(' ') || undefined}
+                    style={barMax && Number.isFinite(n) ? { '--rpt-bar-pct': `${Math.min(100, Math.max(0, (n / barMax) * 100))}%` } : undefined}
                   >
                     {c.id === 'earn' ? (
                       <>
@@ -202,7 +250,8 @@ export default function RoiDateTable({
                       </>
                     ) : render(r, c, currency)}
                   </td>
-                ))}
+                  );
+                })}
               </tr>
             ))}
           </tbody>

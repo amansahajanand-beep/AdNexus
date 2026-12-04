@@ -30,7 +30,7 @@ import { useAuth } from '../../store/useAuth';
 import usePublisherReport from '../../hooks/usePublisherReport';
 import { adsenseFilterKeysForUser } from '../../utils/auth/permissions';
 
-const ACCENT = '#D97706';
+const ACCENT = '#D4A24C';
 
 function money(n) {
   return `US$${(Number(n) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -92,8 +92,7 @@ export default function AdSenseDashboard() {
     <div className="dashboard-page page product-page product-page--adsense">
       <PageHeader
         title="AdSense Dashboard"
-        subtitle="Web & content monetization overview — charts load for the selected dates; inventory filters refine them"
-        summary={report.filterSummary}
+        subtitle="See how your websites earn from ads and how that is trending. Pick dates, then press Apply Filter."
       >
         <GoogleSheetsButton />
         {canFilter && (
@@ -169,13 +168,14 @@ export default function AdSenseDashboard() {
       <section className="chart-card product-chart-wide">
         <div className="chart-card-head">
           <h3 className="chart-card-title">Earnings vs page views</h3>
+          <p className="chart-card-sub">How much your sites earned compared with how many pages were viewed.</p>
         </div>
         <div className="chart-card-body" style={{ height: 280 }}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={trend} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="adsenseEarn" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={ACCENT} stopOpacity={0.3} />
+                  <stop offset="5%" stopColor={ACCENT} stopOpacity={0.16} />
                   <stop offset="95%" stopColor={ACCENT} stopOpacity={0.02} />
                 </linearGradient>
               </defs>
@@ -188,7 +188,7 @@ export default function AdSenseDashboard() {
               {report.visibility.revenue !== false ? (
                 <Area yAxisId="left" type="monotone" dataKey="earnings" name="Earnings" stroke={ACCENT} fill="url(#adsenseEarn)" strokeWidth={2} />
               ) : null}
-              <Area yAxisId="right" type="monotone" dataKey="pageViews" name="Page views" stroke={CHART_SERIES.secondary || '#64748B'} fill="transparent" strokeWidth={2} />
+              <Area yAxisId="right" type="monotone" dataKey="pageViews" name="Page views" stroke={CHART_SERIES.secondary || '#737B8C'} fill="transparent" strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -198,6 +198,7 @@ export default function AdSenseDashboard() {
         <section className="chart-card">
           <div className="chart-card-head">
             <h3 className="chart-card-title">Top sites by earnings</h3>
+          <p className="chart-card-sub">Your highest-earning websites in this period.</p>
           </div>
           <div className="chart-card-body" style={{ height: 240 }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -214,6 +215,7 @@ export default function AdSenseDashboard() {
         <section className="chart-card">
           <div className="chart-card-head">
             <h3 className="chart-card-title">Earnings by country</h3>
+          <p className="chart-card-sub">Where your earnings come from.</p>
           </div>
           <div className="chart-card-body" style={{ height: 240 }}>
             <ResponsiveContainer width="100%" height="100%">

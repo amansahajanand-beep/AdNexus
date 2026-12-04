@@ -4,6 +4,7 @@ import { admobAPI, adsenseAPI } from '../../utils/api';
 import Button from '../ui/Button';
 import { getUserFacingMessage, logErrorForDebug } from '../../utils/userFacingError';
 import { confirmDialog } from '../../hooks/useConfirmDialog';
+import { SkeletonTable } from '../ui/Skeleton';
 
 function formatSyncAt(iso) {
   if (!iso) return '—';
@@ -180,9 +181,9 @@ export default function ProductAccountsAdmin({
           <div>
             <h3 style={{ margin: '0 0 8px', fontSize: 16 }}>{title || `${label} accounts`}</h3>
             <p style={{ margin: 0, color: 'var(--muted)', fontSize: 13, lineHeight: 1.5, maxWidth: 520 }}>
-              Connect a Google {label} account under this org. Data syncs into the {label} dashboard
-              (separate from GAM). Enable the {label} API on your Google Cloud project and add the
-              redirect URI to the OAuth client.
+              Connect your Google {label} account so its earnings show in the {label} dashboard (kept separate from
+              Ad Manager). Before connecting, make sure the {label} API is switched on in your Google Cloud project
+              and the redirect URI is added to the OAuth client.
             </p>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -228,7 +229,7 @@ export default function ProductAccountsAdmin({
 
         <div className="table-scroll" style={{ marginTop: 18 }}>
           {loading ? (
-            <p style={{ color: 'var(--muted)', fontSize: 13 }}>Loading…</p>
+            <SkeletonTable rows={3} cols={4} label="Loading accounts" />
           ) : !accounts.length ? (
             <p style={{ color: 'var(--muted)', fontSize: 13 }}>
               No {label} accounts yet. Click Connect with Google.

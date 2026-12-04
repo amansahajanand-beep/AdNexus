@@ -6,6 +6,7 @@ import { clientsAPI, setToken } from '../../utils/api';
 import { authSuccess } from '../../store/actions/authActions';
 import { clearReportPages } from '../../store/slices/reportSlice';
 import { getUserFacingMessage, logErrorForDebug } from '../../utils/userFacingError';
+import { SkeletonText } from '../ui/Skeleton';
 
 const MASK = '••••••••';
 
@@ -137,7 +138,7 @@ export default function ClientSettings() {
     }
   };
 
-  if (loading) return <div className="spinner" />;
+  if (loading) return <SkeletonText lines={5} label="Loading settings" />;
 
   const connectedNetworks = (networks || []).filter((n) => !n.isPending);
   const gamConnected = Boolean(info?.gamConnected) || connectedNetworks.length > 0;

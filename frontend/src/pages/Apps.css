@@ -22,7 +22,7 @@
   height: 36px; padding: 0 10px; background: var(--surface); color: var(--text);
   border: 1px solid var(--border); font-family: inherit;
 }
-.apps-toolbar select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15); }
+.apps-toolbar select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent); }
 .apps-count { font-size: 12px; color: var(--muted); margin-left: auto; white-space: nowrap; }
 
 .apps-table-wrap { max-height: 72vh; }
@@ -37,7 +37,7 @@
 .apps-table th { white-space: nowrap; }
 .apps-table th.is-sortable { cursor: pointer; user-select: none; }
 .apps-table th.is-sortable:hover { color: var(--text); }
-.apps-table .sort-ind { margin-left: 4px; font-size: 10px; color: var(--accent); }
+.apps-table .sort-ind { margin-left: 4px; font-size: 10px; color: var(--accent-text); }
 .apps-table td { white-space: nowrap; }
 .apps-table td.left, .apps-table th.left { text-align: left; }
 .apps-table td.num, .apps-table th.num { text-align: right; }
@@ -47,32 +47,67 @@
 .apps-sub { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
 .apps-pkg { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--text-secondary); }
 .apps-empty { padding: 40px 16px; text-align: center; color: var(--muted); }
+.apps-empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.apps-empty-icon { color: var(--muted); opacity: 0.9; margin-bottom: 8px; }
+.apps-empty-title { font-size: 14px; font-weight: 600; color: var(--text); margin: 0; }
+.apps-empty-hint { font-size: 12.5px; color: var(--muted); margin: 0; }
+
+/* Adaptive density: same recipe as .report-table--compact/--comfortable */
+.apps-table--comfortable th, .apps-table--comfortable td { padding: 11px 14px; }
+.apps-table--compact th, .apps-table--compact td { padding: 6px 10px; font-size: 12px; }
+
+/* Visual data encoding: a faint fill behind the ROAS figure, sized relative to the
+   best-performing app in the full (unfiltered) list — lets you spot standouts
+   without reading every number. Text stays fully opaque/legible on top. */
+/* Visual data encoding: an inset "data bar" pill, not a full-cell-height fill —
+   a full-height gradient left adjacent rows' fills touching top-to-bottom with no
+   gap, so they visually fused into one continuous shape instead of reading as
+   discrete per-row bars. The pill's fixed height + vertical margin guarantees a
+   visible gap between every row regardless of row height or border contrast, and
+   z-index: -1 keeps it strictly behind this cell's own text (never covering it or
+   bleeding into neighboring cells — position: relative on the cell makes it the
+   containing block, so the bar is physically clipped to that one cell's box). */
+.apps-roas-cell { position: relative; background: none; }
+.apps-roas-cell::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 16px;
+  width: var(--roas-pct, 0%);
+  max-width: calc(100% - 16px);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: 4px;
+  pointer-events: none;
+}
 
 .apps-badge { display: inline-flex; align-items: center; padding: 3px 10px; font-size: 11px; font-weight: 600; }
-.apps-badge--status-active { background: var(--success-soft); color: var(--success); }
-.apps-badge--status-paused { background: var(--warning-soft); color: var(--warning); }
+.apps-badge--status-active { background: var(--success-soft); color: var(--success-text); }
+.apps-badge--status-paused { background: var(--warning-soft); color: var(--warning-text); }
 .apps-badge--status-inactive { background: var(--bg-soft); color: var(--muted); }
-.apps-badge--signal-scale { background: var(--success-soft); color: var(--success); }
-.apps-badge--signal-optimize { background: var(--accent-soft); color: var(--accent); }
-.apps-badge--signal-watch { background: var(--warning-soft); color: var(--warning); }
-.apps-badge--signal-pause { background: var(--danger-soft); color: var(--danger); }
+.apps-badge--signal-scale { background: var(--success-soft); color: var(--success-text); }
+.apps-badge--signal-optimize { background: var(--accent-soft); color: var(--accent-text); }
+.apps-badge--signal-watch { background: var(--warning-soft); color: var(--warning-text); }
+.apps-badge--signal-pause { background: var(--danger-soft); color: var(--danger-text); }
 
 .apps-change { font-weight: 600; font-variant-numeric: tabular-nums; }
-.apps-change.up, .apps-pos { color: var(--success); }
-.apps-change.down, .apps-neg { color: var(--danger); }
+.apps-change.up, .apps-pos { color: var(--success-text); }
+.apps-change.down, .apps-neg { color: var(--danger-text); }
 .apps-change.is-flat { color: var(--muted); }
 
 .apps-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
 .apps-pager-btns { display: flex; gap: 6px; align-items: center; }
 
-.apps-kpi-strip .gam-overview-metrics { grid-template-columns: repeat(4, 1fr); }
+.apps-kpi-strip .gam-overview-metrics { grid-template-columns: minmax(170px, 1.6fr) minmax(130px, 1fr) minmax(130px, 1fr) minmax(130px, 1fr); }
 @media (max-width: 1100px) { .apps-kpi-strip .gam-overview-metrics { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .apps-kpi-strip .gam-overview-metrics { grid-template-columns: 1fr; } }
 
 /* Detail page */
 .apps-back {
   display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;
-  color: var(--accent); text-decoration: none; width: fit-content;
+  color: var(--accent-text); text-decoration: none; width: fit-content;
 }
 .apps-back:hover { text-decoration: underline; }
 .apps-detail-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 4px; }

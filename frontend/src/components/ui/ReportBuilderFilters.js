@@ -8,6 +8,7 @@ import {
   DEFAULT_REPORT_METRICS,
   dimensionsToChips,
   metricsToChips,
+  humanizeId,
 } from '../../utils/report/gamReportCatalog';
 
 export {
@@ -84,7 +85,7 @@ function FilterCategory({
 }
 
 function FilterColumn({
-  title, hint, categories, selected, onChange, disabled, search, onSearchChange, expandAll, onToggleExpand,
+  noun, title, hint, categories, selected, onChange, disabled, search, onSearchChange, expandAll, onToggleExpand,
 }) {
   const q = search.trim().toLowerCase();
   const filtered = useMemo(() => {
@@ -148,14 +149,20 @@ function FilterColumn({
     <div className="gam-filter-column">
       <div className="gam-filter-column-head">
         <div className="gam-filter-column-top">
-          <div className="filter-section-head">
+          <div className="filter-section-head rpt-step-head">
             <span className="filter-section-title">{title}</span>
-            <span className="filter-section-hint">{hint} · {optionCount} options</span>
+            <span className="filter-section-hint">{hint}</span>
+            <span className={`rpt-sel-count${selected.length ? ' has' : ''}`}>{selected.length} selected</span>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" className="btn-reset gam-expand-btn" onClick={handleSelectAll} disabled={disabled}>
-              {allSelected ? 'Deselect All' : 'Select All'}
+              {allSelected ? 'Deselect all' : (q ? 'Select matches' : 'Select all')}
             </button>
+            {selected.length > 0 && (
+              <button type="button" className="btn-reset gam-expand-btn" onClick={() => onChange([])} disabled={disabled}>
+                Clear
+              </button>
+            )}
             {onToggleExpand && (
               <button type="button" className="btn-reset gam-expand-btn" onClick={onToggleExpand}>
                 {expandAll ? 'Collapse' : 'Expand all'}
@@ -166,7 +173,7 @@ function FilterColumn({
         <input
           type="search"
           className="gam-filter-column-search"
-          placeholder={`Search ${title.toLowerCase()} — paste comma-separated, Enter to select`}
+          placeholder={`Search ${noun || title.toLowerCase()} (e.g. country, revenue) — paste a list and press Enter`}
           value={search}
           onChange={e => onSearchChange(e.target.value)}
           onKeyDown={handleSearchKeyDown}
@@ -203,6 +210,33 @@ function FilterColumn({
   );
 }
 
+const LABELS = (() => {
+  const m = {};
+  [...GAM_DIMENSION_CATEGORIES, ...GAM_METRIC_CATEGORIES].forEach(c => c.items.forEach(i => { m[i.id] = i.label; }));
+  return m;
+})();
+
+function SelectedSummary({ dimensions, metrics, disabled, onDimensionsChange, onMetricsChange }) {
+  if (!dimensions.length && !metrics.length) return null;
+  const group = (label, ids, onChange) => ids.length > 0 && (
+    <div className="rpt-sel-group">
+      <span className="rpt-sel-group-label">{label}</span>
+      {ids.map(id => (
+        <button key={id} type="button" className="rpt-sel-chip" disabled={disabled}
+          onClick={() => onChange(ids.filter(x => x !== id))} title="Click to remove">
+          {LABELS[id] || humanizeId(id)}<span aria-hidden> ×</span>
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <div className="rpt-sel-summary" aria-label="Your selection">
+      {group('Rows by', dimensions, onDimensionsChange)}
+      {group('Numbers', metrics, onMetricsChange)}
+    </div>
+  );
+}
+
 export default function ReportBuilderFilters({
   dimensions = DEFAULT_REPORT_DIMENSIONS,
   metrics = DEFAULT_REPORT_METRICS,
@@ -218,13 +252,18 @@ export default function ReportBuilderFilters({
   return (
     <div className="gam-report-builder-wrap">
       <p className="gam-filter-toolbar-note">
-        {GAM_CATALOG_STATS.dimensions} dimensions · {GAM_CATALOG_STATS.metrics} metrics
-        {' · '}{dimensions.length} + {metrics.length} selected
+        {GAM_CATALOG_STATS.dimensions} breakdowns and {GAM_CATALOG_STATS.metrics} numbers to choose from
+        {' · '}<strong>{dimensions.length}</strong> breakdown(s) + <strong>{metrics.length}</strong> number(s) selected
       </p>
+      <SelectedSummary
+        dimensions={dimensions} metrics={metrics} disabled={disabled}
+        onDimensionsChange={onDimensionsChange} onMetricsChange={onMetricsChange}
+      />
       <div className="gam-report-builder">
         <FilterColumn
-          title="Dimensions"
-          hint="Step 1"
+          noun="breakdowns"
+          title="Break down by"
+          hint="Rows of the report, e.g. Date, Country, Site"
           categories={GAM_DIMENSION_CATEGORIES}
           selected={dimensions}
           onChange={onDimensionsChange}
@@ -235,8 +274,9 @@ export default function ReportBuilderFilters({
           onToggleExpand={() => setExpandDims(v => !v)}
         />
         <FilterColumn
-          title="Metrics"
-          hint="Step 2"
+          noun="numbers"
+          title="Pick the numbers"
+          hint="Columns, e.g. Revenue, Impressions, CTR"
           categories={GAM_METRIC_CATEGORIES}
           selected={metrics}
           onChange={onMetricsChange}

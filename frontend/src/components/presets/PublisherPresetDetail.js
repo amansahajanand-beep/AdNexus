@@ -18,14 +18,14 @@ const PRODUCTS = {
     label: 'AdMob',
     breakdownDim: 'app',
     pages: { dashboard: PRESET_PAGES.admob, reporting: PRESET_PAGES.admobReporting },
-    accent: '#EA4335',
+    accent: '#5B9A8B',
   },
   adsense: {
     api: adsenseAPI,
     label: 'AdSense',
     breakdownDim: 'site',
     pages: { dashboard: PRESET_PAGES.adsense, reporting: PRESET_PAGES.adsenseReporting },
-    accent: '#D97706',
+    accent: '#D4A24C',
   },
 };
 

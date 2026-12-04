@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 /* Small, dependency-free charts for the AI analysis: trend line, period comparison, ranked bars and a share ring.
    Everything animates in with CSS (see .aic-* in App.css) and respects reduced motion. */
 
-const DONUT_COLORS = ['var(--accent)', '#8B5CF6', '#0EA5E9', '#14B8A6', '#F59E0B', 'var(--border-strong)'];
+const DONUT_COLORS = ['#3978F6', '#5B9A8B', '#D4A24C', '#C26D5C', '#5B9AFF', '#7A8794'];
 
 const W = 640;
 const H = 190;

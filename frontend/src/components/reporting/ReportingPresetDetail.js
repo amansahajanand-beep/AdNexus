@@ -16,6 +16,8 @@ import { buildReportColumns, summarizeReportingRows } from '../../utils/report/d
 import { enrichReportRows } from '../../utils/enrichReportRows';
 import { getUserFacingMessage, logErrorForDebug } from '../../utils/userFacingError';
 import { useMedia } from '../../hooks/useMedia';
+import { SkeletonBlock } from '../ui/Skeleton';
+import CountUp from '../ui/CountUp';
 
 const PAGE_SIZE = 50;
 
@@ -215,8 +217,8 @@ export default function ReportingPresetDetail({
             <div className="rsc-label">Total Revenue</div>
             <div className="rsc-value">
               {loading
-                ? <span className="card-spinner card-spinner-lg" aria-label="Loading" />
-                : formatReportingMoney(summary.totalRevenue, currency)}
+                ? <SkeletonBlock height={26} width={96} />
+                : <CountUp>{formatReportingMoney(summary.totalRevenue, currency)}</CountUp>}
             </div>
           </div>
         </div>
@@ -226,8 +228,8 @@ export default function ReportingPresetDetail({
             <div className="rsc-label">Total App & Website Domain</div>
             <div className="rsc-value">
               {loading
-                ? <span className="card-spinner card-spinner-lg" aria-label="Loading" />
-                : (Number(summary.totalDomains) || 0).toLocaleString()}
+                ? <SkeletonBlock height={26} width={96} />
+                : <CountUp>{(Number(summary.totalDomains) || 0).toLocaleString()}</CountUp>}
             </div>
           </div>
         </div>
@@ -237,8 +239,8 @@ export default function ReportingPresetDetail({
             <div className="rsc-label">Offered Records</div>
             <div className="rsc-value">
               {loading
-                ? <span className="card-spinner card-spinner-lg" aria-label="Loading" />
-                : (Number(summary.offeredRecords) || 0).toLocaleString()}
+                ? <SkeletonBlock height={26} width={96} />
+                : <CountUp>{(Number(summary.offeredRecords) || 0).toLocaleString()}</CountUp>}
             </div>
           </div>
         </div>

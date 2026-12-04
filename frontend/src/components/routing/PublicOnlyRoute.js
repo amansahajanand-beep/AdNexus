@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../store/useAuth';
+import { SkeletonPage } from '../ui/Skeleton';
 
 /**
  * For pages that should only be visible when logged OUT (e.g. /login).
@@ -11,7 +12,7 @@ export default function PublicOnlyRoute({ children }) {
   const location = useLocation();
 
   if (loading) {
-    return <div className="app-boot"><div className="spinner" /></div>;
+    return <SkeletonPage />;
   }
 
   if (isAuthenticated) {

@@ -92,24 +92,25 @@ export default function GoogleSheetsPanel() {
 
   return (
     <div className="google-sheets-panel">
-      {loading && <p>Loading…</p>}
+      {loading && <p className="gs-loading">Loading…</p>}
 
       {!loading && !configured && (
-        <div className="card" style={{ padding: 20 }}>
+        <div className="card gs-card gs-empty">
+          <p className="gs-empty-title">{error ? 'Something went wrong' : 'Google Sheets export is not turned on yet'}</p>
           {error
-            ? <span role="alert" style={{ color: 'var(--danger, #b91c1c)' }}>{error}</span>
-            : 'Google Sheets export is not set up on this server yet. Ask your administrator to configure it.'}
+            ? <p role="alert" className="gs-empty-text gs-error">{error}</p>
+            : <p className="gs-empty-text">This feature needs a one-time setup on the server. Ask your administrator to enable it, then come back here to connect your own sheet.</p>}
         </div>
       )}
 
       {!loading && configured && !connection && (
-        <form className="card" style={{ padding: 20, display: 'grid', gap: 16, maxWidth: 680 }} onSubmit={connect}>
-          <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 8 }}>
+        <form className="card gs-card" onSubmit={connect}>
+          <ol className="gs-steps">
             <li>Create a Google Sheet (or open an existing one).</li>
             <li>
               Click <strong>Share</strong> and add this email as <strong>Editor</strong>:
-              <div style={{ marginTop: 6, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                <code style={{ wordBreak: 'break-all' }}>{email}</code>
+              <div className="gs-share-row">
+                <code className="gs-email-code">{email}</code>
                 <Button
                   variant="secondary"
                   onClick={() => navigator.clipboard?.writeText(email).then(() => showToast({ message: 'Email copied' }))}
@@ -126,7 +127,7 @@ export default function GoogleSheetsPanel() {
             onChange={setLink}
             placeholder="https://docs.google.com/spreadsheets/d/…"
           />
-          {error && <div role="alert" style={{ color: 'var(--danger, #b91c1c)' }}>{error}</div>}
+          {error && <div role="alert" className="gs-error">{error}</div>}
           <div>
             <Button type="submit" loading={busy === 'connect'} disabled={!link.trim()}>Connect sheet</Button>
           </div>
@@ -134,9 +135,9 @@ export default function GoogleSheetsPanel() {
       )}
 
       {!loading && configured && connection && (
-        <div className="card" style={{ padding: 20, display: 'grid', gap: 16, maxWidth: 680 }}>
+        <div className="card gs-card">
           <div>
-            <div style={{ fontWeight: 600 }}>{connection.spreadsheetTitle || 'Connected sheet'}</div>
+            <div className="gs-connected-title">{connection.spreadsheetTitle || 'Connected sheet'}</div>
             <a href={connection.spreadsheetUrl} target="_blank" rel="noreferrer">Open in Google Sheets</a>
           </div>
 
@@ -145,12 +146,12 @@ export default function GoogleSheetsPanel() {
             <br />
             Last run: {fmtWhen(connection.lastRunAt)}
             {connection.lastStatus === 'error' && (
-              <div role="alert" style={{ color: 'var(--danger, #b91c1c)' }}>
+              <div role="alert" className="gs-error">
                 Last run failed: {connection.lastError}
               </div>
             )}
             {result?.tabs && (
-              <ul style={{ margin: '6px 0 0', paddingLeft: 20 }}>
+              <ul className="gs-tabs-list">
                 {Object.entries(result.tabs).map(([name, t]) => (
                   <li key={name}><strong>{name}</strong>: {tabSummary(t)}</li>
                 ))}
@@ -158,7 +159,7 @@ export default function GoogleSheetsPanel() {
             )}
           </div>
 
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="gs-run-actions">
             <label>
               Export last{' '}
               <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
@@ -172,9 +173,9 @@ export default function GoogleSheetsPanel() {
             <Button variant="danger" loading={busy === 'disconnect'} onClick={disconnect}>Disconnect</Button>
           </div>
 
-          {error && <div role="alert" style={{ color: 'var(--danger, #b91c1c)' }}>{error}</div>}
+          {error && <div role="alert" className="gs-error">{error}</div>}
 
-          <p style={{ margin: 0, opacity: 0.75 }}>
+          <p className="gs-note">
             Everything assigned to you across <strong>all networks</strong> goes in, combined into one set of rows. These tabs are created in your sheet: <strong>GAM</strong> (daily totals), <strong>GAM Sites</strong>{' '}
             (domain and site), <strong>GAM Apps</strong> (app ID and name), <strong>GAM Countries</strong>,{' '}
             <strong>GAM Catalog</strong> (every site, app and ad unit), <strong>AdMob</strong> and <strong>AdSense</strong>.

@@ -62,7 +62,7 @@ export default function AdSenseReporting() {
     <div className="dashboard-page page product-page product-page--adsense">
       <PageHeader
         title="AdSense Reporting"
-        subtitle="Filter by site, country, or platform — drill into any dimension"
+        subtitle="Break earnings down by site, country or platform. Choose a breakdown, then press Apply Filter."
         summary={report.filterSummary}
       >
         <GoogleSheetsButton />
@@ -116,7 +116,7 @@ export default function AdSenseReporting() {
 
       <div className="filter-card" style={{ marginBottom: 14, padding: '12px 16px' }}>
         <div className="filter-field" style={{ maxWidth: 220 }}>
-          <label htmlFor="adsense-dim">Breakdown</label>
+          <label htmlFor="adsense-dim">Show results broken down by</label>
           <select
             id="adsense-dim"
             value={tableDim}
@@ -130,7 +130,7 @@ export default function AdSenseReporting() {
         </div>
         {report.compareLabel ? (
           <p className="gam-filter-toolbar-note" style={{ marginTop: 8 }}>
-            KPI deltas use {report.compareLabel}
+            Change shown {report.compareLabel}
           </p>
         ) : null}
       </div>

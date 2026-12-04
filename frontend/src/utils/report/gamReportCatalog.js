@@ -109,12 +109,19 @@ function findMetric(id) {
     || findInCategories(ALL_METRIC_CATEGORIES, id);
 }
 
+/** TOTAL_IMPRESSIONS -> "Total Impressions" (fallback for ids missing from the catalog). */
+export function humanizeId(id) {
+  const str = String(id ?? '');
+  if (!/^[A-Za-z0-9_]+$/.test(str) || !/[_]|^[A-Z0-9]+$/.test(str)) return str;
+  return str.toLowerCase().split('_').filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+
 export function dimensionLabel(id) {
-  return findDimension(id)?.label || id;
+  return findDimension(id)?.label || humanizeId(id);
 }
 
 export function metricLabel(id) {
-  return findMetric(id)?.label || id;
+  return findMetric(id)?.label || humanizeId(id);
 }
 
 export function dimensionApi(id) {

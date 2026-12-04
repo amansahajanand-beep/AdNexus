@@ -31,7 +31,7 @@ import { useAuth } from '../../store/useAuth';
 import usePublisherReport from '../../hooks/usePublisherReport';
 import { admobFilterKeysForUser } from '../../utils/auth/permissions';
 
-const ACCENT = '#0D9488';
+const ACCENT = '#5B9A8B';
 
 function money(n) {
   return `US$${(Number(n) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -134,9 +134,8 @@ export default function AdMobDashboard() {
       <PageHeader
         title="AdMob Dashboard"
         subtitle={useSample
-          ? 'Mobile app mediation — sample data until an AdMob account is connected and synced'
-          : 'Mobile app mediation overview — charts load for the selected dates; inventory filters refine them'}
-        summary={report.filterSummary}
+          ? 'Sample data is shown until an AdMob account is connected and synced.'
+          : 'See how your apps earn from ads and how that is trending. Pick dates, then press Apply Filter.'}
       >
         <GoogleSheetsButton />
         {canFilter && (
@@ -202,18 +201,20 @@ export default function AdMobDashboard() {
         currency={currency}
         accentColor={ACCENT}
         compareLabel={report.compareLabel}
+        loading={report.initialLoading}
       />
 
       <section className="chart-card product-chart-wide">
         <div className="chart-card-head">
           <h3 className="chart-card-title">Earnings &amp; impressions by day</h3>
+          <p className="chart-card-sub">How much your apps earned and how many ads were shown each day.</p>
         </div>
         <div className="chart-card-body" style={{ height: 280 }}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={trend} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="admobEarn" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={ACCENT} stopOpacity={0.3} />
+                  <stop offset="5%" stopColor={ACCENT} stopOpacity={0.16} />
                   <stop offset="95%" stopColor={ACCENT} stopOpacity={0.02} />
                 </linearGradient>
               </defs>
@@ -227,7 +228,7 @@ export default function AdMobDashboard() {
                 <Area yAxisId="left" type="monotone" dataKey="earnings" name="Earnings" stroke={ACCENT} fill="url(#admobEarn)" strokeWidth={2} />
               ) : null}
               {report.visibility.impressions !== false ? (
-                <Area yAxisId="right" type="monotone" dataKey="impressions" name="Impressions" stroke={CHART_SERIES.secondary || '#64748B'} fill="transparent" strokeWidth={2} />
+                <Area yAxisId="right" type="monotone" dataKey="impressions" name="Impressions" stroke={CHART_SERIES.secondary || '#737B8C'} fill="transparent" strokeWidth={2} />
               ) : null}
             </AreaChart>
           </ResponsiveContainer>
@@ -238,6 +239,7 @@ export default function AdMobDashboard() {
         <section className="chart-card">
           <div className="chart-card-head">
             <h3 className="chart-card-title">Top apps by earnings</h3>
+            <p className="chart-card-sub">Your highest-earning apps in this period.</p>
           </div>
           <div className="chart-card-body" style={{ height: 240 }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -256,6 +258,9 @@ export default function AdMobDashboard() {
             <h3 className="chart-card-title">
               {report.secondaryBreakdown.dim === 'country' ? 'Earnings by country' : 'Earnings by ad format'}
             </h3>
+            <p className="chart-card-sub">
+              {report.secondaryBreakdown.dim === 'country' ? 'Where your earnings come from.' : 'Which ad types (banner, rewarded, etc.) earn the most.'}
+            </p>
           </div>
           <div className="chart-card-body" style={{ height: 240 }}>
             <ResponsiveContainer width="100%" height="100%">

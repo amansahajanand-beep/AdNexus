@@ -6,6 +6,7 @@ import { Wallet, Receipt, Globe2, BarChart3, TrendingUp, CalendarRange, Megaphon
 import { StatusBadge, fmtInr, fmtUsd, fmtNum, fmtPct, fmtRatio } from './AppsShared';
 import { SectionCard } from './AppReportSections';
 import { CHART_GRID, CHART_AXIS_TICK, CHART_TOOLTIP_STYLE, CHART_SERIES } from '../../utils/chartTheme';
+import CountUp from '../ui/CountUp';
 
 const axisInr = (v) => {
   const n = Math.abs(v);
@@ -126,13 +127,13 @@ export function ProjectionTab({ projection }) {
         ].map(([label, v]) => (
           <div key={label} className="ar-card ar-kpi">
             <div className="ar-eyebrow">{label}</div>
-            <div className={`ar-kpi-val ${v.profit < 0 ? 'ar-neg' : 'ar-pos'}`}>{signedInr(v.profit)}</div>
+            <div className={`ar-kpi-val ${v.profit < 0 ? 'ar-neg' : 'ar-pos'}`}><CountUp>{signedInr(v.profit)}</CountUp></div>
             <div className="ar-kpi-sub">revenue {fmtInr(v.revenue)} · expense {fmtInr(v.expense)}</div>
           </div>
         ))}
         <div className="ar-card ar-kpi">
           <div className="ar-eyebrow">Days left this month</div>
-          <div className="ar-kpi-val">{p.daysLeft}</div>
+          <div className="ar-kpi-val"><CountUp>{p.daysLeft}</CountUp></div>
           <div className="ar-kpi-sub">projected days are shown lighter in the chart</div>
         </div>
       </div>

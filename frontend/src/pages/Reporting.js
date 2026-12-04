@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+﻿import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { reportsAPI } from '../utils/api';
+import './Reporting.css';
 import { mergeDashboardResponses } from '../utils/report/mergeNetworkReports';
 import { APP_TIMEZONE, nowTimeInTZ, todayInTZ } from '../utils/datetime';
 import TimezoneSwitcher from '../components/ui/TimezoneSwitcher';
@@ -17,13 +18,15 @@ import {
   isPresetAllowedForRestriction,
   isFixedDateRestriction,
   isCustomRangeIncomplete,
+  allowedDatePresets,
 } from '../utils/dateRestriction';
 import AccessRestricted from '../components/ui/AccessRestricted';
+import PageHeader from '../components/ui/PageHeader';
 import MultiSelect from '../components/ui/MultiSelect';
 import FilterChips from '../components/ui/FilterChips';
+import FilterHint from '../components/ui/FilterHint';
 import ReportBuilderFilters from '../components/ui/ReportBuilderFilters';
-import ReportSettingsFilters from '../components/ui/ReportSettingsFilters';
-import PageHeader from '../components/ui/PageHeader';
+import { FilterFieldIcon, Settings as SettingsIcon } from '../components/ui/Icon';
 import {
   dimensionsToChips,
   metricsToChips,
@@ -33,6 +36,8 @@ import {
   DEFAULT_REPORT_DIMENSIONS,
   DEFAULT_REPORT_METRICS,
   DEFAULT_REPORT_SETTINGS,
+  REPORT_SETTINGS_OPTIONS,
+  DATE_PRESETS,
 } from '../utils/report/gamReportCatalog';
 import { buildFilterDropdownOptions } from '../utils/catalogOptions';
 import { normalizeInventorySelections, slimFiltersForPersist, isAllSelection, ALL_SENTINEL } from '../utils/inventorySelection';
@@ -71,11 +76,12 @@ import NoDomainsAssignedNote from '../components/ui/NoDomainsAssignedNote';
 import { getRecentFilters, saveRecentFilter, applyRecentFilter, clearRecentFilters, RECENT_FILTERS_CLEARED_EVENT } from '../utils/recentFilters';
 import SavedFiltersBar from '../components/ui/SavedFiltersBar';
 import SavePresetButton from '../components/ui/SavePresetButton';
-import DataFreshness from '../components/ui/DataFreshness';
 import { SAVED_FILTERS_PAGES, getSavedFilters } from '../utils/savedFilters';
 import { PRESET_PAGES, filtersOnlySnapshot } from '../utils/reportPresets';
 import { getLastPageFilters, saveLastPageFilters, clearLastPageFilters, LAST_FILTER_PAGES } from '../utils/lastPageFilters';
 import { downloadCsv, downloadExcel, exportCellValue } from '../utils/tableExport';
+import { SkeletonBlock } from '../components/ui/Skeleton';
+import CountUp from '../components/ui/CountUp';
 
 const PAGE_SIZE = 50;
 const POLL_MS = 30 * 60 * 1000; // matches backend 30-min cache TTL
@@ -304,7 +310,7 @@ function ReportingView() {
   const [hasApplied, setHasApplied] = useState(
     () => Boolean(cacheFresh && (saved?.data || saved?.progData))
   );
-  const [loading, setLoading] = useState(() => !Boolean(cacheFresh && (saved?.data || saved?.progData)));
+  const [loading, setLoading] = useState(false);
   const [slowLoad, setSlowLoad] = useState(false);
   const [recentFilters, setRecentFilters] = useState(() => getRecentFilters(user?.id));
   const slowTimerRef = useRef(null);
@@ -333,10 +339,24 @@ function ReportingView() {
   const progDataRef = useRef(null);
   // Set when the background report never finished — stops the endless hourglass.
   const [buildingTimedOut, setBuildingTimedOut] = useState(false);
+  const [builderOpen, setBuilderOpen] = useState(false);
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(
+    () => Boolean(domainName?.length || domainId?.length)
+  );
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const datePickerRef = useRef(null);
+  const [formatOpen, setFormatOpen] = useState(false);
+  const settingsDropdownRef = useRef(null);
 
   useEffect(() => {
     setRecentFilters(getRecentFilters(user?.id));
   }, [user?.id]);
+
+  // Auto-reveal "More filters" once Ad Unit / App already hold a selection
+  // (saved filter, recent filter, or shared link) so it's never hidden-but-active.
+  useEffect(() => {
+    if (domainName?.length || domainId?.length) setMoreFiltersOpen(true);
+  }, [domainName, domainId]);
 
   useEffect(() => {
     try {
@@ -350,6 +370,19 @@ function ReportingView() {
     const onCleared = () => setRecentFilters([]);
     window.addEventListener(RECENT_FILTERS_CLEARED_EVENT, onCleared);
     return () => window.removeEventListener(RECENT_FILTERS_CLEARED_EVENT, onCleared);
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (datePickerRef.current && !datePickerRef.current.contains(e.target)) {
+        setDatePickerOpen(false);
+      }
+      if (settingsDropdownRef.current && !settingsDropdownRef.current.contains(e.target)) {
+        setFormatOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   useEffect(() => {
@@ -1138,6 +1171,12 @@ function ReportingView() {
     if (view.preset === 'today' && !view.dims && !view.mets) {
       setActiveQuickView(view.id);
       applyPreset('today');
+      // applyPreset() only flips hasApplied when a report was already applied or
+      // inventory auto-loads — so on a fresh, never-applied session this quick
+      // view needs to force it itself, mirroring the branch below.
+      if (!dateFilterLocked && (!dateRestriction || isPresetAllowedForRestriction('today', dateRestriction))) {
+        setHasApplied(true);
+      }
       return;
     }
     if (dateRestriction && view.preset && !isPresetAllowedForRestriction(view.preset, dateRestriction)) {
@@ -1221,13 +1260,12 @@ function ReportingView() {
 
   const scrollToReportBuilder = () => {
     setFiltersOpen(true);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        filterPanelRef.current
-          ?.querySelector('.gam-report-builder-section')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    });
+    setBuilderOpen(true);
+    window.setTimeout(() => {
+      filterPanelRef.current
+        ?.querySelector('.gam-report-builder-section')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
   };
 
   const handleAddFilter = () => {
@@ -1692,139 +1730,428 @@ function ReportingView() {
 
   if (!canGenerate) {
     return (
-      <div className="reporting-page">
+      <div className="reporting-page reporting-page-v2">
         <PageHeader
           title="Reporting"
-          subtitle="Historical report builder — select dimensions and metrics, then apply filter"
+          subtitle="Build custom GAM reports with dimensions, metrics and filters."
         />
         <AccessRestricted title={NO_VIEW_REPORTS_TITLE} message={NO_VIEW_REPORTS_MSG} />
       </div>
     );
   }
 
-  const reportFilterSummary = (() => {
-    if (!hasApplied) return 'Pick dates and fields, then Apply Filter';
-    const parts = [];
-    if (applied.startDate && applied.endDate) {
-      parts.push(applied.startDate === applied.endDate
-        ? applied.startDate
-        : `${applied.startDate} → ${applied.endDate}`);
-    }
-    const dimCount = (applied.reportDimensions || []).length;
-    const metCount = (applied.reportMetrics || []).length;
-    if (dimCount) parts.push(`${dimCount} dimension${dimCount === 1 ? '' : 's'}`);
-    if (metCount) parts.push(`${metCount} metric${metCount === 1 ? '' : 's'}`);
-    const inv = [];
-    if (applied.domain?.length && !isAllSelection(applied.domain)) inv.push(`${applied.domain.length} domains`);
-    if (applied.site?.length && !isAllSelection(applied.site)) inv.push(`${applied.site.length} sites`);
-    if (applied.country?.length) inv.push(`${applied.country.length} countries`);
-    if (inv.length) parts.push(inv.join(', '));
-    if (segmentFilter?.value) parts.push(`chart: ${segmentFilter.value}`);
-    return parts.join(' · ') || 'Report applied';
-  })();
+  const activeFilterCount = [
+    ...(applied.country?.length ? [1] : []),
+    ...(applied.domain?.length && !isAllSelection(applied.domain) ? [1] : []),
+    ...(applied.site?.length && !isAllSelection(applied.site) ? [1] : []),
+    ...(applied.domainName?.length && !isAllSelection(applied.domainName) ? [1] : []),
+    ...(applied.domainId?.length && !isAllSelection(applied.domainId) ? [1] : []),
+  ].length;
+  const totalActiveFilters = activeFilterCount
+    + ((applied.reportDimensions || []).filter(d => !DEFAULT_REPORT_DIMENSIONS.includes(d)).length > 0 ? 1 : 0)
+    + ((applied.reportMetrics || []).filter(m => !DEFAULT_REPORT_METRICS.includes(m)).length > 0 ? 1 : 0);
 
   return (
-    <div className="reporting-page">
+    <div className="reporting-page reporting-page-v2">
+      {/* ── Page Header — shared PageHeader card, matching the ROI page header ── */}
       <PageHeader
         title="Reporting"
-        subtitle="Build historical GAM reports — dimensions, metrics, and inventory filters"
-        summary={reportFilterSummary}
+        subtitle="Build custom GAM reports with dimensions, metrics and filters."
+        summary={hasApplied
+          ? (() => {
+              const parts = [];
+              if (applied.startDate && applied.endDate) {
+                parts.push(applied.startDate === applied.endDate ? applied.startDate : `${applied.startDate} to ${applied.endDate}`);
+              }
+              const dimCount = (applied.reportDimensions || []).length;
+              const metCount = (applied.reportMetrics || []).length;
+              if (dimCount) parts.push(`${dimCount} dimension${dimCount === 1 ? '' : 's'}`);
+              if (metCount) parts.push(`${metCount} metric${metCount === 1 ? '' : 's'}`);
+              return parts.join(' · ') || 'Report applied';
+            })()
+          : 'Choose dates, dimensions and metrics to generate a report'}
       >
         {canFilter && (
           <>
-            <button type="button" className="btn-reset btn-copy-link" onClick={handleCopyLink}>
+            <button type="button" className="btn-outline-action" onClick={handleCopyLink} title="Shareable link — opens this exact report (dates, filters, dimensions & metrics) for anyone who opens it">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
               Copy link
             </button>
-            <SavePresetButton
-              page={PRESET_PAGES.reporting}
-              userId={user?.id}
-              getSnapshot={getPresetSnapshot}
-              disabled={!canFilter}
-            />
+            <span title="Save report — stores dates, filters, dimensions and metrics together. Reopen it from the Presets page.">
+              <SavePresetButton
+                page={PRESET_PAGES.reporting}
+                userId={user?.id}
+                getSnapshot={getPresetSnapshot}
+                disabled={!canFilter}
+                variant="primary"
+              />
+            </span>
           </>
         )}
       </PageHeader>
-      <DataFreshness
-        coverage={data?.coverage || progData?.coverage}
-        networkInfo={networkInfo}
-        status={data?.status || progData?.status}
-        className="report-freshness"
-      />
       {dateRestriction && (
-        <p className="form-note page-restriction-note">
+        <div className="rp-restriction">
           {dateFilterLocked
             ? `Data locked to: ${formatDateRestrictionLabel(dateRestriction)}`
             : `Allowed filter window: ${formatDateRestrictionLabel(dateRestriction)}`}
-        </p>
+        </div>
       )}
       <TimezoneNote info={data?.timezone || progData?.timezone} />
 
-      <div className="quick-views-row" role="group" aria-label="Quick views">
-        <span className="quick-views-label">Quick views</span>
-        <div className="preset-pills quick-views-pills">
-          {QUICK_VIEWS.map((view) => (
-            <button
-              key={view.id}
-              type="button"
-              className={`preset-pill${activeQuickView === view.id ? ' active' : ''}`}
-              disabled={!canFilter || (view.preset && dateRestriction && !isPresetAllowedForRestriction(view.preset, dateRestriction))}
-              onClick={() => applyQuickView(view)}
-            >
-              {view.label}
-            </button>
-          ))}
-        </div>
+      {/* ── Quick Views ── */}
+      <div className="rp-quick-views" role="group" aria-label="Quick views">
+        <span className="rp-quick-views-label">Quick views</span>
+        {QUICK_VIEWS.map((view) => (
+          <button
+            key={view.id}
+            type="button"
+            className={`rp-quick-pill${activeQuickView === view.id ? ' active' : ''}`}
+            disabled={!canFilter || (view.preset && dateRestriction && !isPresetAllowedForRestriction(view.preset, dateRestriction))}
+            onClick={() => applyQuickView(view)}
+          >
+            {view.label}
+          </button>
+        ))}
       </div>
 
-      <div className={`filter-card gam-report-shell ${filtersOpen ? 'filter-card-open' : ''}`} ref={filterPanelRef}>
-        <div className="filter-card-head filter-card-head-sticky">
-          <button
-            type="button"
-            className="filter-card-title filter-card-toggle"
-            onClick={toggleFiltersPanel}
-            aria-expanded={filtersOpen}
-          >
-            Historical report {filtersOpen ? '▾' : '▸'}
-          </button>
-          <div className="filter-actions filter-actions--desktop">
-            <button className="btn-generate" onClick={applyFilter} disabled={!canFilter || !canRunReport}
-              title={!canRunReport ? 'Select at least one dimension, metric, or inventory filter' : (canFilter ? '' : 'You do not have permission to apply filters')}>✓ Apply Filter</button>
-            <SavedFiltersBar
-              page={SAVED_FILTERS_PAGES.reporting}
-              userId={user?.id}
-              getSnapshot={getSavedFilterSnapshot}
-              onApply={handleApplySavedFilter}
-              canSave={canFilter}
-              disabled={!canFilter}
-            />
-            {canDownload && reportReady && (
-              <>
-                <button className="btn-csv" onClick={downloadCSV} disabled={!displayRows.length}>⬇ CSV</button>
-                <button className="btn-csv" onClick={downloadXls} disabled={!displayRows.length}>Excel</button>
-              </>
-            )}
-            <button className="btn-reset" onClick={reset} disabled={!canFilter}>↺ Reset</button>
-          </div>
-        </div>
+      {/* ── Filter Panel ── */}
+      <div className="rp-filter-panel" ref={filterPanelRef}>
+        <button type="button" className="rp-filter-toggle" onClick={toggleFiltersPanel} aria-expanded={filtersOpen}>
+          <span className="rp-filter-toggle-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            Filters &amp; Report Builder
+            {totalActiveFilters > 0 && <span className="rp-filter-toggle-count">{totalActiveFilters}</span>}
+          </span>
+          <span className="rp-filter-toggle-actions">
+            <svg className={`rp-filter-toggle-icon${filtersOpen ? ' open' : ''}`} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+        </button>
 
-        <ReportSettingsFilters
-          settings={reportSettings}
-          onChange={setReportSettings}
-          preset={preset}
-          onPresetChange={applyPreset}
-          startDate={startDate}
-          endDate={endDate}
-          onStartDateChange={(v) => { setStartDate(clampDateValue(v, dateRestriction)); setPreset('custom'); }}
-          onEndDateChange={(v) => { setEndDate(clampDateValue(v, dateRestriction)); setPreset('custom'); }}
-          disabled={!canFilter || dateFilterLocked}
-          dateRestriction={dateRestriction}
-        />
-        {!dateFilterLocked && preset === 'custom' && (
-          <div className="custom-range-hint">
-            Pick <strong>start</strong> and <strong>end</strong> dates, then click <strong>Apply Filter</strong> to load data.
+        {/* ── Top Action Bar — Apply Filter, Format and Saved filters live
+             right under the header so they're reachable without scrolling
+             past the whole filter form. ── */}
+        {filtersOpen && canFilter && (
+          <div className="rp-filter-actions-bar rp-filter-actions-bar--top">
+            <div className="rp-filter-actions-left">
+              <button type="button" className="rp-btn rp-btn--primary" onClick={applyFilter} disabled={!canFilter || !canRunReport}
+                title={!canRunReport ? 'Select at least one dimension, metric, or inventory filter' : ''}>
+                Apply Filter
+              </button>
+              <div className="rp-format-control" ref={settingsDropdownRef}>
+                <button
+                  type="button"
+                  className={`rp-btn rp-btn--sm rp-format-btn${formatOpen ? ' is-open' : ''}`}
+                  onClick={() => setFormatOpen((v) => !v)}
+                  disabled={!canFilter}
+                  title="Report layout, currency and ad unit view"
+                >
+                  <SettingsIcon size={13} />
+                  Format
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                {formatOpen && (
+                  <div className="rp-cfg-drop rp-cfg-drop--wide rp-format-drop">
+                    <div className="rp-cfg-drop-head">Report Layout</div>
+                    {REPORT_SETTINGS_OPTIONS.runTypes.map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        className={`rp-cfg-opt${reportSettings.runType === o.id ? ' selected' : ''}`}
+                        onClick={() => setReportSettings({ ...reportSettings, runType: o.id })}
+                      >
+                        <span className="rp-cfg-opt-main">
+                          <span className={`rp-cfg-dot${reportSettings.runType === o.id ? ' on' : ''}`} />
+                          {o.label}
+                        </span>
+                        <span className="rp-cfg-opt-hint">
+                          {o.id === 'totals' ? 'Aggregated totals without date rows' : 'One row per date in the report'}
+                        </span>
+                      </button>
+                    ))}
+                    <div className="rp-cfg-drop-head">Currency</div>
+                    {REPORT_SETTINGS_OPTIONS.currencies.map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        className={`rp-cfg-opt${reportSettings.currency === o.id ? ' selected' : ''}`}
+                        onClick={() => setReportSettings({ ...reportSettings, currency: o.id })}
+                      >
+                        <span className="rp-cfg-opt-main">
+                          <span className={`rp-cfg-dot${reportSettings.currency === o.id ? ' on' : ''}`} />
+                          {o.label}
+                        </span>
+                      </button>
+                    ))}
+                    <div className="rp-cfg-drop-head">Ad Unit View</div>
+                    {REPORT_SETTINGS_OPTIONS.adUnitViews.map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        className={`rp-cfg-opt${reportSettings.adUnitView === o.id ? ' selected' : ''}`}
+                        onClick={() => setReportSettings({ ...reportSettings, adUnitView: o.id })}
+                      >
+                        <span className="rp-cfg-opt-main">
+                          <span className={`rp-cfg-dot${reportSettings.adUnitView === o.id ? ' on' : ''}`} />
+                          {o.label}
+                        </span>
+                        <span className="rp-cfg-opt-hint">
+                          {o.id === 'FLAT' ? 'All ad units shown at the same level' : 'Ad units grouped in a parent-child tree'}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <span title="Saved filters — remembers your inventory/country filters and report builder picks only, not the date range. Use the header's Save report instead to keep dates too.">
+                <SavedFiltersBar
+                  page={SAVED_FILTERS_PAGES.reporting}
+                  userId={user?.id}
+                  getSnapshot={getSavedFilterSnapshot}
+                  onApply={handleApplySavedFilter}
+                  canSave={canFilter}
+                  disabled={!canFilter}
+                />
+              </span>
+            </div>
           </div>
         )}
 
+        {filtersOpen && (
+          <div className="rp-filter-body">
+            {/* ── Step 1: Date Range ── */}
+            <div className="rp-filter-section">
+              <div className="rp-filter-section-title">
+                <span className="rp-step-num">1</span> Date Range
+              </div>
+              {!dateFilterLocked && (
+                <div className="rp-date-selector" ref={datePickerRef}>
+                  <button
+                    type="button"
+                    className={`rp-date-trigger${datePickerOpen ? ' open' : ''}`}
+                    onClick={() => setDatePickerOpen((v) => !v)}
+                    disabled={!canFilter}
+                  >
+                    <svg className="rp-date-trigger-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    <span className="rp-date-trigger-text">
+                      {preset === 'custom'
+                        ? (startDate && endDate
+                            ? (startDate === endDate ? startDate : `${startDate}  →  ${endDate}`)
+                            : 'Select dates')
+                        : (DATE_PRESETS.find((p) => p.id === preset)?.label || 'Select range')}
+                    </span>
+                    <svg className={`rp-date-trigger-chevron${datePickerOpen ? ' open' : ''}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  {datePickerOpen && (
+                    <div className="rp-date-popover">
+                      <div className="rp-date-popover-presets">
+                        <div className="rp-date-popover-label">Quick select</div>
+                        <div className="rp-date-popover-grid">
+                          {(allowedDatePresets(dateRestriction, DATE_PRESETS)).map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              className={`rp-date-option${preset === p.id ? ' active' : ''}${p.id === 'custom' ? ' rp-date-option--custom' : ''}`}
+                              onClick={() => {
+                                applyPreset(p.id);
+                                if (p.id !== 'custom') setDatePickerOpen(false);
+                              }}
+                              disabled={!canFilter || (dateRestriction && !isPresetAllowedForRestriction(p.id, dateRestriction))}
+                            >
+                              {p.id !== 'custom' && (
+                                <span className={`rp-date-option-radio${preset === p.id ? ' checked' : ''}`} />
+                              )}
+                              <span>{p.label}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      {preset === 'custom' && (
+                        <div className="rp-date-popover-custom">
+                          <div className="rp-date-popover-label">Custom range</div>
+                          <div className="rp-date-custom-row">
+                            <div className="rp-date-custom-field">
+                              <label>From</label>
+                              <input type="date" value={startDate || ''} disabled={!canFilter}
+                                min={dateRestriction?.startDate || undefined}
+                                max={endDate || dateRestriction?.endDate || undefined}
+                                onChange={(e) => { setStartDate(clampDateValue(e.target.value, dateRestriction)); setPreset('custom'); }} />
+                            </div>
+                            <span className="rp-date-custom-arrow">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                            </span>
+                            <div className="rp-date-custom-field">
+                              <label>To</label>
+                              <input type="date" value={endDate || ''} disabled={!canFilter}
+                                min={startDate || dateRestriction?.startDate || undefined}
+                                max={dateRestriction?.endDate || undefined}
+                                onChange={(e) => { setEndDate(clampDateValue(e.target.value, dateRestriction)); setPreset('custom'); }} />
+                            </div>
+                          </div>
+                          <div className="rp-date-custom-actions">
+                            <button type="button" className="rp-btn rp-btn--primary rp-btn--sm" disabled={!startDate || !endDate}
+                              onClick={() => setDatePickerOpen(false)} title="Closes this picker — click Apply Filter below to run the report">
+                              Done
+                            </button>
+                            <button type="button" className="rp-btn rp-btn--ghost rp-btn--sm"
+                              onClick={() => setDatePickerOpen(false)}>
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="rp-filter-divider" />
+
+            {/* ── Step 2: Common Filters ── */}
+            <div className="rp-filter-section">
+              <div className="rp-filter-section-title">
+                <span className="rp-step-num">2</span> Common Filters
+                {catalogBusy && <span className="rp-trailing-note"> &mdash; Loading&hellip;</span>}
+              </div>
+              {showNoDomainsNote ? (
+                <NoDomainsAssignedNote />
+              ) : (
+                <>
+                  <div className="rp-filter-grid">
+                    {!filterVisibility.isScopedUser && (
+                      <div className="rp-filter-field">
+                        <label><FilterFieldIcon name="countries" />Country</label>
+                        <FilterHint label="Country" />
+                        <MultiSelect options={countryMultiOptions} value={country} onChange={setCountry}
+                          placeholder="All countries" disabled={!canFilter} loading={countryLoading} selectAllLabel="Select All Countries" />
+                      </div>
+                    )}
+                    {filterVisibility.showDomain && (
+                      <div className="rp-filter-field">
+                        <label><FilterFieldIcon name="domain" />Domain name</label>
+                        <FilterHint label="Domain name" />
+                        <MultiSelect options={domainRootOptions} value={domain} onChange={handleDomainChange}
+                          placeholder="All domains" disabled={!canFilter} loading={catalogBusy} />
+                      </div>
+                    )}
+                    {filterVisibility.showSite && (
+                      <div className="rp-filter-field">
+                        <label><FilterFieldIcon name="sites" />Site (URL)</label>
+                        <FilterHint label="Site (URL)" />
+                        <MultiSelect options={siteOptions} value={site} onChange={handleSiteChange}
+                          placeholder="All sites" disabled={!canFilter} loading={catalogBusy} />
+                      </div>
+                    )}
+                  </div>
+                  {(domain?.length > 0 || site?.length > 0) && (
+                    <p className="rp-filter-note">
+                      Selecting Domain or Site automatically adds a matching column to the report below.
+                    </p>
+                  )}
+                  {(filterVisibility.showAdUnit || filterVisibility.showApp) && (
+                    <div className="rp-more-filters">
+                      <button
+                        type="button"
+                        className="rp-more-filters-toggle"
+                        onClick={() => setMoreFiltersOpen((v) => !v)}
+                        aria-expanded={moreFiltersOpen}
+                      >
+                        <svg className={`rp-builder-toggle-arrow${moreFiltersOpen ? ' open' : ''}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                        More filters
+                        <span className="rp-more-filters-sub">Ad Unit, App</span>
+                      </button>
+                      {moreFiltersOpen && (
+                        <div className="rp-filter-grid rp-filter-grid--nested">
+                          {filterVisibility.showAdUnit && (
+                            <div className="rp-filter-field">
+                              <label><FilterFieldIcon name="adunit" />Ad Unit</label>
+                              <FilterHint label="Ad Unit" />
+                              <MultiSelect options={adUnitOptions} value={domainName} onChange={handleAdUnitChange}
+                                placeholder="All ad units" disabled={!canFilter} loading={catalogBusy} />
+                            </div>
+                          )}
+                          {filterVisibility.showApp && (
+                            <div className="rp-filter-field">
+                              <label><FilterFieldIcon name="apps" />App ID</label>
+                              <FilterHint label="App ID" />
+                              <MultiSelect options={appOptions} value={domainId} onChange={handleAppChange}
+                                placeholder="All apps" disabled={!canFilter} loading={catalogBusy} />
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {moreFiltersOpen && filterVisibility.showApp && (
+                        <p className="rp-filter-note">
+                          Tip: for an app-only breakdown, leave Domain, Site and Ad Unit empty — combining App
+                          with other inventory filters produces a broader, non app-specific view.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            <div className="rp-filter-divider" />
+
+            {/* ── Step 3: Report Builder (Dimensions & Metrics) ── */}
+            {canReportBuilder && (
+              <div className="rp-builder-section">
+                <button type="button" className="rp-builder-toggle" onClick={() => setBuilderOpen(v => !v)}>
+                  <svg className={`rp-builder-toggle-arrow${builderOpen ? ' open' : ''}`} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                  Advanced: Dimensions &amp; Metrics
+                  <span style={{ fontWeight: 400, fontSize: '0.75rem', color: 'var(--rp-text-muted)', marginLeft: 4 }}>
+                    {reportDimensions.length} dimensions, {reportMetrics.length} metrics selected
+                  </span>
+                </button>
+                {builderOpen && (
+                  <div className="gam-report-builder-section">
+                    <ReportBuilderFilters
+                      dimensions={reportDimensions}
+                      metrics={reportMetrics}
+                      onDimensionsChange={setReportDimensions}
+                      onMetricsChange={setReportMetrics}
+                      disabled={!canFilter}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── Recently Used Filters ── */}
+            {recentFilters.length > 0 && (
+              <div className="rp-recent-filters">
+                <div className="rp-filter-divider" />
+                <div className="rp-filter-section-title">
+                  Recent filters
+                  <span className="rp-trailing-note"> — your last few applied combinations, saved automatically</span>
+                </div>
+                <div className="rp-recent-row">
+                  {recentFilters.map((item) => (
+                    <button key={item.id} type="button" className="rp-recent-pill" onClick={() => {
+                      const snapshot = applyRecentFilter(item.snapshot);
+                      if (snapshot.startDate) setStartDate(snapshot.startDate);
+                      if (snapshot.endDate) setEndDate(snapshot.endDate);
+                      if (snapshot.preset) setPreset(snapshot.preset);
+                      if (snapshot.country) setCountry(normalizeCountry(snapshot.country));
+                      if (snapshot.domain) setDomain(snapshot.domain);
+                      if (snapshot.site) setSite(snapshot.site);
+                      if (snapshot.domainName) setDomainName(snapshot.domainName);
+                      if (snapshot.domainId) setDomainId(snapshot.domainId);
+                      if (snapshot.reportDimensions) setReportDimensions(snapshot.reportDimensions);
+                      if (snapshot.reportMetrics) setReportMetrics(snapshot.reportMetrics);
+                      if (snapshot.reportSettings) setReportSettings(snapshot.reportSettings);
+                      setApplied({ ...applied, ...snapshot, startDate: snapshot.startDate || startDate, endDate: snapshot.endDate || endDate });
+                      setHasApplied(true);
+                    }}>{item.label}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── Applied Filter Chips ── */}
         {allAppliedChips.length > 0 && (
           <FilterChips
             chips={allAppliedChips}
@@ -1832,408 +2159,307 @@ function ReportingView() {
             onToggleExpand={toggleChipsExpanded}
             onAddFilter={canFilter ? handleAddFilter : undefined}
             onRemove={canFilter ? handleRemoveChip : undefined}
-            title="Applied filters"
+            onClearAll={canFilter ? reset : undefined}
+            title="Active filters"
           />
         )}
 
-        {recentFilters.length > 0 && (
-          <div className="dash-breakdown-section gam-report-breakdown-section" style={{ marginTop: 8 }}>
-            <div className="filter-section-divider" />
-            <div className="filter-section-head" style={{ marginBottom: 8 }}>
-              <span className="filter-section-title">Recently used filters</span>
-              <span className="filter-section-hint">Reuse one of your recent filter sets</span>
+        {/* ── Bottom Action Bar — export + reset, kept near the results ── */}
+        {filtersOpen && (
+          <div className="rp-filter-actions-bar">
+            <div className="rp-filter-actions-right">
+              {canDownload && reportReady && (
+                <>
+                  <button type="button" className="rp-btn rp-btn--sm" onClick={downloadCSV} disabled={!displayRows.length}>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    CSV
+                  </button>
+                  <button type="button" className="rp-btn rp-btn--sm" onClick={downloadXls} disabled={!displayRows.length}>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Excel
+                  </button>
+                </>
+              )}
+              <button type="button" className="rp-btn rp-btn--ghost rp-btn--danger rp-btn--sm" onClick={reset} disabled={!canFilter}>Reset all</button>
             </div>
-            <div className="preset-pills dash-preset-row">
-              {recentFilters.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="preset-pill"
-                  onClick={() => {
-                    const snapshot = applyRecentFilter(item.snapshot);
-                    if (snapshot.startDate) setStartDate(snapshot.startDate);
-                    if (snapshot.endDate) setEndDate(snapshot.endDate);
-                    if (snapshot.preset) setPreset(snapshot.preset);
-                    if (snapshot.country) setCountry(normalizeCountry(snapshot.country));
-                    if (snapshot.domain) setDomain(snapshot.domain);
-                    if (snapshot.site) setSite(snapshot.site);
-                    if (snapshot.domainName) setDomainName(snapshot.domainName);
-                    if (snapshot.domainId) setDomainId(snapshot.domainId);
-                    if (snapshot.reportDimensions) setReportDimensions(snapshot.reportDimensions);
-                    if (snapshot.reportMetrics) setReportMetrics(snapshot.reportMetrics);
-                    if (snapshot.reportSettings) setReportSettings(snapshot.reportSettings);
-                    setApplied({ ...applied, ...snapshot, startDate: snapshot.startDate || startDate, endDate: snapshot.endDate || endDate });
-                    setHasApplied(true);
-                  }}
-                >{item.label}</button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <GamReportControlBar
-          showWarning={!canRunReport}
-          onOpenBuilder={scrollToReportBuilder}
-        />
-
-        {filtersOpen && canReportBuilder && (
-          <div className="gam-report-builder-section">
-            <div className="filter-section-divider" />
-            <ReportBuilderFilters
-              dimensions={reportDimensions}
-              metrics={reportMetrics}
-              onDimensionsChange={setReportDimensions}
-              onMetricsChange={setReportMetrics}
-              disabled={!canFilter}
-            />
-          </div>
-        )}
-
-        {filtersOpen && breakdownOpen && (
-          <div className="gam-report-breakdown-section">
-            <div className="filter-section-divider" />
-            {showNoDomainsNote ? (
-              <NoDomainsAssignedNote />
-            ) : (
-            <>
-            <div className="filter-section-head" style={{ marginBottom: 12 }}>
-              <span className="filter-section-title">Breakdown filters</span>
-              <span className="filter-section-hint">
-                {filterVisibility.isScopedUser
-                  ? 'Pick from your assigned list'
-                  : 'Country, domain, site, ad unit & app filters'}
-                {catalogBusy ? ' · Loading options…' : ''}
-              </span>
-            </div>
-            <div className="filter-grid">
-              {!filterVisibility.isScopedUser && (
-              <div className="filter-field">
-                <label>Country</label>
-                <MultiSelect
-                  options={countryMultiOptions}
-                  value={country}
-                  onChange={setCountry}
-                  placeholder="Select countries"
-                  disabled={!canFilter}
-                  loading={countryLoading}
-                  selectAllLabel="Select All Countries"
-                />
-              </div>
-              )}
-              {filterVisibility.showDomain && (
-              <div className="filter-field">
-                <label>Domain name</label>
-                <MultiSelect options={domainRootOptions} value={domain} onChange={handleDomainChange}
-                  placeholder="Select domain names" disabled={!canFilter} loading={catalogBusy} />
-              </div>
-              )}
-              {filterVisibility.showSite && (
-              <div className="filter-field">
-                <label>Site (URL)</label>
-                <MultiSelect options={siteOptions} value={site} onChange={handleSiteChange}
-                  placeholder="Select sites" disabled={!canFilter} loading={catalogBusy} />
-              </div>
-              )}
-              {filterVisibility.showAdUnit && (
-              <div className="filter-field">
-                <label>Ad Unit</label>
-                <MultiSelect options={adUnitOptions} value={domainName} onChange={handleAdUnitChange}
-                  placeholder="Select Ad Units" disabled={!canFilter} loading={catalogBusy} />
-              </div>
-              )}
-              {filterVisibility.showApp && (
-              <div className="filter-field">
-                <label>App ID</label>
-                <MultiSelect options={appOptions} value={domainId} onChange={handleAppChange}
-                  placeholder="Select app IDs" disabled={!canFilter} loading={catalogBusy} />
-              </div>
-              )}
-            </div>
-            </>
-            )}
-          </div>
-        )}
-        {filtersOpen && canFilter && (
-          <div className="filter-actions-foot">
-            <button className="btn-generate" onClick={applyFilter} disabled={!canRunReport}
-              title={!canRunReport ? 'Select at least one dimension, metric, or inventory filter' : ''}>
-              ✓ Apply Filter
-            </button>
-            <button className="btn-reset" onClick={reset}>↺ Reset</button>
           </div>
         )}
         {!canFilter && (
-          <p className="filter-locked-note">Filters are disabled for your account.</p>
+          <div className="rp-filters-disabled-note">
+            Filters are disabled for your account.
+          </div>
         )}
       </div>
 
+      {/* ── Loading Indicator ── */}
+      {loading && hasApplied && (
+        <div className="rp-loading-bar"><div className="rp-loading-bar-inner" /></div>
+      )}
+
+      {/* ── Slow / Building Banner ── */}
       {((loading && slowLoad) || showBuildingBanner) && (
-        <div className="gam-report-warning" role="status">
-          <span className="gam-report-warning-icon" aria-hidden>⏳</span>
-          {showBuildingBanner
-            ? 'Report is being prepared in the background. Results will appear shortly…'
-            : 'Reports are taking longer than usual to respond. Please wait…'}
+        <div className="rp-banner rp-banner--info" role="status">
+          <span className="rp-banner-icon">&#9203;</span>
+          <div className="rp-banner-body">
+            <div className="rp-banner-title">
+              {showBuildingBanner ? 'Report is being prepared' : 'Taking longer than usual'}
+            </div>
+            {showBuildingBanner
+              ? 'The report is being generated in the background. Results will appear automatically.'
+              : 'The report query is taking longer than expected. Please wait a moment.'}
+          </div>
         </div>
       )}
 
+      {/* ── Error ── */}
       {error && (
-        <div className="error-box dash-error-box" role="alert">
-          <div className="dash-error-copy">
-            <strong>Couldn’t load report</strong>
-            <span>{error}</span>
+        <div className="rp-banner rp-banner--error" role="alert">
+          <span className="rp-banner-icon">&#9888;</span>
+          <div className="rp-banner-body">
+            <div className="rp-banner-title">Could not load report</div>
+            {error}
+            <div className="rp-banner-actions">
+              <button type="button" className="rp-btn rp-btn--sm" onClick={() => load()}>Retry</button>
+            </div>
           </div>
-          <button type="button" onClick={() => load()} className="btn-retry">Retry</button>
         </div>
       )}
 
+      {/* ── KPI Summary Cards ── */}
       {showSummaryCards && (
-      <div className={`report-summary-row${summaryLoading ? ' is-loading' : ''}`}>
-        {vis.revenue && (
-          <div className={`report-sum-card${summaryLoading ? ' is-loading' : ''}`}>
-            <span className="rsc-icon blue">💳</span>
-            <div>
-              <div className="rsc-label">Total Revenue</div>
-              <div className="rsc-value">{summaryLoading ? <span className="card-spinner card-spinner-lg" aria-label="Loading" /> : money(summary.totalRevenue, currency)}</div>
+        <>
+          <div className="rp-kpi-row">
+            {vis.revenue !== false && (
+              <div className={`rp-kpi-card rp-kpi-card--blue${summaryLoading ? ' loading' : ''}`}>
+                <div className="rp-kpi-card-top">
+                  <span className="rp-kpi-icon-badge">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                  </span>
+                  <span className="rp-kpi-label">Total Revenue</span>
+                </div>
+                <span className="rp-kpi-value">{summaryLoading ? <span className="rp-kpi-skeleton" /> : <CountUp>{money(summary.totalRevenue, currency)}</CountUp>}</span>
+                <span className="rp-kpi-hint">Sum of all ad revenue in the selected period</span>
+              </div>
+            )}
+            <div className={`rp-kpi-card rp-kpi-card--violet${summaryLoading ? ' loading' : ''}`}>
+              <div className="rp-kpi-card-top">
+                <span className="rp-kpi-icon-badge">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                </span>
+                <span className="rp-kpi-label">Domains &amp; Apps</span>
+              </div>
+              <span className="rp-kpi-value">{summaryLoading ? <span className="rp-kpi-skeleton" /> : <CountUp>{num(summary.totalDomains)}</CountUp>}</span>
+              <span className="rp-kpi-hint">Number of unique websites and apps with data</span>
             </div>
-          </div>
-        )}
-        <div className={`report-sum-card${summaryLoading ? ' is-loading' : ''}`}>
-          <span className="rsc-icon green">🌐</span>
-          <div>
-            <div className="rsc-label">Total App &amp; Website Domain</div>
-            <div className="rsc-value">{summaryLoading ? <span className="card-spinner card-spinner-lg" aria-label="Loading" /> : num(summary.totalDomains)}</div>
-          </div>
-        </div>
-        <div className={`report-sum-card${summaryLoading ? ' is-loading' : ''}`}>
-          <span className="rsc-icon amber">📄</span>
-          <div>
-            <div className="rsc-label">Offered Records</div>
-            <div className="rsc-value">{summaryLoading ? <span className="card-spinner card-spinner-lg" aria-label="Loading" /> : num(summary.offeredRecords)}</div>
-          </div>
-        </div>
-        <div className="report-live">
-          <span className="dot-pulse" /> {data?.isMock ? 'Mock' : 'Live'}
-          <DataFreshness
-            networkInfo={networkInfo}
-            fetchedAt={lastUpdated}
-            className="report-updated"
-          />
-        </div>
-      </div>
-      )}
-
-      {showPartialCompatWarning && (
-        <div className="warn-card warn-card-partial" role="status">
-          <div className="warn-card-main">
-            <div className="warn-card-left">
-              <div className="warn-card-icon-wrap">
-                <span aria-hidden>i</span>
+            <div className={`rp-kpi-card rp-kpi-card--amber${summaryLoading ? ' loading' : ''}`}>
+              <div className="rp-kpi-card-top">
+                <span className="rp-kpi-icon-badge">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                </span>
+                <span className="rp-kpi-label">Records</span>
               </div>
-              <div className="warn-card-body">
-                <div className="warn-card-title">Showing compatible data</div>
-                <div className="warn-card-desc">
-                  {Array.isArray(data?.reportWarningSubstitutions) && data.reportWarningSubstitutions.length
-                    ? 'Some selected metrics can’t be combined exactly as in Google Ad Manager for this dimension mix. AdNexus mapped them to the closest warehouse totals so you still get a country/site/app breakdown.'
-                    : 'Some selected dimensions or metrics can\'t be combined in one GAM report. Results below use the compatible subset. Remove the unavailable items for a complete selection.'}
-                </div>
-                {canFilter && skippedChips.some((c) => !String(c).includes('→')) && (
-                  <div className="warn-card-btns">
-                    <button type="button" className="warn-btn-primary" onClick={clearIncompatibleReporting}>
-                      Remove these and apply
-                    </button>
-                  </div>
-                )}
-              </div>
+              <span className="rp-kpi-value">{summaryLoading ? <span className="rp-kpi-skeleton" /> : <CountUp>{num(summary.offeredRecords)}</CountUp>}</span>
+              <span className="rp-kpi-hint">Total data rows returned by the report</span>
             </div>
-            <div className="warn-card-right">
-              <div className="warn-card-section-label">
-                {Array.isArray(data?.reportWarningSubstitutions) && data.reportWarningSubstitutions.length
-                  ? 'Mapped metrics'
-                  : 'Skipped (incompatible)'}
-              </div>
-              <div className="warn-chip-row">
-                {skippedChips.map((name) => (
-                  <span key={name} className="warn-chip warn-chip-unavail">{name}</span>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showNoReportCard && (
-        <div className="warn-card" role="status">
-          <div className="warn-card-main">
-            <div className="warn-card-left">
-              <div className="warn-card-icon-wrap">
-                <span aria-hidden>i</span>
-              </div>
-              <div className="warn-card-body">
-                <div className="warn-card-title">
-                  {isEmptyResult ? 'No data for these filters' : 'No report data found'}
+            {summary.impressions > 0 && (
+              <div className={`rp-kpi-card rp-kpi-card--green${summaryLoading ? ' loading' : ''}`}>
+                <div className="rp-kpi-card-top">
+                  <span className="rp-kpi-icon-badge">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </span>
+                  <span className="rp-kpi-label">Impressions</span>
                 </div>
-                <div className="warn-card-desc">
-                  {isEmptyResult
-                    ? 'The report finished, but this combination of filters, dimensions and date range returned no records. Try a wider date range, fewer breakdown filters, or run it again in a few minutes if today’s data is still coming in.'
-                    : 'The highlighted dimensions on the right could not return any data for your selected filters and date range. These dimensions are not supported in the current combination — remove them or adjust your selection to view complete data.'}
-                </div>
-                <div className="warn-card-btns">
-                  {canFilter && (
-                    <>
-                      {isEmptyResult ? (
-                        <button type="button" className="warn-btn-primary" onClick={() => load()}>
-                          ↻ Run again
-                        </button>
-                      ) : (
-                        <button type="button" className="warn-btn-primary" onClick={clearIncompatibleReporting}>
-                          Remove these and apply
-                        </button>
-                      )}
-                      <button type="button" className="warn-btn-secondary" onClick={reset}>↺ Reset Filters</button>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {!isEmptyResult && (
-              <div className="warn-card-right">
-                <div className="warn-card-section-label">Unavailable dimensions for current selection</div>
-                <div className="warn-chip-row">
-                  {unavailableChips.map((name) => (
-                    <span key={name} className="warn-chip warn-chip-unavail">{name}</span>
-                  ))}
-                </div>
+                <span className="rp-kpi-value">{summaryLoading ? <span className="rp-kpi-skeleton" /> : <CountUp>{num(summary.impressions)}</CountUp>}</span>
+                <span className="rp-kpi-hint">Total number of ad impressions served</span>
               </div>
             )}
           </div>
-
-          <div className="warn-card-hint-bar">
-            <span className="warn-card-hint-icon" aria-hidden>i</span>
-            <span>
-              {isEmptyResult
-                ? 'Reports for the current day fill in as Google Ad Manager delivers data, so a fresh run can return rows later.'
-                : 'Some selected filters and metrics can’t be combined in the same report. Remove incompatible filters to view complete data.'}
+          <div className="rp-kpi-status">
+            <span className="rp-live-dot" />
+            <span className="rp-kpi-status-label">
+              {data?.isMock ? 'Mock data' : 'Live data'}
+              {lastUpdated ? ` · Updated ${lastUpdated}` : ''}
             </span>
+          </div>
+        </>
+      )}
+
+      {/* ── Partial Compatibility Warning ── */}
+      {showPartialCompatWarning && (
+        <div className="rp-banner rp-banner--warning" role="status">
+          <span className="rp-banner-icon">&#9432;</span>
+          <div className="rp-banner-body">
+            <div className="rp-banner-title">Showing compatible data</div>
+            {Array.isArray(data?.reportWarningSubstitutions) && data.reportWarningSubstitutions.length
+              ? 'Some metrics were mapped to the closest available totals for this dimension combination.'
+              : 'Some dimensions or metrics cannot be combined in one report. The results show the compatible subset.'}
+            {canFilter && skippedChips.some((c) => !String(c).includes('→')) && (
+              <div className="rp-banner-actions">
+                <button type="button" className="rp-btn rp-btn--sm" onClick={clearIncompatibleReporting}>Remove incompatible</button>
+              </div>
+            )}
+            <div className="rp-banner-chips">
+              {skippedChips.map((name) => <span key={name} className="rp-banner-chip">{name}</span>)}
+            </div>
           </div>
         </div>
       )}
 
-      {reportReady && (loading || hasReportData) && (
-      <>
-      {segmentFilter && (
-        <div className="segment-filter-bar" role="status">
-          <span className="segment-filter-chip">
-            Filtered from chart: {dimensionLabel(segmentFilter.dimensionId)} = {segmentFilter.value}
+      {/* ── No Report Data ── */}
+      {showNoReportCard && (
+        <div className="rp-banner rp-banner--warning" role="status">
+          <span className="rp-banner-icon">&#9432;</span>
+          <div className="rp-banner-body">
+            <div className="rp-banner-title">{isEmptyResult ? 'No data for these filters' : 'No report data found'}</div>
+            {isEmptyResult
+              ? 'This filter combination returned no records. Try a wider date range or fewer filters.'
+              : 'The selected dimensions are not supported in this combination. Remove or adjust your selection.'}
+            <div className="rp-banner-actions">
+              {canFilter && (
+                <>
+                  {isEmptyResult ? (
+                    <button type="button" className="rp-btn rp-btn--sm" onClick={() => load()}>Run again</button>
+                  ) : (
+                    <button type="button" className="rp-btn rp-btn--sm" onClick={clearIncompatibleReporting}>Remove incompatible</button>
+                  )}
+                  <button type="button" className="rp-btn rp-btn--ghost rp-btn--sm" onClick={reset}>Reset all</button>
+                </>
+              )}
+            </div>
+            {!isEmptyResult && unavailableChips.length > 0 && (
+              <div className="rp-banner-chips">
+                {unavailableChips.map((name) => <span key={name} className="rp-banner-chip">{name}</span>)}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Segment Filter Bar ── */}
+      {reportReady && (loading || hasReportData) && segmentFilter && (
+        <div className="rp-segment-bar" role="status">
+          <span className="rp-segment-bar-text">
+            Filtered: {dimensionLabel(segmentFilter.dimensionId)} = {segmentFilter.value}
             {displayRows.length !== tableRows.length
               ? ` · ${displayRows.length.toLocaleString()} of ${tableRows.length.toLocaleString()} rows`
               : ''}
           </span>
-          <button type="button" className="segment-filter-clear" onClick={() => setSegmentFilter(null)}>Clear</button>
+          <button type="button" className="rp-btn rp-btn--sm rp-btn--ghost" onClick={() => setSegmentFilter(null)}>Clear</button>
         </div>
       )}
-      <DynamicReportTable
-        title={tableConfig.mode === 'programmatic' ? 'Programmatic Channel Report' : 'Report Data'}
-        rows={displayRows}
-        dimensions={tableConfig.dimensions}
-        metrics={tableConfig.metrics}
-        visibility={vis}
-        currency={currency}
-        loading={loading}
-        search={search}
-        onSearchChange={setSearch}
-        onPageReset={() => setPage(1)}
-        searchPlaceholder={
-          tableConfig.mode === 'programmatic'
-            ? 'Search programmatic channel…'
-            : 'Search date / domain / site / ad unit…'
-        }
-        page={page}
-        pageSize={isNarrow ? 12 : PAGE_SIZE}
-        onPageChange={setPage}
-        pagination={data?.pagination || progData?.pagination || null}
-        showTotals={reportReady && displayRows.length > 0}
-        className="reporting-table"
-        density={tableDensity}
-        freezeFirst
-        headerExtra={(
-          <div className="multi-network-table-tools">
-            <div className="table-density-toggle" role="group" aria-label="Table density">
-              <button
-                type="button"
-                className={`table-density-btn${tableDensity === 'compact' ? ' active' : ''}`}
-                onClick={() => setTableDensity('compact')}
-              >
-                Compact
-              </button>
-              <button
-                type="button"
-                className={`table-density-btn${tableDensity === 'comfortable' ? ' active' : ''}`}
-                onClick={() => setTableDensity('comfortable')}
-              >
-                Comfortable
-              </button>
-            </div>
-            {applied.startDate && applied.endDate
-              ? <span className="report-range">{applied.startDate} → {applied.endDate}</span>
-              : null}
-          </div>
-        )}
-        noReportMessage="Select at least one metric to run a report"
-        emptyMessage={segmentFilter ? 'No rows match this chart segment' : 'No data available'}
-        onReset={canFilter ? reset : undefined}
-        emptyActions={canFilter ? (
-          <>
-            <button type="button" className="btn-generate" onClick={() => applyPreset('yesterday')}>Try yesterday</button>
-            <button type="button" className="btn-reset" onClick={() => applyPreset('last7')}>Try last 7 days</button>
-            {segmentFilter && (
-              <button type="button" className="btn-reset" onClick={() => setSegmentFilter(null)}>Clear chart filter</button>
-            )}
-          </>
-        ) : null}
-        columnStorageKey="reporting-table"
-        canDownload={canDownload}
-        exportName={`report_${applied.startDate || 'start'}_${applied.endDate || 'end'}`}
-        onExportAll={fetchAllRowsForExport}
-      />
-      </>
+
+      {/* ── Auto Charts — shown above the table so clicking a chart segment visibly
+           filters the table below it, rather than updating something above the click ── */}
+      {reportReady && hasReportData && (
+        <div className="rp-charts-section">
+          <ReportAutoCharts
+            rows={tableRows}
+            trend={data?.trend || progData?.trend || []}
+            dimensions={tableConfig.dimensions}
+            metrics={tableConfig.metrics}
+            visibility={vis}
+            currency={currency}
+            startDate={applied.startDate}
+            endDate={applied.endDate}
+            mode={tableConfig.mode}
+            isNarrow={isNarrow}
+            onSegmentClick={handleChartSegmentClick}
+            activeSegment={segmentFilter}
+          />
+        </div>
       )}
 
-      {/* Auto charts — preferred visualization(s) from selected dims/metrics */}
-      {reportReady && hasReportData && (
-        <ReportAutoCharts
-          rows={tableRows}
-          trend={data?.trend || progData?.trend || []}
-          dimensions={tableConfig.dimensions}
-          metrics={tableConfig.metrics}
-          visibility={vis}
-          currency={currency}
-          startDate={applied.startDate}
-          endDate={applied.endDate}
-          mode={tableConfig.mode}
-          isNarrow={isNarrow}
-          onSegmentClick={handleChartSegmentClick}
-          activeSegment={segmentFilter}
-        />
+      {/* ── Report Data Table ── */}
+      {reportReady && (loading || hasReportData) && (
+        <div className="rp-table-section">
+          <DynamicReportTable
+            title={tableConfig.mode === 'programmatic' ? 'Programmatic Channel Report' : 'Report Data'}
+            rows={displayRows}
+            dimensions={tableConfig.dimensions}
+            metrics={tableConfig.metrics}
+            visibility={vis}
+            currency={currency}
+            loading={loading}
+            search={search}
+            onSearchChange={setSearch}
+            onPageReset={() => setPage(1)}
+            searchPlaceholder={
+              tableConfig.mode === 'programmatic'
+                ? 'Search programmatic channel…'
+                : 'Search date, domain, site, ad unit…'
+            }
+            page={page}
+            pageSize={isNarrow ? 12 : PAGE_SIZE}
+            onPageChange={setPage}
+            pagination={data?.pagination || progData?.pagination || null}
+            showTotals={reportReady && displayRows.length > 0}
+            className="reporting-table"
+            density={tableDensity}
+            headerExtra={(
+              <div className="rp-table-tools">
+                <div className="rp-density-group" role="group" aria-label="Table density">
+                  <button type="button" className={`rp-density-btn${tableDensity === 'compact' ? ' active' : ''}`} onClick={() => setTableDensity('compact')}>Compact</button>
+                  <button type="button" className={`rp-density-btn${tableDensity === 'comfortable' ? ' active' : ''}`} onClick={() => setTableDensity('comfortable')}>Comfortable</button>
+                </div>
+                {applied.startDate && applied.endDate && (
+                  <span className="rp-date-range-label">{applied.startDate} &rarr; {applied.endDate}</span>
+                )}
+              </div>
+            )}
+            noReportMessage="Select at least one metric to run a report"
+            emptyMessage={segmentFilter ? 'No rows match this chart segment' : 'No data available for the selected filters'}
+            onReset={canFilter ? reset : undefined}
+            emptyActions={canFilter ? (
+              <>
+                <button type="button" className="rp-btn rp-btn--sm" onClick={() => applyPreset('yesterday')}>Try yesterday</button>
+                <button type="button" className="rp-btn rp-btn--sm rp-btn--ghost" onClick={() => applyPreset('last7')}>Try last 7 days</button>
+                {segmentFilter && (
+                  <button type="button" className="rp-btn rp-btn--sm rp-btn--ghost" onClick={() => setSegmentFilter(null)}>Clear chart filter</button>
+                )}
+              </>
+            ) : null}
+            columnStorageKey="reporting-table"
+            canDownload={canDownload}
+            exportName={`report_${applied.startDate || 'start'}_${applied.endDate || 'end'}`}
+            onExportAll={fetchAllRowsForExport}
+          />
+        </div>
       )}
-      {canFilter && (
-        <>
-          <button type="button" className="filter-add-fab" onClick={handleAddFilter} aria-label="Add filter">
-            <span className="filter-add-icon" aria-hidden>+</span>
-            Add filter
-          </button>
-          <div className="filter-actions-foot filter-actions-foot--mobile">
-            <button
-              className="btn-generate"
-              onClick={applyFilter}
-              disabled={!canRunReport}
-              title={!canRunReport ? 'Select at least one dimension, metric, or inventory filter' : ''}
-            >
-              ✓ Apply Filter
-            </button>
-            <button type="button" className="btn-reset-link" onClick={reset}>Reset</button>
+
+      {/* ── Welcome State (before first apply) ── */}
+      {!hasApplied && !loading && (
+        <div className="rp-welcome">
+          <div className="rp-welcome-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.3 }}><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
           </div>
-        </>
+          <div className="rp-welcome-title">Build your first report</div>
+          <div className="rp-welcome-desc">
+            Select a date range, choose your filters, then click Apply Filter to generate a detailed report with charts and data tables.
+          </div>
+          <div className="rp-welcome-steps">
+            <div className="rp-welcome-step">
+              <div className="rp-welcome-step-num">1</div>
+              <div className="rp-welcome-step-text">Pick a date range</div>
+            </div>
+            <div className="rp-welcome-step">
+              <div className="rp-welcome-step-num">2</div>
+              <div className="rp-welcome-step-text">Choose filters and dimensions</div>
+            </div>
+            <div className="rp-welcome-step">
+              <div className="rp-welcome-step-num">3</div>
+              <div className="rp-welcome-step-text">Click Apply Filter</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Mobile FAB ── */}
+      {canFilter && (
+        <div className="rp-fab">
+          <button type="button" className="rp-fab-btn" onClick={applyFilter} disabled={!canRunReport}>
+            Apply Filter
+          </button>
+        </div>
       )}
     </div>
   );

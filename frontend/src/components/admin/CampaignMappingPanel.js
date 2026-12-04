@@ -239,7 +239,7 @@ export default function CampaignMappingPanel({ product, clientId = null }) {
                       <td data-label="Account">{m.accountName || m.customerId}</td>
                       <td data-label="Maps to"><span className={`ads-badge ads-type-${m.targetType}`}>{m.targetType}</span> {m.targetKey}</td>
                       <td data-label="Actions" style={{ textAlign: 'right' }}>
-                        <Button type="button" variant="ghost" onClick={() => removeMap(m)}>Remove</Button>
+                        <Button type="button" variant="danger" onClick={() => removeMap(m)}>Remove</Button>
                       </td>
                     </tr>
                   ))}

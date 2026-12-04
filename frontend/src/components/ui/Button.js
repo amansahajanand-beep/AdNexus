@@ -1,9 +1,7 @@
 import React from 'react';
+import { motion } from 'framer-motion';
+import clsx from 'clsx';
 
-/**
- * Reusable button.
- * variant: 'primary' | 'secondary' | 'ghost' | 'danger' | 'link'
- */
 export default function Button({
   variant = 'primary',
   type = 'button',
@@ -15,14 +13,16 @@ export default function Button({
   ...rest
 }) {
   return (
-    <button
+    <motion.button
       type={type}
-      className={`ui-btn ui-btn-${variant} ${className}`}
+      className={clsx('ui-btn', `ui-btn-${variant}`, className)}
       disabled={disabled || loading}
+      whileTap={!disabled && !loading ? { scale: 0.97 } : undefined}
+      transition={{ duration: 0.1 }}
       {...rest}
     >
       {loading ? <span className="ui-btn-spinner" /> : icon}
       {children}
-    </button>
+    </motion.button>
   );
 }

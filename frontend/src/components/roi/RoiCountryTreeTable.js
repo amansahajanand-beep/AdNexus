@@ -16,19 +16,19 @@ import RoiTreeEntityIcon from './RoiTreeEntityIcon';
 import { EmptyIcon } from '../ui/Icon';
 
 const BASE_COLS = [
-  { id: 'label', label: 'Country / Account / Package / Site', type: 'dimension' },
+  { id: 'label', label: 'Country, account, app or site', type: 'dimension' },
   { id: 'date', label: 'Date', type: 'dimension' },
-  { id: 'adsSpend', label: 'Ads spend', type: 'metric' },
-  { id: 'impressions', label: 'Impressions', type: 'metric' },
+  { id: 'adsSpend', label: 'Ad spend', type: 'metric' },
+  { id: 'impressions', label: 'Ad views', type: 'metric' },
   { id: 'clicks', label: 'Clicks', type: 'metric' },
-  { id: 'ctr', label: 'CTR', type: 'metric' },
-  { id: 'ecpm', label: 'Ads eCPM', type: 'metric' },
-  { id: 'earn', label: 'Earn', type: 'metric' },
-  { id: 'otherExpenses', label: 'Expenses', type: 'metric' },
-  { id: 'profitSpend', label: 'Profit (spend)', type: 'metric' },
-  { id: 'profitExpense', label: 'Profit (expenses)', type: 'metric' },
-  { id: 'roiSpendPercent', label: 'ROI spend %', type: 'metric' },
-  { id: 'roiExpensePercent', label: 'ROI expenses %', type: 'metric' },
+  { id: 'ctr', label: 'Click rate', type: 'metric' },
+  { id: 'ecpm', label: 'Cost per 1,000 views', type: 'metric' },
+  { id: 'earn', label: 'Earnings', type: 'metric' },
+  { id: 'otherExpenses', label: 'Other expenses', type: 'metric' },
+  { id: 'profitSpend', label: 'Profit after ad spend', type: 'metric' },
+  { id: 'profitExpense', label: 'Profit after expenses', type: 'metric' },
+  { id: 'roiSpendPercent', label: 'ROI on ad spend', type: 'metric' },
+  { id: 'roiExpensePercent', label: 'ROI on expenses', type: 'metric' },
 ];
 
 function money(n, currency = 'USD') {
@@ -157,6 +157,25 @@ function metricCellClass(row, colId) {
   return '';
 }
 
+// Visual data encoding: ROI-on-spend / ROI-on-expenses are bounded, comparable
+// ratios (same recipe as DynamicReportTable's percent-column bars and Apps.js's
+// ROAS bar) — a relative fill behind the figure lets you spot the standout
+// countries without reading every row. Scaled to the top-level (country) rows
+// currently on the page, so nested accounts/packages/days read relative to their
+// country's own scale rather than inventing a separate one per depth.
+const BAR_COLS = new Set(['roiSpendPercent', 'roiExpensePercent']);
+
+function metricCellProps(row, colId, percentMax) {
+  const cls = [metricCellClass(row, colId), BAR_COLS.has(colId) && percentMax[colId] ? 'rpt-bar-cell' : '']
+    .filter(Boolean)
+    .join(' ');
+  const n = Number(row[colId]);
+  const style = (BAR_COLS.has(colId) && percentMax[colId] && Number.isFinite(n))
+    ? { '--rpt-bar-pct': `${Math.min(100, Math.max(0, (n / percentMax[colId]) * 100))}%` }
+    : undefined;
+  return { className: cls || undefined, style };
+}
+
 /**
  * Nested country → ads account → package → date table.
  * Uses the same filter-card / report-table shell as DynamicReportTable.
@@ -241,6 +260,14 @@ export default function RoiCountryTreeTable({
   const totalPages = Math.max(1, Math.ceil(sortedTree.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const pageCountries = sortedTree.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  const percentMax = useMemo(() => {
+    const maxFor = (colId) => pageCountries.reduce((m, r) => {
+      const n = Number(r[colId]);
+      return Number.isFinite(n) && n > m ? n : m;
+    }, 0);
+    return { roiSpendPercent: maxFor('roiSpendPercent'), roiExpensePercent: maxFor('roiExpensePercent') };
+  }, [pageCountries]);
   const colCount = COLS.length;
   const noData = !loading && filteredTree.length === 0;
   const showEmptyPanel = noData;
@@ -397,7 +424,7 @@ export default function RoiCountryTreeTable({
             </td>
             <td data-label={COLS[1].label}>{pkg.dateLabel || '—'}</td>
             {COLS.slice(2).map((col) => (
-              <td key={col.id} data-label={col.label} className={metricCellClass(pkg, col.id) || undefined}>
+              <td key={col.id} data-label={col.label} {...metricCellProps(pkg, col.id, percentMax)}>
                 {renderMetric(pkg, col.id, spendCurrency)}
               </td>
             ))}
@@ -416,7 +443,7 @@ export default function RoiCountryTreeTable({
               </td>
               <td data-label={COLS[1].label}>{day.date || '—'}</td>
               {COLS.slice(2).map((col) => (
-                <td key={col.id} data-label={col.label} className={metricCellClass(day, col.id) || undefined}>
+                <td key={col.id} data-label={col.label} {...metricCellProps(day, col.id, percentMax)}>
                   {renderMetric(day, col.id, spendCurrency)}
                 </td>
               ))}
@@ -463,7 +490,7 @@ export default function RoiCountryTreeTable({
           </td>
           <td data-label={COLS[1].label}>{country.dateLabel || '—'}</td>
           {COLS.slice(2).map((col) => (
-            <td key={col.id} data-label={col.label} className={metricCellClass(country, col.id) || undefined}>
+            <td key={col.id} data-label={col.label} {...metricCellProps(country, col.id, percentMax)}>
               {renderMetric(country, col.id, spendCurrency)}
             </td>
           ))}
@@ -496,7 +523,7 @@ export default function RoiCountryTreeTable({
                 </td>
                 <td data-label={COLS[1].label}>{account.dateLabel || '—'}</td>
                 {COLS.slice(2).map((col) => (
-                  <td key={col.id} data-label={col.label} className={metricCellClass(account, col.id) || undefined}>
+                  <td key={col.id} data-label={col.label} {...metricCellProps(account, col.id, percentMax)}>
                     {renderMetric(account, col.id, spendCurrency)}
                   </td>
                 ))}
@@ -554,7 +581,7 @@ export default function RoiCountryTreeTable({
               {emptyActions}
               {onReset && (
                 <button type="button" className="btn-reset" onClick={onReset}>
-                  Reset filters
+                  Clear all filters
                 </button>
               )}
             </div>
@@ -622,10 +649,9 @@ export default function RoiCountryTreeTable({
               <tfoot>
                 <tr className="report-total-row">
                   <td>Total</td>
-                  <td>—</td>
-                  {COLS.slice(2).map((col) => (
+                  {COLS.slice(1).map((col) => (
                     <td key={col.id} className={metricCellClass(totals, col.id) || undefined}>
-                      {renderMetric(totals, col.id, spendCurrency)}
+                      {col.id === 'date' ? '—' : renderMetric(totals, col.id, spendCurrency)}
                     </td>
                   ))}
                 </tr>

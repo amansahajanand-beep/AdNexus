@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MultiSelect from './MultiSelect';
 import CompareRangeBar from './CompareRangeBar';
 import FilterChips from './FilterChips';
+import FilterHint from './FilterHint';
 import SavedFiltersBar from './SavedFiltersBar';
 import SavePresetButton from './SavePresetButton';
 import OnboardingGuide from './OnboardingGuide';
@@ -412,12 +413,12 @@ export default function ProductReportFilters({
   });
 
   const applyDisabled = disabled || !canUseFilters || customIncomplete;
-  const inventoryTitle = 'Inventory filters';
+  const inventoryTitle = 'Narrow it down (optional)';
   const inventoryHint = product === 'adsense'
-    ? 'Site, country, platform & custom dates'
+    ? 'Only include certain sites, countries or platforms'
     : enableExtraFilters
-      ? 'Core filters below — use Add more filter for ad units, sources & mediation'
-      : 'App, format, country, platform & custom dates';
+      ? 'Pick apps, formats, countries or platforms. Use Add more filter for ad units, sources and mediation'
+      : 'Only include certain apps, formats, countries or platforms';
   const savedSnapshot = getSavedFilterSnapshot
     || (() => {
       const snap = {};
@@ -481,7 +482,7 @@ export default function ProductReportFilters({
               />
             ) : null}
             <button type="button" className="btn-reset" onClick={resetAll} disabled={disabled || !canUseFilters}>
-              ↺ Reset
+              ↺ Clear all
             </button>
           </div>
         </div>
@@ -578,6 +579,7 @@ export default function ProductReportFilters({
               onToggleExpand={() => setChipsExpanded((v) => !v)}
               onAddFilter={canUseFilters ? handleAddFilter : undefined}
               onRemove={canUseFilters ? handleRemoveChip : undefined}
+              onClearAll={canUseFilters ? resetAll : undefined}
               title="Applied filters"
             />
           )}
@@ -657,6 +659,7 @@ export default function ProductReportFilters({
                           </button>
                         ) : null}
                       </label>
+                      <FilterHint label={f.label} />
                       <MultiSelect
                         options={filterOptions[f.key] || []}
                         value={draftFilters[f.key] || []}
@@ -717,7 +720,7 @@ export default function ProductReportFilters({
               ✓ Apply Filter
             </button>
             <button type="button" className="btn-reset" onClick={resetAll} disabled={disabled}>
-              ↺ Reset
+              ↺ Clear all
             </button>
           </div>
         ) : null}
@@ -739,7 +742,7 @@ export default function ProductReportFilters({
               ✓ Apply Filter
             </button>
             <button type="button" className="btn-reset-link" onClick={resetAll} disabled={disabled}>
-              Reset
+              Clear all
             </button>
           </div>
         </>

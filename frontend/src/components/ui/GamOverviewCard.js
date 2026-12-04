@@ -1,9 +1,10 @@
-import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import React from 'react';
 import { Link } from 'react-router-dom';
+import clsx from 'clsx';
+import CountUp from './CountUp';
 import { AreaChart, Area, ResponsiveContainer } from 'recharts';
 import { CHART_SERIES } from '../../utils/chartTheme';
-import { METRIC_DEFS } from '../../utils/metricDefs';
+import InfoTip from './InfoTip';
 import { KpiIcon } from './Icon';
 
 function formatCompact(n) {
@@ -57,95 +58,12 @@ function Sparkline({ data = [], color = CHART_SERIES.primary, gradId = 'spark' }
             stroke={color}
             strokeWidth={1.5}
             fill={`url(#${id})`}
-            isAnimationActive={false}
+           
             dot={false}
           />
         </AreaChart>
       </ResponsiveContainer>
     </div>
-  );
-}
-
-function MetricHelp({ defKey }) {
-  const def = METRIC_DEFS[defKey];
-  const [open, setOpen] = useState(false);
-  const [popStyle, setPopStyle] = useState(null);
-  const btnRef = useRef(null);
-  const popRef = useRef(null);
-
-  const place = useCallback(() => {
-    const btn = btnRef.current;
-    if (!btn) return;
-    const rect = btn.getBoundingClientRect();
-    const pad = 12;
-    const width = Math.min(280, window.innerWidth - pad * 2);
-    let left = rect.left;
-    if (left + width > window.innerWidth - pad) left = window.innerWidth - pad - width;
-    if (left < pad) left = pad;
-
-    const spaceBelow = window.innerHeight - rect.bottom - pad;
-    const spaceAbove = rect.top - pad;
-    const openUp = spaceBelow < 120 && spaceAbove > spaceBelow;
-    const maxHeight = Math.max(80, openUp ? spaceAbove - 8 : spaceBelow - 8);
-
-    setPopStyle({
-      position: 'fixed',
-      left,
-      width,
-      top: openUp ? undefined : rect.bottom + 8,
-      bottom: openUp ? window.innerHeight - rect.top + 8 : undefined,
-      maxHeight,
-      zIndex: 260,
-    });
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!open) return undefined;
-    place();
-    const onMove = () => place();
-    const onDoc = (e) => {
-      if (btnRef.current?.contains(e.target)) return;
-      if (popRef.current?.contains(e.target)) return;
-      setOpen(false);
-    };
-    const onKey = (e) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('resize', onMove);
-    window.addEventListener('scroll', onMove, true);
-    document.addEventListener('mousedown', onDoc);
-    document.addEventListener('touchstart', onDoc, { passive: true });
-    document.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('resize', onMove);
-      window.removeEventListener('scroll', onMove, true);
-      document.removeEventListener('mousedown', onDoc);
-      document.removeEventListener('touchstart', onDoc);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open, place]);
-
-  if (!def) return null;
-  return (
-    <span className="metric-help">
-      <button
-        type="button"
-        ref={btnRef}
-        className="metric-help-btn"
-        aria-label={`${def.label} definition`}
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
-        ?
-      </button>
-      {open && popStyle && createPortal(
-        <span className="metric-help-pop" role="tooltip" ref={popRef} style={popStyle}>
-          <strong>{def.label}</strong>
-          <span>{def.text}</span>
-        </span>,
-        document.body
-      )}
-    </span>
   );
 }
 
@@ -159,7 +77,7 @@ export default function GamOverviewCard({
   sparkSeries = [],
   compareLabel = 'vs prior period',
 }) {
-  const spin = <span className="card-spinner card-spinner-lg" aria-label="Loading" />;
+  const spin = <span className="skeleton kpi-skeleton-bar" aria-label="Loading">{' '}</span>; // shimmer bar comes from .is-loading CSS
   const sparks = {
     impressions: sparkSeries.map((d) => ({ v: Number(d.impressions) || 0 })),
     revenue: sparkSeries.map((d) => ({ v: Number(d.revenue) || 0 })),
@@ -175,6 +93,7 @@ export default function GamOverviewCard({
       spark: sparks.impressions,
       color: CHART_SERIES.primary,
       key: 'impressions',
+      hint: 'Ads shown to visitors',
     },
     {
       label: 'Revenue',
@@ -183,6 +102,7 @@ export default function GamOverviewCard({
       spark: sparks.revenue,
       color: CHART_SERIES.secondary,
       key: 'revenue',
+      hint: 'Money your ads earned',
     },
     {
       label: 'eCPM',
@@ -191,6 +111,7 @@ export default function GamOverviewCard({
       spark: sparks.ecpm,
       color: CHART_SERIES.accent,
       key: 'ecpm',
+      hint: 'Earnings per 1,000 ads',
     },
     {
       label: 'Viewability',
@@ -199,18 +120,20 @@ export default function GamOverviewCard({
       spark: sparks.viewability,
       color: CHART_SERIES.muted,
       key: 'viewability',
+      hint: 'Ads that were actually seen',
     },
   ];
 
   return (
-    <div className={`gam-overview-card${loading ? ' is-loading' : ''}`}>
+    <div className={clsx('gam-overview-card', loading && 'is-loading')}>
       <div className="gam-overview-head">
         <div className="gam-overview-title-row">
           <h3 className="gam-overview-title">Overview</h3>
           {loading && <span className="overview-loading-badge" aria-live="polite">Fetching…</span>}
         </div>
-        <span className="gam-overview-select" aria-label="Overview breakdown">Programmatic channels</span>
+        <span className="gam-overview-select" aria-label="Overview breakdown" title="These totals cover your programmatic ad demand channels">Programmatic channels</span>
       </div>
+      <p className="section-desc">Totals for your selected dates, compared with the comparison period. Green ▲ means up, red ▼ means down.</p>
       <div className="gam-overview-metrics">
         {kpis.map((k) => (
           <div key={k.label} className="gam-overview-metric kpi-tile">
@@ -218,10 +141,11 @@ export default function GamOverviewCard({
               <span className="kpi-icon-badge" aria-hidden>
                 <KpiIcon name={k.key === 'revenue' ? 'revenue' : k.key} size={16} />
               </span>
-              <MetricHelp defKey={k.key} />
+              <InfoTip term={k.label} />
             </div>
-            <span className="gam-overview-metric-value">{k.value}</span>
+            <span className="gam-overview-metric-value"><CountUp>{k.value}</CountUp></span>
             <span className="gam-overview-metric-label">{k.label}</span>
+            {k.hint ? <span className="gam-overview-metric-hint">{k.hint}</span> : null}
             <Delta change={k.change} loading={loading} compareLabel={compareLabel} />
             {!loading && <Sparkline data={k.spark} color={k.color} gradId={k.key} />}
           </div>

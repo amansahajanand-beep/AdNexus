@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const STORAGE_KEY = 'adnexus.guide.v1';
 
@@ -40,50 +41,42 @@ export default function OnboardingGuide({
     onDismiss?.();
   };
 
-  if (!open) return null;
-
   return (
-    <div className="onboard-guide" role="region" aria-label="Getting started">
-      <div className="onboard-guide-head">
-        <h3 className="onboard-guide-title">Get started in 3 steps</h3>
-        <button type="button" className="onboard-guide-dismiss" onClick={dismiss} aria-label="Dismiss guide">
-          Dismiss
-        </button>
-      </div>
-      <ol className="onboard-guide-steps">
-        <li>
-          <span className="onboard-step-num">1</span>
-          <div>
-            <strong>Pick dates</strong>
-            <p>Choose Today, Last 7 days, or a custom range.</p>
-            {onPickDates && (
-              <button type="button" className="btn-reset onboard-step-btn" onClick={onPickDates}>
-                Open date range
-              </button>
-            )}
-          </div>
-        </li>
-        <li>
-          <span className="onboard-step-num">2</span>
-          <div>
-            <strong>Apply Filter</strong>
-            <p>Load live metrics for that range (shortcut: A).</p>
-            {onApply && (
-              <button type="button" className="btn-generate onboard-step-btn" onClick={onApply}>
-                Apply Filter
-              </button>
-            )}
-          </div>
-        </li>
-        <li>
-          <span className="onboard-step-num">3</span>
-          <div>
-            <strong>Explore charts</strong>
-            <p>Review KPIs, share charts, and drill into the table. Press / to search.</p>
-          </div>
-        </li>
-      </ol>
-      <p className="onboard-guide-hint">Tip: press R to reset filters · [ to toggle focus mode on the sidebar</p>
-    </div>
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="onboard-guide is-compact"
+          role="region"
+          aria-label="Getting started"
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8, height: 0, marginBottom: 0 }}
+          transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+        >
+          <span className="onboard-guide-title">New here?</span>
+          <ol className="onboard-guide-steps">
+            <li>
+              <span className="onboard-step-num">1</span>
+              <span><strong>Pick dates</strong> <em>Today, Last 7 days or custom</em></span>
+              {onPickDates && (
+                <button type="button" className="btn-reset onboard-step-btn" onClick={onPickDates}>Open dates</button>
+              )}
+            </li>
+            <li>
+              <span className="onboard-step-num">2</span>
+              <span><strong>Apply Filter</strong> <em>loads your numbers (key: A)</em></span>
+              {onApply && (
+                <button type="button" className="btn-generate onboard-step-btn" onClick={onApply}>Apply</button>
+              )}
+            </li>
+            <li>
+              <span className="onboard-step-num">3</span>
+              <span><strong>Explore</strong> <em>charts and table (press / to search)</em></span>
+            </li>
+          </ol>
+          <button type="button" className="onboard-guide-dismiss" onClick={dismiss} aria-label="Dismiss guide">Dismiss</button>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

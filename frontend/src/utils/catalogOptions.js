@@ -278,7 +278,12 @@ export function buildFilterDropdownOptions({
   );
 
   const emptySelections = { domain: [], site: [], adUnit: [], app: [] };
-  const siteOptions = validSiteHostsOnly(allSites);
+  // Narrow the Site dropdown to the selected Domain(s) — `sitesForSelectedDomains`
+  // was already exported for this but was never wired in, so picking a Domain had
+  // no effect on the Site list.
+  const siteOptions = validSiteHostsOnly(
+    sitesForSelectedDomains(allSites, scopedSitesByDomain, selectedDomains)
+  );
 
   const networkAppPackages = (appIds || []).filter(isLikelyAppPackage);
   const hostMapAdUnits = collectAdUnitsFromHostMap(adUnitsByHost);

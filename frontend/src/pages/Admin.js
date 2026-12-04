@@ -253,19 +253,19 @@ export default function Admin() {
       <PageHeader
         title="Admin"
         subtitle={
-          activeProduct === 'admob' ? 'Users, permissions, AdMob accounts, and Google Ads ROI setup'
-            : activeProduct === 'adsense' ? 'Users, permissions, AdSense accounts, and Google Ads ROI setup'
-              : 'Users, inventory permissions, GAM OAuth, and Google Ads ROI setup'
+          activeProduct === 'admob' ? 'Add people, choose what each person can see, and connect your AdMob and Google Ads accounts.'
+            : activeProduct === 'adsense' ? 'Add people, choose what each person can see, and connect your AdSense and Google Ads accounts.'
+              : 'Add people, choose what each person can see, and connect your Google Ad Manager and Google Ads accounts.'
         }
         summary={
-          tab === 'user' ? 'User management'
-            : tab === 'domains' ? 'Assign inventory access'
-              : tab === 'client' ? 'Client OAuth settings'
-                : tab === 'ads' ? 'Google Ads MCC & accounts'
-                  : tab === 'admob' ? 'AdMob publisher accounts'
-                    : tab === 'adsense' ? 'AdSense publisher accounts'
-                      : tab === 'firebase' ? 'Firebase Remote Config'
-                      : tab === 'ai' ? 'AI features'
+          tab === 'user' ? 'Users: create logins and edit what each person can open.'
+            : tab === 'domains' ? 'Assign Permissions: pick the sites and apps each person is allowed to see.'
+              : tab === 'client' ? 'GAM connection: the Google Ad Manager networks that feed your reports.'
+                : tab === 'ads' ? 'Google Ads accounts: connect ad spend so ROI can compare spend with earnings.'
+                  : tab === 'admob' ? 'AdMob accounts: the AdMob publisher accounts you have connected.'
+                    : tab === 'adsense' ? 'AdSense accounts: the AdSense publisher accounts you have connected.'
+                      : tab === 'firebase' ? 'Firebase: connect Remote Config for your apps.'
+                      : tab === 'ai' ? 'AI: turn AI summaries and forecasts on or off.'
                         : ''
         }
       />

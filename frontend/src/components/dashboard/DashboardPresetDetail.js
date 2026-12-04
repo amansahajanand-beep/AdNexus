@@ -219,7 +219,8 @@ export default function DashboardPresetDetail({
 
       {error ? <div className="login-error" style={{ marginTop: 12 }}>{error}</div> : null}
 
-      <div className="dash-overview-row" style={{ marginTop: 8 }}>
+      <h3 className="presets-section-title">Key numbers</h3>
+      <div className="dash-overview-row" style={{ marginTop: 4 }}>
         <GamOverviewCard
           summary={summary}
           currency={currency}
@@ -228,7 +229,9 @@ export default function DashboardPresetDetail({
         />
       </div>
 
-      <div style={{ marginTop: 16 }}>
+      <h3 className="presets-section-title">Detailed results</h3>
+      <p className="presets-section-sub">Every row behind the numbers above. Use search to find a site or domain.</p>
+      <div style={{ marginTop: 8 }}>
         <DynamicReportTable
           title="Dashboard report"
           rows={tableRows}

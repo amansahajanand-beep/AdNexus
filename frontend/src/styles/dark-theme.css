@@ -1,0 +1,89 @@
+/* ══════════════════════════════════════════════════════════════════
+   Midnight Blue + Electric Blue — dark-mode readability pass.
+   Loaded last. Only tokens + a few contrast fixes; layout is untouched.
+   --accent-fill is the background for filled accent controls (white text
+   on it must stay ≥ 4.5:1). --accent stays the brighter electric blue used
+   for rings, borders and icons on dark surfaces.
+   ══════════════════════════════════════════════════════════════════ */
+:root { --accent-fill: #2563EB; --muted: #586579; }
+html[data-theme="dark"] {
+  --accent-fill: #2B6BE6;
+  --accent-grad: #2B6BE6;
+  --tab-active-bg: #2B6BE6;
+  --tab-active-text: #FFFFFF;
+  --muted: #8A9AB8;
+  --text-secondary: #B4C0D6;
+  --border-strong: #35476A;
+  --chart-axis: #8A9AB8;
+}
+
+html[data-theme="dark"] .product-switcher-badge,
+html[data-theme="dark"] .user-avatar,
+html[data-theme="dark"] .pag-btn.active,
+html[data-theme="dark"] .filter-chips-count,
+html[data-theme="dark"] .rp-welcome-step-num,
+html[data-theme="dark"] .btn-generate,
+html[data-theme="dark"] .rp-btn--primary:not(:disabled),
+html[data-theme="dark"] .ui-btn-primary,
+html[data-theme="dark"] .btn-primary {
+  background: var(--accent-fill);
+  color: #fff;
+}
+html[data-theme="dark"] .btn-generate:hover:not(:disabled),
+html[data-theme="dark"] .rp-btn--primary:hover:not(:disabled),
+html[data-theme="dark"] .ui-btn-primary:hover:not(:disabled) { background: #3B7BF2; }
+
+/* Active tabs: electric-blue fill needs white text, not the pale link tone. */
+html[data-theme="dark"] .app-main .admin-tab.active,
+html[data-theme="dark"] .app-main .presets-page-tab.active,
+html[data-theme="dark"] .app-main .presets-page-tab.is-active,
+html[data-theme="dark"] .app-main .presets-page-tab[aria-selected="true"] {
+  background: var(--tab-active-bg);
+  color: #fff;
+}
+
+html[data-theme="dark"] .app-topbar-sep { color: var(--muted); }
+
+html[data-theme="dark"] .rp-step-num { color: var(--accent-text); }
+.recharts-legend-item-text { color: var(--text-secondary) !important; }
+
+/* Public About page + onboarding step badges (filled accent surfaces). */
+html[data-theme="dark"] .ab,
+html[data-theme="dark"] .ab-wrap { --ab-grad: var(--accent-fill); }
+html[data-theme="dark"] .onboard-step-num,
+html[data-theme="dark"] .ab-step-n,
+html[data-theme="dark"] .ab a.ab-btn--primary,
+html[data-theme="dark"] .ab-btn--primary { background: var(--accent-fill); color: #fff; }
+html[data-theme="dark"] .ab-final { background: var(--accent-fill); color: #fff; }
+html[data-theme="dark"] .ab-tabs button.is-active { background: var(--accent-fill); color: #fff; }
+html[data-theme="dark"] .ab a.ab-btn--light,
+html[data-theme="dark"] .ab-btn--light { background: #fff; color: #1D4ED8; }
+
+html[data-theme="dark"] .reporting-page-v2 .rp-density-btn.active,
+html[data-theme="dark"] .reporting-page-v2 .rp-table-section .rp-density-btn.active { background: var(--accent-fill); color: #fff; }
+/* Accent used as TEXT on a blue-tinted surface: use the pale link tone. */
+html[data-theme="dark"] .charts-grid-toggle,
+html[data-theme="dark"] .chart-click-hint { color: var(--accent-text); }
+
+/* Chart tooltips follow the theme tokens (recharts ships a white default box). */
+.recharts-default-tooltip {
+  background-color: var(--chart-tip-bg) !important;
+  border-color: var(--chart-tip-border) !important;
+  color: var(--chart-tip-text) !important;
+}
+.recharts-tooltip-label, .recharts-tooltip-item { color: var(--chart-tip-text) !important; }
+
+/* Light + dark: active tab is a filled blue pill → always white text. */
+.app-main .admin-tab.active,
+.app-main .presets-page-tab.active,
+.app-main .presets-page-tab.is-active,
+.app-main .presets-page-tab[aria-selected="true"] { color: #fff; }
+.app-topbar-sep { color: var(--muted); }
+.link-action.danger { color: var(--danger-text); }
+.reporting-page-v2 .rp-table-section .th-label,
+.roi-kpi-label { color: var(--text-secondary); }
+
+.charts-grid-toggle, .chart-click-hint { color: var(--accent-text); }
+.app-main .link-action.danger, .link-action.danger { color: var(--danger-text) !important; }
+.roi-page .roi-kpi-value.is-pos { color: var(--success-text); }
+.roi-page .roi-kpi-value.is-neg { color: var(--danger-text); }

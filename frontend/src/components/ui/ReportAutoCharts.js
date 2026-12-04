@@ -47,6 +47,7 @@ import {
   CHART_AXIS_TICK,
   CHART_TOOLTIP_STYLE,
 } from '../../utils/chartTheme';
+import DonutCenter from './DonutCenter';
 
 const SHARE_COLORS = CHART_COLORS;
 
@@ -178,7 +179,7 @@ function ChartCard({
         <AreaChart data={chart.data} margin={margins}>
           <defs>
             <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={CHART_SERIES.primary} stopOpacity={0.22} />
+              <stop offset="5%" stopColor={CHART_SERIES.primary} stopOpacity={0.16} />
               <stop offset="95%" stopColor={CHART_SERIES.primary} stopOpacity={0.02} />
             </linearGradient>
           </defs>
@@ -208,7 +209,7 @@ function ChartCard({
             fillOpacity={1}
             dot={n <= 31}
             activeDot={{ r: 4 }}
-            isAnimationActive={false}
+           
           />
         </AreaChart>
       </ScrollableChart>
@@ -265,7 +266,7 @@ function ChartCard({
             strokeWidth={2}
             dot={n <= 31}
             activeDot={{ r: 4 }}
-            isAnimationActive={false}
+           
           />
         </LineChart>
       </ScrollableChart>
@@ -338,7 +339,7 @@ function ChartCard({
   } else if (chart.type === 'pie') {
     body = (
       <div className="pie-chart-block">
-        <ResponsiveContainer width="100%" height={isNarrow ? 168 : 180}>
+        <div className="donut-wrap"><ResponsiveContainer width="100%" height={isNarrow ? 168 : 180}>
           <PieChart className="chart-pie-no-focus" margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
             <Pie
               data={chart.data}
@@ -349,7 +350,7 @@ function ChartCard({
               innerRadius={isNarrow ? 42 : 50}
               outerRadius={isNarrow ? 68 : 76}
               paddingAngle={2}
-              isAnimationActive={false}
+             
               stroke="none"
               cursor={canClick ? 'pointer' : undefined}
               onClick={(data) => emitSegment(data)}
@@ -367,7 +368,7 @@ function ChartCard({
               formatter={(v, name) => [formatMetricValue(v, format, currency), name || metName]}
             />
           </PieChart>
-        </ResponsiveContainer>
+        </ResponsiveContainer><DonutCenter data={chart.data} /></div>
         <PieLegend items={chart.data} />
       </div>
     );
@@ -500,7 +501,10 @@ function ChartCard({
         </div>
       )}
       {canClick && (
-        <p className="chart-click-hint">Click a segment to filter the table below</p>
+        <p className="chart-click-hint">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 11l6-6v4a7 7 0 0 1 7 7v2a9 9 0 0 0-13-8z"/></svg>
+          Click a segment to filter the table below
+        </p>
       )}
       {rangeLabel ? <span className="report-range" style={{ display: 'block', marginBottom: 8 }}>{rangeLabel}</span> : null}
       {body}
@@ -528,9 +532,11 @@ export default function ReportAutoCharts({
   activeSegment = null,
 }) {
   const [compareMetricId, setCompareMetricId] = useState(null);
+  const [showAllCharts, setShowAllCharts] = useState(false);
 
   useEffect(() => {
     setCompareMetricId(null);
+    setShowAllCharts(false);
   }, [dimensions, metrics, mode, startDate, endDate]);
 
   const charts = useMemo(() => {
@@ -572,22 +578,37 @@ export default function ReportAutoCharts({
   if (!charts.length) return null;
 
   const rangeLabel = startDate && endDate ? `${startDate} → ${endDate}` : '';
+  const CHART_PREVIEW_LIMIT = 4;
+  const hasMoreCharts = charts.length > CHART_PREVIEW_LIMIT;
+  const visibleCharts = hasMoreCharts && !showAllCharts ? charts.slice(0, CHART_PREVIEW_LIMIT) : charts;
 
   return (
-    <div className="charts-grid report-auto-charts" style={{ marginTop: 16 }}>
-      {charts.map((chart) => (
-        <ChartCard
-          key={`${chart.type}-${chart.metricId}-${chart.title}-${chart.dimensionId || ''}`}
-          chart={chart}
-          currency={currency}
-          rangeLabel={rangeLabel}
-          isNarrow={isNarrow}
-          onSegmentClick={onSegmentClick}
-          activeSegment={activeSegment}
-          compareMetricId={compareMetricId}
-          onCompareMetricChange={chart.compareEnabled ? setCompareMetricId : undefined}
-        />
-      ))}
-    </div>
+    <>
+      {hasMoreCharts && (
+        <div className="charts-grid-toolbar">
+          <span className="charts-grid-count">
+            {showAllCharts ? `Showing all ${charts.length} charts` : `Showing top ${CHART_PREVIEW_LIMIT} of ${charts.length} charts`}
+          </span>
+          <button type="button" className="charts-grid-toggle" onClick={() => setShowAllCharts((v) => !v)}>
+            {showAllCharts ? 'Show top 4' : 'Show all'}
+          </button>
+        </div>
+      )}
+      <div className="charts-grid report-auto-charts" style={{ marginTop: 16 }}>
+        {visibleCharts.map((chart) => (
+          <ChartCard
+            key={`${chart.type}-${chart.metricId}-${chart.title}-${chart.dimensionId || ''}`}
+            chart={chart}
+            currency={currency}
+            rangeLabel={rangeLabel}
+            isNarrow={isNarrow}
+            onSegmentClick={onSegmentClick}
+            activeSegment={activeSegment}
+            compareMetricId={compareMetricId}
+            onCompareMetricChange={chart.compareEnabled ? setCompareMetricId : undefined}
+          />
+        ))}
+      </div>
+    </>
   );
 }

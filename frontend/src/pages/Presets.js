@@ -440,7 +440,7 @@ function PresetsView({ product: productProp = null }) {
     <div className="dashboard-page presets-page">
       <PageHeader
         title="Presets"
-        subtitle="Saved filter combos — pick a date range on the right to preview data."
+        subtitle="Your saved views. Pick one, choose dates, and see the numbers instantly."
         summary={totalCount
           ? `${totalCount} saved${pinnedCount ? ` · ${pinnedCount} pinned` : ''}`
           : null}
@@ -448,9 +448,9 @@ function PresetsView({ product: productProp = null }) {
 
       <div className="filter-card presets-clarify-card">
         <p className="form-note" style={{ margin: 0 }}>
-          Use <strong>Save preset</strong> on Dashboard, Reporting, or ROI to save filters only.
-          Click a preset here, change the date range (same as Dashboard), and preview overview + table.
-          <strong> Open in …</strong> opens the full page with your current dates and filters applied.
+          <strong>How it works:</strong> click <strong>Save preset</strong> on Dashboard, Reporting or ROI to keep your filters.
+          Then pick it here, choose a date range and preview the results.
+          Use <strong>Open in …</strong> to continue on the full page.
         </p>
       </div>
 

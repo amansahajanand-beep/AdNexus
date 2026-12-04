@@ -30,6 +30,7 @@ import AdSenseRoi from './pages/adsense/AdSenseRoi';
 import PublisherPresets from './pages/PublisherPresets';
 import Apps from './pages/Apps';
 import AppDetail from './pages/AppDetail';
+import Websites from './pages/Websites';
 import { MOCK_ENABLED } from './mocks/mockApi';
 import ProtectedRoute from './components/routing/ProtectedRoute';
 import AdminRoute from './components/routing/AdminRoute';
@@ -45,7 +46,17 @@ import {
   CROSS_TAB_SESSION_REPLACED,
   isIntentionalLogout,
 } from './utils/crossTabAuth';
+import { SkeletonPage } from './components/ui/Skeleton';
 import './App.css';
+import './styles/design-refresh.css';
+import './styles/pages-premium.css';
+import './styles/motion.css';
+import './styles/redesign.css';
+import './styles/pages/overview.css';
+import './styles/pages/reporting.css';
+import './styles/pages/roi-apps.css';
+import './styles/pages/admin-misc.css';
+import './styles/dark-theme.css';
 
 /**
  * Public homepage. Logged-out visitors (and Google's OAuth verification crawler) see the About page,
@@ -53,7 +64,7 @@ import './App.css';
  */
 function RootEntry() {
   const { isAuthenticated, loading } = useAuth();
-  if (loading) return <div className="app-boot"><div className="spinner" /></div>;
+  if (loading) return <SkeletonPage />;
   return isAuthenticated ? <HomeRedirect /> : <About />;
 }
 
@@ -108,22 +119,22 @@ function AppRoutes() {
       <SuccessModal
         open={showExpiredPopup}
         icon="🔒"
-        iconBg="#fee2e2"
+        iconBg="#FBECEB"
         title="Session Ended"
         onClose={handleClosePopup}
         btnLabel="Go to Login"
-        btnColor="#ef4444"
+        btnColor="#C4504A"
       >
         Your session has expired after 7 days. Please sign in again.
       </SuccessModal>
       <SuccessModal
         open={!!supersededPopup}
         icon="👤"
-        iconBg="#fef3c7"
+        iconBg="#FBF3E3"
         title={supersededPopup === CROSS_TAB_LOGOUT ? 'Signed Out' : 'Session Replaced'}
         onClose={handleCloseSuperseded}
         btnLabel="Go to Login"
-        btnColor="#d97706"
+        btnColor="#D4A24C"
       >
         {supersededPopup === CROSS_TAB_LOGOUT
           ? 'This account was signed out on another browser tab.'
@@ -153,6 +164,10 @@ function AppRoutes() {
             <Route path="/apps" element={<PermissionRoute page="apps"><Apps /></PermissionRoute>} />
             <Route path="/apps/:appId" element={<PermissionRoute page="apps"><AppDetail /></PermissionRoute>} />
           </>
+        )}
+        {/* Sites module: local mock mode only (REACT_APP_MOCK=true, never in production builds) */}
+        {MOCK_ENABLED && (
+          <Route path="/websites" element={<PermissionRoute page="websites"><Websites /></PermissionRoute>} />
         )}
         <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
         <Route path="/team" element={<UserManagerRoute><TeamUsers /></UserManagerRoute>} />

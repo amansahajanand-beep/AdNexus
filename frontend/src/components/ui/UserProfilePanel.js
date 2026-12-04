@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import { TextField, PasswordField } from './Field';
 import Button from './Button';
+import { CalendarDays, Clock, CircleCheck } from 'lucide-react';
 import { validatePassword, PASSWORD_RULES_HINT } from '../../utils/passwordPolicy';
 import { validateUsername, USERNAME_RULES_HINT } from '../../utils/namePolicy';
 import { sessionAPI } from '../../utils/api';
@@ -197,21 +198,21 @@ export default function UserProfilePanel({ user, layout = 'card' }) {
           <h3 className="profile-panel-title">Account info</h3>
           <div className="profile-meta-list">
             <div className="profile-meta-item">
-              <span className="profile-meta-icon" aria-hidden>·</span>
+              <span className="profile-meta-icon" aria-hidden><CalendarDays size={16} strokeWidth={1.75} /></span>
               <div>
                 <span className="profile-readonly-label">Member since</span>
                 <span className="profile-readonly-value">{formatWhen(user.createdAt)}</span>
               </div>
             </div>
             <div className="profile-meta-item">
-              <span className="profile-meta-icon" aria-hidden>·</span>
+              <span className="profile-meta-icon" aria-hidden><Clock size={16} strokeWidth={1.75} /></span>
               <div>
                 <span className="profile-readonly-label">Last login</span>
                 <span className="profile-readonly-value">{formatWhen(user.lastLogin)}</span>
               </div>
             </div>
             <div className="profile-meta-item">
-              <span className="profile-meta-icon" aria-hidden>·</span>
+              <span className="profile-meta-icon" aria-hidden><CircleCheck size={16} strokeWidth={1.75} /></span>
               <div>
                 <span className="profile-readonly-label">Status</span>
                 <span className="profile-readonly-value profile-status-active">Active</span>

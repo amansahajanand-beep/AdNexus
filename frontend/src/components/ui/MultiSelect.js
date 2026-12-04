@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import clsx from 'clsx';
 import { applyBulkSearchSelection, hasBulkSeparators, parseBulkSearchTokens } from '../../utils/bulkSelectMatch';
 import { ALL_SENTINEL, isAllSelection, toAllSelection } from '../../utils/inventorySelection';
 
@@ -277,14 +279,23 @@ export default function MultiSelect({
         ? placeholder
         : value.length === 1
           ? (norm.find((o) => o.value === value[0])?.label ?? value[0])
-          : `${value.length} selected`;
+          : (norm.find((o) => o.value === value[0])?.label ?? value[0]);
+  const extraCount = !loading && !allMode && value.length > 1 ? value.length - 1 : 0;
 
   const menu = open && menuStyle ? (
-    <div className="ms-menu ms-menu-portal" ref={menuRef} style={menuStyle}>
+    <motion.div
+      className="ms-menu ms-menu-portal"
+      ref={menuRef}
+      style={menuStyle}
+      initial={{ opacity: 0, y: -4 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -4 }}
+      transition={{ duration: 0.14, ease: [0.2, 0, 0, 1] }}
+    >
       {searchable && (norm.length > 0 || allowCustom) && !loading && (
         <input
           className="ms-search"
-          placeholder={allowCustom ? 'Type or paste values (comma-separated), press Enter…' : 'Paste exact values (comma-separated), press Enter…'}
+          placeholder={allowCustom ? 'Type or paste values (comma-separated), press Enter…' : 'Search, or paste a list and press Enter…'}
           value={query}
           autoFocus
           onChange={(e) => setQuery(e.target.value)}
@@ -356,11 +367,11 @@ export default function MultiSelect({
           )}
         </div>
       )}
-    </div>
+    </motion.div>
   ) : null;
 
   return (
-    <div className={`ms ${disabled ? 'ms-disabled' : ''} ${open ? 'ms-is-open' : ''} ${loading ? 'ms-loading' : ''}`} ref={wrapRef}>
+    <div className={clsx('ms', disabled && 'ms-disabled', open && 'ms-is-open', loading && 'ms-loading')} ref={wrapRef}>
       <button
         type="button"
         ref={controlRef}
@@ -371,20 +382,22 @@ export default function MultiSelect({
         aria-busy={loading}
       >
         {loading && <span className="ms-control-spinner" aria-hidden />}
-        <span className={`ms-label ${!allMode && value.length === 0 ? 'ms-placeholder' : ''}`}>
+        <span className={clsx('ms-label', !allMode && value.length === 0 && 'ms-placeholder')}>
           {loading ? 'Loading…' : label}
         </span>
+        {extraCount > 0 && <span className="ms-badge" title={`${value.length} selected`}>+{extraCount}</span>}
+        {allMode && norm.length > 0 && !loading && <span className="ms-badge">{norm.length}</span>}
         {(value.length > 0 || allMode) && !disabled && !loading && (
           <span className="ms-clear" title="Clear" onClick={clearAll}>×</span>
         )}
-        <span className={`ms-caret${open ? ' is-open' : ''}`} aria-hidden>
+        <span className={clsx('ms-caret', open && 'is-open')} aria-hidden>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="6 9 12 15 18 9" />
           </svg>
         </span>
       </button>
 
-      {menu && createPortal(menu, document.body)}
+      {createPortal(<AnimatePresence>{menu}</AnimatePresence>, document.body)}
     </div>
   );
 }

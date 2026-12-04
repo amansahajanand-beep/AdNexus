@@ -1,7 +1,28 @@
 import React from 'react';
+import InfoTip from '../ui/InfoTip';
 import DataFreshness from '../ui/DataFreshness';
 import { KpiIcon, ArrowUpRight, ArrowDownRight } from '../ui/Icon';
 import { buildRoiSummaryGroups } from '../../utils/report/roiView';
+import { SkeletonBlock } from '../ui/Skeleton';
+import CountUp from '../ui/CountUp';
+
+const PLAIN_LABELS = {
+  spend: 'Ad spend',
+  impressions: 'Ad views (impressions)',
+  clicks: 'Clicks',
+  ctr: 'Click rate (CTR)',
+  ecpm: 'Cost per 1,000 views (eCPM)',
+  earn: 'Earnings',
+  pSpend: 'Profit (earnings minus spend)',
+  roiSpend: 'ROI (profit as % of spend)',
+  other: 'Other expenses',
+  pExp: 'Profit after all expenses',
+  roiExp: 'ROI after all expenses',
+};
+const PLAIN_TITLES = {
+  ads: { title: 'What you spent', hint: 'Google Ads spend and results' },
+  roi: { title: 'What you got back', hint: 'Only apps linked to your Ads' },
+};
 
 function DeltaLine({ change, compareLabel, loading }) {
   if (loading || change === undefined || change === null) return null;
@@ -42,7 +63,9 @@ export default function RoiSummaryBoards({
 }) {
   const groups = (customGroups || buildRoiSummaryGroups(summary)).map((group) => ({
     ...group,
-    metrics: group.metrics.map((m) => {
+    ...(!customGroups && PLAIN_TITLES[group.id] ? PLAIN_TITLES[group.id] : {}),
+    metrics: group.metrics.map((raw) => {
+      const m = !customGroups && PLAIN_LABELS[raw.key] ? { ...raw, label: PLAIN_LABELS[raw.key] } : raw;
       if (m.key === 'spend') return { ...m, delta: deltas.adsSpend };
       if (m.key === 'earn') return { ...m, delta: deltas.earn };
       if (m.key === 'roiSpend') return { ...m, delta: deltas.roiSpendPercent };
@@ -92,8 +115,8 @@ export default function RoiSummaryBoards({
                       title={!loading && m.title ? m.title : undefined}
                     >
                       {loading
-                        ? <span className="card-spinner card-spinner-lg" aria-label="Loading" />
-                        : m.value}
+                        ? <SkeletonBlock height={26} width={96} />
+                        : <CountUp>{m.value}</CountUp>}
                     </span>
                     {'delta' in m ? (
                       <DeltaLine change={m.delta} compareLabel={compareLabel} loading={loading} />

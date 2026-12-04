@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useDispatch } from 'react-redux';
 import { networkAPI, clientsAPI, setToken, admobAPI, adsenseAPI } from '../../utils/api';
 import { useAuth } from '../../store/useAuth';
@@ -21,6 +22,7 @@ import { getUserFacingMessage, logErrorForDebug } from '../../utils/userFacingEr
 import { syncPresetsFromServer } from '../../utils/reportPresets';
 import { COMBINED_SHEET_ID, COMBINED_SHEET_TITLE, sheetName, useRoiSheets } from '../../utils/report/roiSheets';
 import AiAlertsBell from './AiAlertsBell';
+import MobileBottomNav from './MobileBottomNav';
 import AskDataDrawer from '../ai/AskDataDrawer';
 import { loadAiStatus } from '../../utils/ai/presetAnalysis';
 import {
@@ -44,6 +46,47 @@ import {
   Table2,
   ShieldAlert,
 } from '../ui/Icon';
+
+// Plain-language description of each sidebar page (shown as tooltip + under the page name in the top bar).
+const NAV_HINTS = {
+  dashboard: 'Your earnings and traffic at a glance',
+  reporting: 'Build detailed reports and export them',
+  roi: 'Compare ad spend with earnings to see profit',
+  apps: 'Performance of each app, with its own detail page',
+  websites: 'Ad revenue, spend and profit for every site, by partner and ad exchange',
+  'my-ads': 'Your Google Ads accounts and campaigns',
+  presets: 'Saved reports and filters you can reopen',
+  'ai-forecast': 'Expected earnings for the coming days',
+  'ai-report': 'A weekly summary of what changed',
+  admin: 'Manage users, permissions and connections',
+  team: 'Manage the people on your team',
+  'domain-user': 'Your profile and what you can access',
+  help: 'How things work and who to ask',
+};
+// Sidebar sections: related pages sit together, each under a short caption.
+const NAV_GROUPS = [
+  { id: 'overview', label: 'Overview', pages: ['dashboard', 'admob-dashboard', 'adsense-dashboard'] },
+  { id: 'analyze', label: 'Analyze', pages: ['apps', 'websites', 'reporting', 'admob-reporting', 'adsense-reporting', 'roi', 'admob-roi', 'adsense-roi', 'ai-forecast', 'ai-report'] },
+  { id: 'saved', label: 'Saved', pages: ['presets', 'admob-presets', 'adsense-presets', 'my-ads'] },
+  { id: 'manage', label: 'Manage', pages: ['admin', 'team', 'domain-user'] },
+  { id: 'support', label: 'Support', pages: ['help'] },
+];
+const navGroupIndex = (page) => {
+  const i = NAV_GROUPS.findIndex((g) => g.pages.includes(page));
+  return i === -1 ? NAV_GROUPS.length : i;
+};
+// Mobile bottom bar: up to 4 shortcuts to the most-used destinations, in this priority
+// order, picked from whichever ones `navItems` already contains for the active product
+// and the signed-in user's permissions. Every route here already exists in the sidebar —
+// this is purely a faster path to it, never a new or different destination.
+const BOTTOM_NAV_PRIORITY = [
+  'dashboard', 'admob-dashboard', 'adsense-dashboard',
+  'reporting', 'admob-reporting', 'adsense-reporting',
+  'roi', 'admob-roi', 'adsense-roi',
+  'apps', 'my-ads',
+];
+const BOTTOM_NAV_MAX = 4;
+const navHint = (to) => NAV_HINTS[String(to || '').split('/').filter(Boolean).pop()] || '';
 
 const FOCUS_KEY = 'adnexus.focusMode';
 const ADMOB_ACCOUNT_KEY = 'adnexus.admobViewAccountId';
@@ -82,7 +125,8 @@ function statusLabel(isMock, authError) {
 
 function readFocusMode() {
   try {
-    return localStorage.getItem(FOCUS_KEY) === '1';
+    const stored = localStorage.getItem(FOCUS_KEY);
+    return stored === '1';
   } catch {
     return false;
   }
@@ -452,7 +496,46 @@ export default function Layout() {
     if (i.always) return true;
     if (i.page) return canPage(i.page);
     return true;
-  });
+  }).sort((a, b) => navGroupIndex(a.page) - navGroupIndex(b.page));
+
+  // Same navItems the sidebar already renders — just a curated top-4 subset for the
+  // mobile bottom bar, in priority order, deduped by route.
+  const bottomNavItems = (() => {
+    const seen = new Set();
+    const picked = [];
+    for (const page of BOTTOM_NAV_PRIORITY) {
+      const item = navItems.find((i) => i.page === page);
+      if (item && !seen.has(item.to)) {
+        seen.add(item.to);
+        picked.push(item);
+      }
+      if (picked.length >= BOTTOM_NAV_MAX) break;
+    }
+    return picked;
+  })();
+  const bottomNavActive = bottomNavItems.some(
+    (i) => location.pathname === i.to || location.pathname.startsWith(`${i.to}/`)
+  );
+
+  // Breadcrumb label: the sidebar item whose route best (longest) matches the current path.
+  const currentNavLabel = (() => {
+    const path = location.pathname;
+    let best = null;
+    navItems.forEach((i) => {
+      if (path === i.to || path.startsWith(`${i.to}/`)) {
+        if (!best || i.to.length > best.to.length) best = i;
+      }
+    });
+    return best ? best.label : '';
+  })();
+  const currentNavHint = (() => {
+    const path = location.pathname;
+    let best = null;
+    navItems.forEach((i) => {
+      if ((path === i.to || path.startsWith(`${i.to}/`)) && (!best || i.to.length > best.to.length)) best = i;
+    });
+    return best ? navHint(best.to) : '';
+  })();
 
   const noInventoryAssigned = !!user && user.role !== 'admin' && !hasAssignedInventory(user)
     && activeProduct === 'gam';
@@ -608,14 +691,18 @@ export default function Layout() {
           </div>
 
           <nav className="sidebar-nav">
-            {navItems.map((item) => {
+            {navItems.map((item, idx) => {
+              const groupIdx = navGroupIndex(item.page);
+              const caption = (idx === 0 || navGroupIndex(navItems[idx - 1].page) !== groupIdx) && NAV_GROUPS[groupIdx]
+                ? <div className="nav-section-label" role="presentation">{NAV_GROUPS[groupIdx].label}</div>
+                : null;
               const hasSheets = item.to === '/roi' && activeProduct === 'gam' && roiSheets.length > 0;
               const link = (
                 <NavLink
                   key={item.to}
                   to={item.to}
                   end={hasSheets}
-                  title={item.label}
+                  title={navHint(item.to) ? `${item.label} — ${navHint(item.to)}` : item.label}
                   className={({ isActive }) => `nav-btn ${isActive ? 'active' : ''}`}
                   onClick={() => setMenuOpen(false)}
                 >
@@ -625,10 +712,12 @@ export default function Layout() {
                   <span className="nav-btn-label">{item.label}</span>
                 </NavLink>
               );
-              if (!hasSheets) return link;
+              if (!hasSheets) return <React.Fragment key={item.to}>{caption}{link}</React.Fragment>;
               const open = roiOpen || location.pathname.startsWith('/roi/sheet/');
               return (
-                <div key={item.to} className="nav-group">
+                <React.Fragment key={item.to}>
+                {caption}
+                <div className="nav-group">
                   <div className="nav-group-row">
                     {link}
                     {!focusMode ? (
@@ -672,6 +761,7 @@ export default function Layout() {
                     </div>
                   ) : null}
                 </div>
+                </React.Fragment>
               );
             })}
           </nav>
@@ -805,51 +895,101 @@ export default function Layout() {
             </div>
           </header>
 
+          <header className="app-topbar">
+            <nav className="app-topbar-crumbs" aria-label="Breadcrumb">
+              <span className="app-topbar-product">{productMeta.fullLabel}</span>
+              {currentNavLabel ? (
+                <>
+                  <span className="app-topbar-sep" aria-hidden>/</span>
+                  <span className="app-topbar-page" aria-current="page">{currentNavLabel}</span>
+                  {currentNavHint ? <span className="app-topbar-hint">{currentNavHint}</span> : null}
+                </>
+              ) : null}
+            </nav>
+            <div className="app-topbar-meta">
+              <button
+                type="button"
+                className="topbar-search-trigger"
+                onClick={() => window.dispatchEvent(new Event('adnexus:open-command-palette'))}
+                title="Search pages, date ranges and saved views"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <circle cx="11" cy="11" r="7" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <span className="topbar-search-trigger-label">Search</span>
+                <span className="topbar-search-trigger-kbd">⌘K</span>
+              </button>
+              <span className="context-chip" title={`All amounts are shown in ${currencyCode}. Dates use the ${APP_TIMEZONE} time zone.`}>
+                Currency {currencyCode} · Time zone {tzShort}
+              </span>
+              <span className={liveClass} title={freshnessTitle}>
+                <span className="dot-pulse" />
+                <span className="live-dot-label">{liveText}</span>
+              </span>
+            </div>
+          </header>
+
           <main className="app-main">
-            {noAccess && location.pathname !== '/help' ? (
-              <div className="no-access-wrap">
-                <div className="no-access-card">
-                  <div className="no-access-icon" aria-hidden>
-                    <ShieldAlert size={28} strokeWidth={1.75} />
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={location.pathname}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+                style={{ minHeight: '100%' }}
+              >
+                {noAccess && location.pathname !== '/help' ? (
+                  <div className="no-access-wrap">
+                    <div className="no-access-card">
+                      <div className="no-access-icon" aria-hidden>
+                        <ShieldAlert size={28} strokeWidth={1.75} />
+                      </div>
+                      <h2 className="no-access-title">{noInventoryAssigned ? NO_DOMAINS_TITLE : 'Access Restricted'}</h2>
+                      <p className="no-access-msg">
+                        {noInventoryAssigned
+                          ? NO_DOMAINS_MSG
+                          : "You don't have permission to access this resource. Please contact your administrator."}
+                      </p>
+                      <p className="no-access-msg" style={{ marginTop: 12 }}>
+                        See <NavLink to="/help">Help</NavLink> for what to ask your admin and how filters work.
+                      </p>
+                    </div>
                   </div>
-                  <h2 className="no-access-title">{noInventoryAssigned ? NO_DOMAINS_TITLE : 'Access Restricted'}</h2>
-                  <p className="no-access-msg">
-                    {noInventoryAssigned
-                      ? NO_DOMAINS_MSG
-                      : "You don't have permission to access this resource. Please contact your administrator."}
-                  </p>
-                  <p className="no-access-msg" style={{ marginTop: 12 }}>
-                    See <NavLink to="/help">Help</NavLink> for what to ask your admin and how filters work.
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <Outlet
-                key={darkMode ? 'dark' : 'light'}
-                context={{
-                  networkInfo,
-                  isMock,
-                  // Admin: active sidebar network. Domain: null → pages merge all accessible networks.
-                  viewClientId: isAdmin ? (viewClientId || user?.clientId || null) : null,
-                  accountNetworks,
-                  switchNetwork: isAdmin ? switchNetwork : undefined,
-                  switchingNetwork: isAdmin ? switchingNetwork : false,
-                  mergeNetworkIds: isAdmin
-                    ? null
-                    : accountNetworks.map((n) => n.id).filter(Boolean),
-                  activeProduct,
-                  viewAdmobAccountId: isAdmin ? (viewAdmobAccountId || null) : null,
-                  admobAccounts,
-                  switchAdmobAccount,
-                  canSwitchAdmobAccount,
-                }}
-              />
-            )}
+                ) : (
+                  <Outlet
+                    key={darkMode ? 'dark' : 'light'}
+                    context={{
+                      networkInfo,
+                      isMock,
+                      viewClientId: isAdmin ? (viewClientId || user?.clientId || null) : null,
+                      accountNetworks,
+                      switchNetwork: isAdmin ? switchNetwork : undefined,
+                      switchingNetwork: isAdmin ? switchingNetwork : false,
+                      mergeNetworkIds: isAdmin
+                        ? null
+                        : accountNetworks.map((n) => n.id).filter(Boolean),
+                      activeProduct,
+                      viewAdmobAccountId: isAdmin ? (viewAdmobAccountId || null) : null,
+                      admobAccounts,
+                      switchAdmobAccount,
+                      canSwitchAdmobAccount,
+                    }}
+                  />
+                )}
+              </motion.div>
+            </AnimatePresence>
           </main>
           <ToastStack />
           <ConfirmDialogHost />
           <CommandPalette />
           {user ? <AskDataDrawer userId={user.id} /> : null}
+          <MobileBottomNav
+            items={bottomNavItems}
+            onMore={() => setMenuOpen(true)}
+            moreActive={!bottomNavActive}
+          />
         </div>
       </div>
     </div>

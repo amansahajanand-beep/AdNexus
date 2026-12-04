@@ -64,6 +64,25 @@ export default function PermissionsPanel({
   );
   const pickerLoading = domainsLoading || catalogLoading;
 
+  /** Collapsed-by-default wrapper for a "Data scope — …" picker field. */
+  const ScopeSection = ({ title, note, selectedCount = 0, children }) => (
+    <details className="admin-collapse">
+      <summary className="admin-collapse-summary">
+        <span className="admin-collapse-summary-main">
+          <span className="admin-collapse-chevron" aria-hidden>▸</span>
+          <span className="admin-collapse-title ui-field-label">{title}</span>
+        </span>
+        {selectedCount > 0 && (
+          <span className="admin-collapse-badge">{selectedCount} selected</span>
+        )}
+      </summary>
+      <div className="admin-collapse-body">
+        <p className="form-note">{note}</p>
+        {children}
+      </div>
+    </details>
+  );
+
   const renderSection = (title, items) => (
     <div className="ui-field perm-section">
       <span className="ui-field-label">{title}</span>
@@ -88,9 +107,11 @@ export default function PermissionsPanel({
       {renderSection('Actions', PERMISSION_SECTIONS.actions)}
       {renderSection('Metrics & reports', PERMISSION_SECTIONS.metrics)}
 
-      <div className="ui-field">
-        <span className="ui-field-label">Data scope — assigned domain names</span>
-        <p className="form-note">Domain-level data access. Does not auto-assign sites — pick sites separately if needed.</p>
+      <ScopeSection
+        title="Data scope — assigned domain names"
+        note="Domain-level data access. Does not auto-assign sites — pick sites separately if needed."
+        selectedCount={allowedDomains.length}
+      >
         <DomainSelector
           domains={domains}
           selected={allowedDomains}
@@ -98,11 +119,13 @@ export default function PermissionsPanel({
           loading={domainsLoading}
           selectAllLabel="Select All Domains"
         />
-      </div>
+      </ScopeSection>
 
-      <div className="ui-field">
-        <span className="ui-field-label">Data scope — assigned sites (optional)</span>
-        <p className="form-note">Restrict to specific site URLs. Independent of domain selection — pick any sites from the full list.</p>
+      <ScopeSection
+        title="Data scope — assigned sites (optional)"
+        note="Restrict to specific site URLs. Independent of domain selection — pick any sites from the full list."
+        selectedCount={allowedSites.length}
+      >
         <DomainSelector
           domains={siteOptions}
           selected={allowedSites}
@@ -113,11 +136,13 @@ export default function PermissionsPanel({
           emptyLabel="No sites found"
           itemLabel="sites"
         />
-      </div>
+      </ScopeSection>
 
-      <div className="ui-field">
-        <span className="ui-field-label">Data scope — assigned app IDs (optional)</span>
-        <p className="form-note">Restrict to specific app IDs (package/bundle ids from GAM). Pick from the full network list.</p>
+      <ScopeSection
+        title="Data scope — assigned app IDs (optional)"
+        note="Restrict to specific app IDs (package/bundle ids from GAM). Pick from the full network list."
+        selectedCount={allowedAppIds.length}
+      >
         <DomainSelector
           domains={appIdOptions}
           selected={allowedAppIds}
@@ -128,15 +153,14 @@ export default function PermissionsPanel({
           emptyLabel="No app IDs found"
           itemLabel="app IDs"
         />
-      </div>
+      </ScopeSection>
 
       {onAdUnitsChange ? (
-        <div className="ui-field">
-          <span className="ui-field-label">Data scope — assigned ad units (optional)</span>
-          <p className="form-note">
-            Restrict to specific ad units. With no domains/sites/apps assigned, only these ad units are visible;
-            with them assigned, the user sees just these ad units inside that inventory.
-          </p>
+        <ScopeSection
+          title="Data scope — assigned ad units (optional)"
+          note="Restrict to specific ad units. With no domains/sites/apps assigned, only these ad units are visible; with them assigned, the user sees just these ad units inside that inventory."
+          selectedCount={allowedAdUnits.length}
+        >
           <DomainSelector
             domains={adUnitOptions}
             selected={allowedAdUnits}
@@ -147,14 +171,14 @@ export default function PermissionsPanel({
             emptyLabel="No ad units found"
             itemLabel="ad units"
           />
-        </div>
+        </ScopeSection>
       ) : null}
 
-      <div className="ui-field">
-        <span className="ui-field-label">Data scope — assigned Google Ads accounts</span>
-        <p className="form-note">
-          Pick which Ads client accounts this user can see in ROI. Leave empty for no Ads account access.
-        </p>
+      <ScopeSection
+        title="Data scope — assigned Google Ads accounts"
+        note="Pick which Ads client accounts this user can see in ROI. Leave empty for no Ads account access."
+        selectedCount={allowedAdsAccountIds.length}
+      >
         <DomainSelector
           domains={adsAccountOptions}
           selected={allowedAdsAccountIds}
@@ -165,7 +189,7 @@ export default function PermissionsPanel({
           emptyLabel="No Ads accounts found — add them under Google Ads accounts"
           itemLabel="accounts"
         />
-      </div>
+      </ScopeSection>
 
       {showDateRange ? (
         <DateRestrictionField
@@ -180,62 +204,75 @@ export default function PermissionsPanel({
 
 /** "Allowed date range" picker. The user form shows it last, after the AdMob and AdSense scopes. */
 export function DateRestrictionField({ start = '', end = '', onChange }) {
+  const hasRange = Boolean(start || end);
   return (
-    <div className="ui-field">
-      <span className="ui-field-label">Allowed date range (optional)</span>
-      <p className="form-note" style={{ marginBottom: 8 }}>
-        User can only filter report data inside this window — from 1 day to any range you pick. Leave empty for no limit.
-      </p>
-      <div className="preset-pills" style={{ marginBottom: 10 }}>
-        {ADMIN_QUICK_DAY_LIMITS.map((n) => (
-          <button
-            key={n}
-            type="button"
-            className="preset-pill"
-            onClick={() => {
-              const r = adminQuickDateRange(n);
-              onChange(r.start, r.end);
-            }}
-          >
-            Last {n} day{n > 1 ? 's' : ''}
-          </button>
-        ))}
-      </div>
-      <div className="filter-date-row" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-        <div style={{ flex: '1 1 140px' }}>
-          <span className="form-note" style={{ display: 'block', marginBottom: 4 }}>From</span>
-          <input
-            type="date"
-            className="ui-field-input"
-            value={start || ''}
-            max={end || undefined}
-            onChange={(e) => onChange(e.target.value, end)}
-          />
-        </div>
-        <div style={{ flex: '1 1 140px' }}>
-          <span className="form-note" style={{ display: 'block', marginBottom: 4 }}>To</span>
-          <input
-            type="date"
-            className="ui-field-input"
-            value={end || ''}
-            min={start || undefined}
-            onChange={(e) => onChange(start, e.target.value)}
-          />
-        </div>
-      </div>
-      <p className="form-note">
-        Or pick any custom From / To dates (no maximum).
-        {(start || end) && (
-          <button
-            type="button"
-            className="link-action"
-            style={{ marginLeft: 8 }}
-            onClick={() => onChange('', '')}
-          >
-            Clear
-          </button>
+    <details className="admin-collapse date-restriction-field">
+      <summary className="admin-collapse-summary">
+        <span className="admin-collapse-summary-main">
+          <span className="admin-collapse-chevron" aria-hidden>▸</span>
+          <span className="admin-collapse-title ui-field-label">Allowed date range (optional)</span>
+        </span>
+        {hasRange && (
+          <span className="admin-collapse-summary-actions">
+            <span className="admin-collapse-badge">{start || '…'} – {end || '…'}</span>
+            <button
+              type="button"
+              className="link-action"
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); onChange('', ''); }}
+            >
+              Clear
+            </button>
+          </span>
         )}
-      </p>
-    </div>
+      </summary>
+      <div className="admin-collapse-body">
+        <p className="form-note">
+          User can only filter report data inside this window — from 1 day to any range you pick. Leave empty for no limit.
+        </p>
+
+        <div className="date-restriction-card">
+          <span className="date-restriction-subhead">Quick presets</span>
+          <div className="preset-pills">
+            {ADMIN_QUICK_DAY_LIMITS.map((n) => (
+              <button
+                key={n}
+                type="button"
+                className="preset-pill"
+                onClick={() => {
+                  const r = adminQuickDateRange(n);
+                  onChange(r.start, r.end);
+                }}
+              >
+                Last {n} day{n > 1 ? 's' : ''}
+              </button>
+            ))}
+          </div>
+
+          <span className="date-restriction-subhead date-restriction-subhead--custom">Or a custom range (no maximum)</span>
+          <div className="date-restriction-row">
+            <label className="date-restriction-col">
+              <span className="date-restriction-label">From</span>
+              <input
+                type="date"
+                className="ui-field-input"
+                value={start || ''}
+                max={end || undefined}
+                onChange={(e) => onChange(e.target.value, end)}
+              />
+            </label>
+            <label className="date-restriction-col">
+              <span className="date-restriction-label">To</span>
+              <input
+                type="date"
+                className="ui-field-input"
+                value={end || ''}
+                min={start || undefined}
+                onChange={(e) => onChange(start, e.target.value)}
+              />
+            </label>
+          </div>
+        </div>
+      </div>
+    </details>
   );
 }

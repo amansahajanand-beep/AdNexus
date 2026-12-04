@@ -13,6 +13,7 @@ import {
   accountNeedsReconnect,
   isAdsAuthError,
 } from '../utils/adsAuthError';
+import { SkeletonTable } from '../components/ui/Skeleton';
 
 function formatCustomerId(id) {
   const d = String(id || '').replace(/\D/g, '');
@@ -365,7 +366,7 @@ export default function MyAds() {
       )}
 
       {!picker && loading && (
-        <div className="app-boot" style={{ minHeight: 160 }}><div className="spinner" /></div>
+        <SkeletonTable rows={4} cols={5} label="Loading Google Ads accounts" />
       )}
 
       {!picker && !loading && accounts.length === 0 && (

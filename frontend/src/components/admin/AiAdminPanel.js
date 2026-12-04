@@ -4,6 +4,7 @@ import { resetAiStatus } from '../../utils/ai/presetAnalysis';
 import Button from '../ui/Button';
 import { getUserFacingMessage, logErrorForDebug } from '../../utils/userFacingError';
 import { showToast } from '../../hooks/useToast';
+import { SkeletonText } from '../ui/Skeleton';
 
 const FEATURE_LABEL = {
   'preset-analysis': 'Preset analysis',
@@ -192,7 +193,7 @@ export default function AiAdminPanel() {
     }
   };
 
-  if (loading && !data) return <p className="reporting-sub">Loading…</p>;
+  if (loading && !data) return <SkeletonText lines={4} label="Loading AI settings" />;
   if (!data) return error ? <div className="login-error" role="alert">{error}</div> : null;
 
   const { server, account, limits, jobs, usage, feedback, failures } = data;

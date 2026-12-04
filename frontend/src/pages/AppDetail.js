@@ -23,6 +23,8 @@ import { getAppLedger, getAppReport } from '../mocks/appReport';
 import './Apps.css';
 import './AppReport.css';
 import './AppDetailUx.css';
+import './AppsPremium.css';
+import DonutCenter from '../components/ui/DonutCenter';
 
 const axisInr = (v) => {
   const n = Math.abs(v);
@@ -37,8 +39,8 @@ const TAB_IDS = REPORT_TABS.map((t) => t.id);
 const JUMP_ITEMS = [
   { id: 'sec-today', label: "Today's data" },
   { id: 'sec-kpis', label: 'Key numbers' },
-  { id: 'sec-pulse', label: 'Pulse' },
-  { id: 'sec-insights', label: 'Insights' },
+  { id: 'sec-pulse', label: 'Trend' },
+  { id: 'sec-insights', label: 'Highlights' },
   { id: 'sec-performance', label: 'Performance' },
   { id: 'sec-yearly', label: 'Year-wise' },
   { id: 'sec-monthly', label: 'Monthly' },
@@ -127,7 +129,7 @@ export default function AppDetail() {
 
       <AppHeaderCard header={ledger.header} signal={detail.signal} tab={tab} onTab={setTab} />
 
-      <div className="ar-period">
+      <div className="ar-period apps-filters-card">
         <span className="ar-period-label"><CalendarDays size={15} aria-hidden /> Period</span>
         <AppsDateBar value={range} onChange={setRange} />
       </div>
@@ -183,15 +185,18 @@ export default function AppDetail() {
                 </ResponsiveContainer>
               </ChartCard>
               <ChartCard title="Revenue share by ad network">
+                <div className="donut-wrap" style={{ height: '100%' }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={detail.networks} dataKey="revenueUsd" nameKey="network" innerRadius="52%" outerRadius="80%" paddingAngle={2}>
+                    <Pie data={detail.networks} dataKey="revenueUsd" nameKey="network" cy="44%" innerRadius="52%" outerRadius="80%" paddingAngle={2}>
                       {detail.networks.map((n, i) => <Cell key={n.network} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
                     </Pie>
                     <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => fmtUsd(v)} />
                     <Legend />
                   </PieChart>
                 </ResponsiveContainer>
+                <DonutCenter data={detail.networks} valueKey="revenueUsd" nameKey="network" cy="44%" />
+                </div>
               </ChartCard>
               <div className="chart-card ar-netcard">
                 <div className="chart-card-head"><h4 className="chart-card-title">Ad network performance</h4></div>

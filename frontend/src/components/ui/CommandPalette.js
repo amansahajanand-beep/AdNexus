@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import * as Dialog from '@radix-ui/react-dialog';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../store/useAuth';
 import { usePermissions } from '../../hooks/usePermissions';
 import { getSavedFilters, SAVED_FILTERS_PAGES } from '../../utils/savedFilters';
@@ -23,10 +25,17 @@ export default function CommandPalette() {
         setOpen((v) => !v);
         setQ('');
       }
-      if (e.key === 'Escape') setOpen(false);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Lets a visible UI affordance (the topbar search trigger) open the same palette
+  // the Ctrl/Cmd+K shortcut does, so the keyboard-only feature is discoverable.
+  useEffect(() => {
+    const onOpenRequest = () => { setOpen(true); setQ(''); };
+    window.addEventListener('adnexus:open-command-palette', onOpenRequest);
+    return () => window.removeEventListener('adnexus:open-command-palette', onOpenRequest);
   }, []);
 
   useEffect(() => {
@@ -116,43 +125,64 @@ export default function CommandPalette() {
     return list.filter((it) => `${it.label} ${it.hint}`.toLowerCase().includes(needle)).slice(0, 10);
   }, [canPage, user?.id, q]);
 
-  if (!open) return null;
-
   return (
-    <div className="cmdk-backdrop" onClick={() => setOpen(false)} role="presentation">
-      <div
-        className="cmdk-dialog"
-        role="dialog"
-        aria-label="Jump to"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <input
-          ref={inputRef}
-          className="cmdk-input"
-          placeholder="Jump to a page, date range, or saved view…"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <ul className="cmdk-list">
-          {items.map((it) => (
-            <li key={it.id}>
-              <button
-                type="button"
-                className="cmdk-item"
-                onClick={() => {
-                  navigate(it.to);
-                  setOpen(false);
-                }}
-              >
-                <span>{it.label}</span>
-                <span className="cmdk-hint">{it.hint}</span>
-              </button>
-            </li>
-          ))}
-          {items.length === 0 && <li className="cmdk-empty">No matches</li>}
-        </ul>
-        <p className="cmdk-foot">Ctrl/⌘ K to toggle</p>
-      </div>
-    </div>
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <AnimatePresence>
+        {open && (
+          <Dialog.Portal forceMount>
+            <Dialog.Overlay asChild>
+              <motion.div
+                className="cmdk-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.12 }}
+              />
+            </Dialog.Overlay>
+            {/* Radix renders Overlay and Content as siblings inside the portal (not
+                nested), so centering has to live on this wrapper, not the backdrop. */}
+            <div className="cmdk-center">
+              <Dialog.Content asChild>
+                <motion.div
+                  className="cmdk-dialog"
+                  aria-label="Jump to"
+                  initial={{ opacity: 0, scale: 0.96, y: -8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: -8 }}
+                  transition={{ duration: 0.15, ease: [0.2, 0, 0, 1] }}
+                >
+                  <input
+                    ref={inputRef}
+                    className="cmdk-input"
+                    placeholder="Jump to a page, date range, or saved view…"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                  />
+                  <ul className="cmdk-list">
+                    {items.map((it) => (
+                      <li key={it.id}>
+                        <button
+                          type="button"
+                          className="cmdk-item"
+                          onClick={() => {
+                            navigate(it.to);
+                            setOpen(false);
+                          }}
+                        >
+                          <span>{it.label}</span>
+                          <span className="cmdk-hint">{it.hint}</span>
+                        </button>
+                      </li>
+                    ))}
+                    {items.length === 0 && <li className="cmdk-empty">No matches</li>}
+                  </ul>
+                  <p className="cmdk-foot">Ctrl/⌘ K to toggle</p>
+                </motion.div>
+              </Dialog.Content>
+            </div>
+          </Dialog.Portal>
+        )}
+      </AnimatePresence>
+    </Dialog.Root>
   );
 }

@@ -1,0 +1,307 @@
+/* ═══════════════════════════════════════════════════════════════
+   ROI Page — Filter Section Redesign
+   Scoped to .roi-page--gam so AdMob/AdSense ROI pages (which share
+   .roi-page, RoiFilterRow.js, RoiFilterSection.js) are unaffected.
+   Only the filter card is restyled here — tokens mirror Reporting.css
+   for a consistent premium look across pages.
+
+   NOTE: the shared stylesheet src/styles/pages/roi-apps.css already
+   restyles `.roi-page .roi-filter-row` etc. (boxed rows, hidden icon,
+   2-col grid) for the generic ROI UX used by AdMob/AdSense too, and
+   src/styles/design-refresh.css sets `.roi-filter-row-label` to
+   uppercase. Both match this page as well (it carries `.roi-page`
+   alongside `.roi-page--gam`) at equal or lower specificity, so every
+   selector below is written as the compound `.roi-page--gam.roi-page`
+   (one extra class) to win deterministically regardless of CSS load
+   order, and every contested property (display, grid-template-columns,
+   border, text-transform, etc.) is re-declared explicitly rather than
+   left to fall through to those shared rules.
+   ═══════════════════════════════════════════════════════════════ */
+
+.roi-page--gam.roi-page {
+  --rp-bg: #F7F8FC;
+  --rp-surface: #ffffff;
+  --rp-surface-hover: #EEF2FF;
+  --rp-surface-sunken: #FAFBFD;
+  --rp-border: #E6E9F0;
+  --rp-border-light: #EEF1F7;
+  --rp-text: #171B26;
+  --rp-text-secondary: #4A5267;
+  --rp-text-muted: #5F677B;
+  --rp-accent: #2563EB;
+  --rp-accent-hover: #1D4ED8;
+  --rp-accent-light: #DBEAFE;
+  --rp-accent-text: #ffffff;
+  --rp-accent-grad: #2563EB;
+  --rp-accent-ring: rgba(37,99,235,0.16);
+  --rp-amber: #d97706;
+  --rp-amber-bg: #fffbeb;
+  --rp-amber-text: #92400e;
+  --rp-radius: 12px;
+  --rp-radius-sm: 8px;
+  --rp-shadow-sm: 0 1px 2px rgba(23,27,38,0.04);
+  --rp-transition: 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+html[data-theme="dark"] .roi-page--gam.roi-page {
+  --rp-bg: var(--bg);
+  --rp-surface: var(--surface);
+  --rp-surface-hover: var(--row-hover);
+  --rp-surface-sunken: var(--surface-2);
+  --rp-border: var(--border);
+  --rp-border-light: var(--border);
+  --rp-text: var(--text);
+  --rp-text-secondary: var(--text-secondary);
+  --rp-text-muted: #8FA0BF;
+  --rp-accent: var(--accent);
+  --rp-accent-hover: var(--accent-hover);
+  --rp-accent-light: var(--accent-soft);
+  --rp-accent-text: var(--on-accent);
+  --rp-accent-grad: var(--accent-fill);
+  --rp-accent-ring: rgba(59,130,246,0.28);
+  --rp-amber: #fbbf24;
+  --rp-amber-bg: rgba(251,191,36,0.1);
+  --rp-amber-text: #fcd34d;
+  --rp-shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+}
+
+/* ── Filter card shell ── */
+.roi-page--gam.roi-page .filter-card.gam-report-shell {
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius);
+  background: var(--rp-surface);
+  box-shadow: var(--rp-shadow-sm);
+  transition: box-shadow var(--rp-transition), border-color var(--rp-transition);
+}
+.roi-page--gam.roi-page .filter-card.gam-report-shell.filter-card-open {
+  border-color: color-mix(in srgb, var(--rp-accent) 35%, var(--rp-border));
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--rp-accent) 8%, transparent);
+}
+.roi-page--gam.roi-page .filter-card-title.filter-card-toggle {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--rp-text);
+}
+.roi-page--gam.roi-page .roi-filter-summary {
+  font-size: 0.8125rem;
+  color: var(--rp-text-secondary);
+}
+
+/* ── Filter sections ── */
+.roi-page--gam.roi-page .roi-filter-section {
+  margin-top: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.roi-page--gam.roi-page .roi-filter-section + .roi-filter-section {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rp-border-light);
+}
+.roi-page--gam.roi-page .roi-filter-section-head {
+  margin-bottom: 14px;
+}
+.roi-page--gam.roi-page .roi-filter-section-title {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--rp-text-muted);
+}
+.roi-page--gam.roi-page .roi-filter-section-sub {
+  color: var(--rp-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+/* ── Filter stack: clean responsive grid of fields (no boxed rows) ── */
+.roi-page--gam.roi-page .roi-filter-stack {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 18px 20px;
+  border: none;
+  background: none;
+  border-radius: 0;
+  overflow: visible;
+}
+.roi-page--gam.roi-page .roi-filter-stack > .roi-filter-row {
+  margin: 0;
+}
+.roi-page--gam.roi-page .roi-filter-stack > .roi-filter-row:first-child {
+  grid-column: auto;
+}
+.roi-page--gam.roi-page .roi-filter-row {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  column-gap: 7px;
+  row-gap: 7px;
+  align-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+.roi-page--gam.roi-page .roi-filter-row:hover {
+  background: none;
+}
+.roi-page--gam.roi-page .roi-filter-row-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  grid-column: 1;
+  grid-row: 1;
+  width: 20px;
+  height: 20px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--rp-text-muted);
+}
+.roi-page--gam.roi-page .roi-filter-row-label {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--rp-text-secondary);
+}
+.roi-page--gam.roi-page .roi-filter-row-label .filter-field-hint {
+  margin: 0;
+  display: inline;
+}
+.roi-page--gam.roi-page .roi-filter-row-control {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
+}
+.roi-page--gam.roi-page .roi-filter-row-control .ms {
+  width: 100%;
+}
+
+/* Period row (date toolbar) should read full-width, not squeeze into the grid. */
+.roi-page--gam.roi-page .roi-filter-stack > .roi-filter-row:has(.roi-filter-date-toolbar) {
+  grid-column: 1 / -1;
+}
+
+/* ── Date toolbar / preset pills ── */
+.roi-page--gam.roi-page .roi-filter-date-toolbar {
+  gap: 10px 14px;
+}
+.roi-page--gam.roi-page .preset-pills.roi-filter-date-pills .preset-pill {
+  border-radius: var(--rp-radius-sm);
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 7px 12px;
+  border-color: var(--rp-border);
+  background: var(--rp-surface);
+  color: var(--rp-text-secondary);
+  transition: all var(--rp-transition);
+}
+.roi-page--gam.roi-page .preset-pills.roi-filter-date-pills .preset-pill:hover:not(:disabled) {
+  background: var(--rp-surface-hover);
+}
+.roi-page--gam.roi-page .preset-pills.roi-filter-date-pills .preset-pill.active {
+  background: var(--rp-accent-grad);
+  border-color: transparent;
+  color: #fff;
+}
+.roi-page--gam.roi-page .roi-filter-date-custom {
+  padding: 0;
+  margin-top: 10px;
+}
+
+/* ── More filters disclosure (Campaigns, App IDs, Subdomains) ── */
+.roi-page--gam.roi-page .roi-more-filters {
+  margin-top: 16px;
+}
+.roi-page--gam.roi-page .roi-more-filters-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 2px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--rp-accent);
+  transition: opacity var(--rp-transition);
+}
+.roi-page--gam.roi-page .roi-more-filters-toggle:hover {
+  opacity: 0.8;
+}
+.roi-page--gam.roi-page .roi-more-filters-arrow {
+  transition: transform 0.18s ease;
+}
+.roi-page--gam.roi-page .roi-more-filters-arrow.open {
+  transform: rotate(90deg);
+}
+.roi-page--gam.roi-page .roi-more-filters-sub {
+  font-weight: 400;
+  font-size: 0.75rem;
+  color: var(--rp-text-muted);
+  margin-left: 2px;
+}
+.roi-page--gam.roi-page .roi-more-filters-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow: hidden;
+  transition: grid-template-rows 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.roi-page--gam.roi-page .roi-more-filters-panel.is-open {
+  grid-template-rows: 1fr;
+}
+.roi-page--gam.roi-page .roi-more-filters-panel > .roi-more-filters-stack {
+  overflow: hidden;
+  min-height: 0;
+}
+.roi-page--gam.roi-page .roi-more-filters-stack {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 18px 20px;
+  padding-top: 16px;
+  margin-top: 2px;
+  border-top: 1px dashed var(--rp-border-light);
+}
+.roi-page--gam.roi-page .roi-more-filters-stack .roi-filter-row {
+  border-bottom: none;
+}
+.roi-page--gam.roi-page .roi-more-filters-stack .roi-filter-hint {
+  grid-column: 1 / -1;
+}
+
+/* ── Firebase detection hint banners ── */
+.roi-page--gam.roi-page .roi-filter-hint {
+  padding: 10px 14px;
+  border-radius: var(--rp-radius-sm);
+  background: var(--rp-surface-sunken);
+  border: 1px solid var(--rp-border-light);
+  color: var(--rp-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.roi-page--gam.roi-page .roi-filter-hint.roi-filter-hint-warn {
+  background: var(--rp-amber-bg);
+  border-color: color-mix(in srgb, var(--rp-amber) 30%, var(--rp-border-light));
+  color: var(--rp-amber-text);
+}
+.roi-page--gam.roi-page .roi-filter-hint.roi-filter-hint-warn strong {
+  color: var(--rp-amber-text);
+  font-weight: 700;
+}
+
+html[data-theme="dark"] .roi-page--gam.roi-page .filter-card-head,
+html[data-theme="dark"] .roi-page--gam.roi-page .filter-actions-foot {
+  background: var(--rp-surface);
+}
+
+/* ── Responsive ── */
+@media (max-width: 720px) {
+  .roi-page--gam.roi-page .roi-filter-stack,
+  .roi-page--gam.roi-page .roi-more-filters-stack {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}

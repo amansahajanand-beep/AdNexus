@@ -3,6 +3,7 @@ import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import { adsAPI } from '../../utils/api';
 import { getUserFacingMessage, logErrorForDebug } from '../../utils/userFacingError';
+import { SkeletonText } from '../ui/Skeleton';
 
 function formatCustomerId(id) {
   const d = String(id || '').replace(/\D/g, '');
@@ -108,7 +109,7 @@ export default function AdsConnectChooser({
 
       {error ? <div className="login-error" style={{ marginBottom: 10 }}>{error}</div> : null}
 
-      {loading ? <div className="spinner" /> : null}
+      {loading ? <SkeletonText lines={2} label="Loading connected accounts" /> : null}
 
       {!loading && !logins.length ? (
         <p className="muted">No Google Ads accounts connected yet — use Connect with Google.</p>

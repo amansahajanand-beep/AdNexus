@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, AreaChart, Area,
@@ -10,6 +10,7 @@ import {
 import { StatusBadge, SignalBadge, fmtInr, fmtRatio } from './AppsShared';
 import { appsListPath, appDetailPath } from './AppsDateBar';
 import { CHART_GRID, CHART_AXIS_TICK, CHART_TOOLTIP_STYLE, CHART_SERIES } from '../../utils/chartTheme';
+import CountUp from '../ui/CountUp';
 
 const inr0 = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 const signedInr = (n) => `${n < 0 ? '−' : '+'}₹${Math.round(Math.abs(n)).toLocaleString('en-IN')}`;
@@ -216,7 +217,7 @@ export function SummaryCards({ cards }) {
       <div className="ar-card ar-kpi ar-kpi--profit">
         <span className="ar-kpi-icon" aria-hidden><PiggyBank size={18} /></span>
         <div className="ar-eyebrow">{lifetime ? 'Lifetime net profit' : `Net profit · ${cards.rangeLabel}`}<Hint text="What is left after all expenses: total income minus total expense." /></div>
-        <div className={`ar-kpi-val ${pos ? 'ar-pos' : 'ar-neg'}`}>{signedInr(cards.profit)}</div>
+        <div className={`ar-kpi-val ${pos ? 'ar-pos' : 'ar-neg'}`}><CountUp>{signedInr(cards.profit)}</CountUp></div>
         <div className="ar-kpi-sub">
           {cards.profitPct === null ? '—' : `${cards.profitPct.toFixed(1)}%`} of expense · (profit ÷ expense)
         </div>
@@ -224,13 +225,13 @@ export function SummaryCards({ cards }) {
       <div className="ar-card ar-kpi ar-kpi--expense">
         <span className="ar-kpi-icon" aria-hidden><Receipt size={18} /></span>
         <div className="ar-eyebrow">Total expense<Hint text="Everything spent on ads, plus 18% GST." /></div>
-        <div className="ar-kpi-val">{inr0(cards.expense)}</div>
+        <div className="ar-kpi-val"><CountUp>{inr0(cards.expense)}</CountUp></div>
         <div className="ar-kpi-sub">Ads {inr0(cards.adExp)} + GST {inr0(cards.gst)}</div>
       </div>
       <div className="ar-card ar-kpi ar-kpi--income">
         <span className="ar-kpi-icon" aria-hidden><CircleDollarSign size={18} /></span>
         <div className="ar-eyebrow">Revenue · after deduction<Hint text="Money earned after the platform's deduction is taken out. This is your total income." /></div>
-        <div className="ar-kpi-val">{inr0(cards.incomeAfter)}</div>
+        <div className="ar-kpi-val"><CountUp>{inr0(cards.incomeAfter)}</CountUp></div>
         <div className="ar-kpi-sub">
           before deduction {inr0(cards.incomeBefore)} · deduction {inr0(cards.deductionInr)} · ${cards.deductionUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </div>
@@ -238,13 +239,13 @@ export function SummaryCards({ cards }) {
       <div className="ar-card ar-kpi ar-kpi--roas">
         <span className="ar-kpi-icon" aria-hidden><Gauge size={18} /></span>
         <div className="ar-eyebrow">ROAS<Hint text="Return on ad spend: rupees earned for every ₹1 spent. Above 1.00× means the app earns more than it costs." /></div>
-        <div className="ar-kpi-val">{cards.expense ? fmtRatio(cards.roas) : '—'}</div>
+        <div className="ar-kpi-val"><CountUp>{cards.expense ? fmtRatio(cards.roas) : '—'}</CountUp></div>
         <div className="ar-kpi-sub">needs 1.00× to break even · {cards.rangeLabel.toLowerCase()} {cards.expense ? fmtRatio(cards.roas) : '—'}</div>
         {cards.roasSpark.length > 1 ? (
           <div className="ar-kpi-spark" aria-hidden>
             <ResponsiveContainer width="100%" height={28}>
               <AreaChart data={cards.roasSpark} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
-                <Area type="monotone" dataKey="v" stroke={CHART_SERIES.secondary} strokeWidth={1.5} fill="transparent" isAnimationActive={false} dot={false} />
+                <Area type="monotone" dataKey="v" stroke={CHART_SERIES.secondary} strokeWidth={1.5} fill="transparent" dot={false} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -265,7 +266,7 @@ export function PulseCard({ pulse, series, gran, granOptions, onGran }) {
     <section id="sec-pulse" className="ar-card ar-pulse">
       <div className="ar-pulse-left">
         <div className="ar-eyebrow"><Activity size={13} aria-hidden /> Pulse · {pulse.rangeLabel}<Hint text="A quick read on how this app is doing in the selected period." /></div>
-        <div className={`ar-pulse-val ${pos ? 'ar-pos' : 'ar-neg'}`}>{signedInr(pulse.profit)}</div>
+        <div className={`ar-pulse-val ${pos ? 'ar-pos' : 'ar-neg'}`}><CountUp>{signedInr(pulse.profit)}</CountUp></div>
         <div className="ar-chips">
           <span className={`ar-pill ${pos ? 'ar-pill--pos' : 'ar-pill--neg'}`}>Profit {pulse.rangeLabel.toLowerCase()}</span>
           <span className="ar-pill">spend {inr0(pulse.spend)}</span>
@@ -298,7 +299,7 @@ export function PulseCard({ pulse, series, gran, granOptions, onGran }) {
               <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => fmtInr(v)} />
               <Legend />
               <Bar dataKey="revenueInr" name="Revenue ₹" fill={CHART_SERIES.secondary} radius={[3, 3, 0, 0]} />
-              <Bar dataKey="expense" name="Expense ₹" fill={CHART_SERIES.accent} radius={[3, 3, 0, 0]} />
+              <Bar dataKey="expense" name="Expense ₹" fill={CHART_SERIES.accent} radius={[3, 3, 0, 0]}  animationBegin={140} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -350,6 +351,13 @@ export function LedgerTable({
   id, icon, title, help, firstCol, rows, columns, dedFeePct, dedPct, controls, footnote, note, open, onToggle,
 }) {
   const taxPct = dedPct - dedFeePct;
+  // Visual data encoding: "Profit as % of cost" is a bounded ratio comparable across
+  // this table's own rows (year/month/day), so a relative fill — scaled to the best
+  // non-total row — lets a standout period jump out without reading every number.
+  const maxPct = useMemo(() => rows.reduce((max, r) => {
+    if (r.isTotal || r.empty || r.pct == null) return max;
+    return Math.max(max, Math.abs(Number(r.pct) || 0));
+  }, 0), [rows]);
   return (
     <SectionCard id={id} icon={icon} title={title} help={help} right={controls} open={open} onToggle={onToggle} className="ar-ledger">
       {note ? <p className="ar-note ar-note--top">{note}</p> : null}
@@ -358,9 +366,9 @@ export function LedgerTable({
           <thead>
             <tr>
               <th className="left">{firstCol}</th>
-              <th title="Money spent on ads">Ad exp ₹</th>
+              <th title="Money spent on ads">Ad spend ₹</th>
               <th title="18% tax on ad spend">GST ₹</th>
-              <th title="Ad expense + GST">Total expense ₹</th>
+              <th title="Ad expense + GST">Total cost ₹</th>
               {columns.map((c) => (
                 <th key={c.id} className="ar-acct-th" title={`Revenue earned through ${c.name}, in US dollars (before deduction)`}>
                   <span className="ar-kind">{c.kind} · $</span>
@@ -373,9 +381,9 @@ export function LedgerTable({
                 <small>Platform fee ({(dedFeePct * 100).toFixed(1)}%)</small>
                 <small>Tax &amp; other ({(taxPct * 100).toFixed(1)}%)</small>
               </th>
-              <th title="Revenue after deduction, in rupees">Total income ₹</th>
+              <th title="Revenue after deduction, in rupees">Earnings after deduction ₹</th>
               <th title="Total income minus total expense">Profit ₹</th>
-              <th title="Profit ÷ total expense">Percentage (%)</th>
+              <th title="Profit ÷ total expense">Profit as % of cost</th>
             </tr>
           </thead>
           <tbody>
@@ -393,7 +401,14 @@ export function LedgerTable({
                     <td className="ar-mono ar-muted"><Cell v={r.ded} fmt={usd2} /></td>
                     <td><Cell v={r.income} fmt={inr0} /></td>
                     <td className={r.profit < 0 ? 'ar-neg' : 'ar-pos'}><Cell v={r.profit} fmt={signedInr} /></td>
-                    <td><Cell v={r.pct} fmt={(v) => `${v.toFixed(1)}%`} /></td>
+                    <td
+                      className={maxPct > 0 && !r.isTotal && r.pct != null ? 'rpt-bar-cell' : undefined}
+                      style={maxPct > 0 && !r.isTotal && r.pct != null
+                        ? { '--rpt-bar-pct': `${Math.min(100, Math.round((Math.abs(Number(r.pct) || 0) / maxPct) * 100))}%` }
+                        : undefined}
+                    >
+                      <Cell v={r.pct} fmt={(v) => `${v.toFixed(1)}%`} />
+                    </td>
                   </>
                 )}
               </tr>

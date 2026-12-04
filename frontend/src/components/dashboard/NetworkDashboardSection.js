@@ -81,7 +81,7 @@ export default function NetworkDashboardSection({
         <div>
           <h2 className="multi-network-section-title">{title}</h2>
           {code ? (
-            <p className="multi-network-section-sub">Network {code}</p>
+            <p className="multi-network-section-sub">Network code {code} · totals for the selected dates</p>
           ) : null}
         </div>
         <button type="button" className="btn-reset" onClick={load} disabled={loading}>

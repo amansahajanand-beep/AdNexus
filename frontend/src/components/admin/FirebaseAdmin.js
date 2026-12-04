@@ -186,7 +186,7 @@ export default function FirebaseAdmin() {
                 <span className="fb-account-count">
                   {projects.filter((p) => p.accountId === a.id).length} projects
                 </span>
-                <Button variant="ghost" onClick={() => removeAccount(a)} disabled={busy}>Remove</Button>
+                <Button variant="danger" onClick={() => removeAccount(a)} disabled={busy}>Remove</Button>
               </li>
             ))}
           </ul>

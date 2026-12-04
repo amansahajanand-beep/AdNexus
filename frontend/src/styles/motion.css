@@ -1,0 +1,139 @@
+/* Motion system — CSS-only (no animation library). Short, natural easing; respects prefers-reduced-motion.
+   Loading states reflect real fetches: nothing here fakes progress or delays content. */
+
+:root {
+  --mx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --mx-fast: 140ms;
+  --mx-base: 260ms;
+  --mx-slow: 420ms;
+}
+
+@keyframes mx-rise   { from { opacity: 0; transform: translate3d(0, 12px, 0); } to { opacity: 1; transform: none; } }
+@keyframes mx-fade   { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mx-pop    { from { opacity: 0; transform: translate3d(0, -4px, 0) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes mx-modal  { from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes mx-toast  { from { opacity: 0; transform: translate3d(16px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes mx-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes mx-shimmer { 0% { background-position: 160% 0; } 100% { background-position: -60% 0; } }
+
+/* ── Page entrance: the page fades in, its top-level sections rise in sequence ── */
+.app-main { animation: mx-fade var(--mx-base) var(--mx-ease) backwards; }
+.app-main > * > :nth-child(1) { animation: mx-rise var(--mx-slow) var(--mx-ease) backwards; }
+.app-main > * > :nth-child(2) { animation: mx-rise var(--mx-slow) var(--mx-ease) 50ms backwards; }
+.app-main > * > :nth-child(3) { animation: mx-rise var(--mx-slow) var(--mx-ease) 100ms backwards; }
+.app-main > * > :nth-child(4) { animation: mx-rise var(--mx-slow) var(--mx-ease) 150ms backwards; }
+.app-main > * > :nth-child(5) { animation: mx-rise var(--mx-slow) var(--mx-ease) 200ms backwards; }
+.app-main > * > :nth-child(n+6) { animation: mx-rise var(--mx-slow) var(--mx-ease) 240ms backwards; }
+
+/* ── Cards inside a section: staggered fade-in with a slight upward motion ── */
+.gam-overview-metrics > :nth-child(1), .ar-kpis > :nth-child(1), .metrics-row > :nth-child(1), .dash-cards-row > :nth-child(1) { animation: mx-rise var(--mx-slow) var(--mx-ease) 120ms backwards; }
+.gam-overview-metrics > :nth-child(2), .ar-kpis > :nth-child(2), .metrics-row > :nth-child(2), .dash-cards-row > :nth-child(2) { animation: mx-rise var(--mx-slow) var(--mx-ease) 180ms backwards; }
+.gam-overview-metrics > :nth-child(3), .ar-kpis > :nth-child(3), .metrics-row > :nth-child(3), .dash-cards-row > :nth-child(3) { animation: mx-rise var(--mx-slow) var(--mx-ease) 240ms backwards; }
+.gam-overview-metrics > :nth-child(4), .ar-kpis > :nth-child(4), .metrics-row > :nth-child(4), .dash-cards-row > :nth-child(4) { animation: mx-rise var(--mx-slow) var(--mx-ease) 300ms backwards; }
+.gam-overview-metrics > :nth-child(n+5), .metrics-row > :nth-child(n+5) { animation: mx-rise var(--mx-slow) var(--mx-ease) 340ms backwards; }
+.charts-grid > .chart-card { animation: mx-rise var(--mx-slow) var(--mx-ease) backwards; }
+.charts-grid > .chart-card:nth-child(2) { animation-delay: 60ms; }
+.charts-grid > .chart-card:nth-child(3) { animation-delay: 120ms; }
+.charts-grid > .chart-card:nth-child(n+4) { animation-delay: 180ms; }
+
+/* Detail-page tabs: new tab content eases in */
+.ar-page > .ar-card, .ar-page > .ar-sec { animation: mx-rise var(--mx-base) var(--mx-ease) backwards; }
+
+/* ── Loading: shimmer language ── */
+.skeleton, .pai-skeleton {
+  background: linear-gradient(100deg, var(--skeleton-base) 30%, var(--skeleton-hi) 50%, var(--skeleton-base) 70%);
+  background-size: 220% 100%; animation: mx-shimmer 1.4s linear infinite; border-radius: 14px;
+}
+html[data-theme="dark"] .skeleton { background: linear-gradient(100deg, var(--skeleton-base) 30%, var(--skeleton-hi) 50%, var(--skeleton-base) 70%); background-size: 220% 100%; }
+/* KPI tiles while the real request is in flight */
+.gam-overview-card.is-loading .gam-overview-metric-value {
+  color: transparent !important; width: 64%; min-height: 30px; border-radius: 14px; user-select: none;
+  background: linear-gradient(100deg, var(--skeleton-base) 30%, var(--skeleton-hi) 50%, var(--skeleton-base) 70%);
+  background-size: 220% 100%; animation: mx-shimmer 1.4s linear infinite;
+}
+.gam-overview-card.is-loading .gam-overview-metric-label { opacity: 0.7; }
+.report-sum-card.is-loading .rsc-value { min-width: 96px; }
+
+/* Reusable skeleton layouts (components/ui/Skeleton.js) */
+.sk-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.sk-kpi, .sk-chart, .sk-table { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 18px; }
+.sk-kpi { display: flex; flex-direction: column; gap: 12px; }
+.sk-chart { display: flex; flex-direction: column; gap: 14px; }
+.sk-table { padding: 6px 14px; }
+.sk-table-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 18px; align-items: center; padding: 14px 4px; border-bottom: 1px solid var(--border); }
+.sk-table-row:last-child { border-bottom: 0; }
+.sk-table-head { padding: 12px 4px; }
+.sk-text { display: flex; flex-direction: column; gap: 10px; padding: 8px 0; }
+.sk-page { display: flex; flex-direction: column; gap: 18px; max-width: 1440px; width: 100%; margin: 0 auto; padding: 28px 32px; min-height: 100vh; background: var(--bg); }
+.sk-page-head { display: flex; flex-direction: column; gap: 10px; }
+.sk-kpi, .sk-chart, .sk-table, .sk-page-head { animation: mx-fade var(--mx-base) var(--mx-ease); }
+@media (max-width: 640px) { .sk-page { padding: 16px 14px; } }
+
+/* Skeleton -> content: real values fade in instead of popping */
+.gam-overview-card:not(.is-loading) .gam-overview-metric-value { animation: mx-fade var(--mx-slow) var(--mx-ease); }
+.spinner { animation-duration: 0.7s; }
+
+/* ── Hover + press feedback ── */
+.chart-card, .gam-overview-metric.kpi-tile, .dash-card, .rep-card, .metric-card, .ar-kpi, .roi-kpi-board {
+  transition: transform var(--mx-base) var(--mx-ease), box-shadow var(--mx-base) var(--mx-ease), border-color var(--mx-base) var(--mx-ease);
+}
+.chart-card:hover, .rep-card:hover, .roi-kpi-board:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+button, .btn-generate, .btn-reset, .link-action, .preset-pill, .apps-datebar-btn, .admin-tab, .nav-btn {
+  transition-property: background-color, color, border-color, box-shadow, transform, opacity;
+  transition-duration: var(--mx-fast); transition-timing-function: var(--mx-ease);
+}
+button:active:not(:disabled), .btn-generate:active, .preset-pill:active, .apps-datebar-btn:active { transform: scale(0.97); }
+.nav-btn { transition-duration: 180ms; }
+.nav-btn:hover:not(.active) { transform: translateX(2px); }
+.app-sidebar { transition: width 240ms var(--mx-ease), padding 240ms var(--mx-ease), transform 260ms var(--mx-ease); }
+.app-shell-body { transition: grid-template-columns 240ms var(--mx-ease); }
+
+/* ── Menus, tooltips, modals, drawers, toasts ── */
+.user-dropdown, .product-switcher-menu, .ms-menu, .chart-vis-panel { animation: mx-pop var(--mx-fast) var(--mx-ease); transform-origin: top center; }
+.ui-modal-overlay { animation: mx-fade var(--mx-base) var(--mx-ease); }
+.ui-modal { animation: mx-modal var(--mx-base) var(--mx-ease); }
+.ask-drawer { animation: aic-slide-in var(--mx-base) var(--mx-ease); }
+.app-toast { animation: mx-toast var(--mx-base) var(--mx-ease); }
+.metric-help-btn + *, [role="tooltip"] { animation: mx-pop var(--mx-fast) var(--mx-ease); }
+.recharts-tooltip-wrapper { transition: transform 160ms var(--mx-ease) !important; }
+
+/* ── Charts: soft entrance + smooth hover ── */
+.recharts-wrapper { animation: mx-fade var(--mx-slow) var(--mx-ease) backwards; }
+.recharts-bar-rectangle path, .recharts-pie-sector path, .recharts-sector { transition: opacity var(--mx-fast) var(--mx-ease), filter var(--mx-fast) var(--mx-ease); }
+.recharts-bar:hover .recharts-bar-rectangle path { opacity: 0.55; }
+.recharts-bar .recharts-bar-rectangle:hover path { opacity: 1; filter: brightness(1.04); }
+.recharts-pie:hover .recharts-sector { opacity: 0.6; }
+.recharts-pie .recharts-sector:hover { opacity: 1; }
+.recharts-legend-item { transition: opacity var(--mx-fast) var(--mx-ease); }
+.pie-legend-item { animation: mx-rise var(--mx-base) var(--mx-ease) backwards; }
+.pie-legend-item:nth-child(2) { animation-delay: 60ms; } .pie-legend-item:nth-child(3) { animation-delay: 120ms; } .pie-legend-item:nth-child(n+4) { animation-delay: 180ms; }
+
+/* ── Progress / bars fill from the left ── */
+.apps-bar, .bar-fill, .progress-fill, [class*="progress"] > i { transform-origin: left center; animation: mx-grow-x 600ms var(--mx-ease) backwards; }
+
+/* ── Tabs: smooth switch ── */
+.admin-tab, .presets-page-tab, .ar-tabs button, .apps-segment button { transition: background-color var(--mx-fast), color var(--mx-fast), box-shadow var(--mx-fast); }
+
+/* ── Reduced motion: no entrance, shimmer or hover movement; state changes stay instant ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .skeleton, .gam-overview-card.is-loading .gam-overview-metric-value { background: var(--skeleton-base); }
+}
+
+/* ── Donut centre label ── */
+.donut-wrap { position: relative; width: 100%; height: 100%; }
+.donut-center {
+  position: absolute; left: 50%; transform: translate(-50%, -50%); width: 96px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 1px; pointer-events: none;
+}
+.donut-center-value { font-size: 19px; font-weight: 750; letter-spacing: -0.02em; color: var(--text); font-variant-numeric: tabular-nums; }
+.donut-center-label { max-width: 100%; font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pie-chart-block .donut-wrap { height: auto; }
+@media (max-width: 640px) { .donut-center { width: 80px; } .donut-center-value { font-size: 16px; } }
+
+/* ── Elegant tooltips + hover cursor ── */
+.recharts-tooltip-cursor { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: color-mix(in srgb, var(--accent) 45%, transparent); stroke-dasharray: 3 3; }
+.recharts-default-tooltip { backdrop-filter: blur(6px); }
+.recharts-tooltip-label { font-weight: 650; margin-bottom: 6px !important; color: var(--text); }
+.recharts-tooltip-item { padding-top: 2px !important; padding-bottom: 2px !important; font-variant-numeric: tabular-nums; }
+.recharts-active-dot circle { transition: r var(--mx-fast) var(--mx-ease); }

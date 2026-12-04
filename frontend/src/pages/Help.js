@@ -277,7 +277,7 @@ export default function Help() {
             </div>
             <ul className="help-bullets">
               <li><kbd>A</kbd> — Apply Filter (on pages that support it)</li>
-              <li><kbd>R</kbd> — Reset filters</li>
+              <li><kbd>R</kbd> — Clear all filters</li>
               <li><kbd>/</kbd> — Focus search</li>
               <li><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> — Command palette (jump to pages)</li>
               <li><kbd>[</kbd> — Toggle focus mode (hide chrome)</li>

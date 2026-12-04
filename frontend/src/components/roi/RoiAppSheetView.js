@@ -55,8 +55,21 @@ function MoneyCell({ v, currency, tone }) {
   return <span className={tone ? roiToneClass(v) : undefined}>{formatRoiMoney(v, currency)}</span>;
 }
 
-function PeriodTable({ title, first, rows, total, currency, totalLabel, headRight, emptyNote }) {
-  const body = (r, strong) => (
+function PeriodTable({ title, first, rows, total, currency, totalLabel, headRight, emptyNote, density = 'comfortable' }) {
+  // Visual data encoding: profit margin is a bounded, comparable percentage — same
+  // relative-fill recipe as DynamicReportTable/Apps.js/RoiCountryTreeTable, scaled
+  // to the periods actually shown (the total row is excluded, same as elsewhere).
+  const maxPct = rows.reduce((m, r) => {
+    const n = Number(r.pct);
+    return !r.empty && Number.isFinite(n) && n > m ? n : m;
+  }, 0);
+  const body = (r, strong) => {
+    const pctN = Number(r.pct);
+    const barMax = !strong && maxPct > 0 ? maxPct : null;
+    const barStyle = barMax && !r.empty && Number.isFinite(pctN)
+      ? { '--rpt-bar-pct': `${Math.min(100, Math.max(0, (pctN / barMax) * 100))}%` }
+      : undefined;
+    return (
     <tr key={r.key || r.date} className={strong ? 'rs-total-row' : (r.empty ? 'rs-empty-row' : undefined)}>
       <td className="rs-mono">{r.label}</td>
       <td><MoneyCell v={r.empty ? null : r.adsSpend} currency={currency} /></td>
@@ -64,9 +77,15 @@ function PeriodTable({ title, first, rows, total, currency, totalLabel, headRigh
       <td><MoneyCell v={r.empty ? null : r.expense} currency={currency} /></td>
       <td><MoneyCell v={r.empty ? null : r.earn} currency={currency} /></td>
       <td><MoneyCell v={r.empty ? null : r.profit} currency={currency} tone /></td>
-      <td className={r.empty || r.pct == null ? undefined : roiToneClass(r.pct)}>{r.empty || r.pct == null ? <span className="rs-dim">{dash}</span> : formatRoiPct(r.pct)}</td>
+      <td
+        className={[r.empty || r.pct == null ? '' : roiToneClass(r.pct), barStyle ? 'rpt-bar-cell' : ''].filter(Boolean).join(' ') || undefined}
+        style={barStyle}
+      >
+        {r.empty || r.pct == null ? <span className="rs-dim">{dash}</span> : formatRoiPct(r.pct)}
+      </td>
     </tr>
-  );
+    );
+  };
   return (
     <section className="rs-card">
       <div className="rs-card-head">
@@ -74,10 +93,10 @@ function PeriodTable({ title, first, rows, total, currency, totalLabel, headRigh
         {headRight}
       </div>
       <div className="table-wrap">
-        <table className="rs-table">
+        <table className={`rs-table rs-table--${density}`}>
           <thead>
             <tr>
-              <th>{first}</th><th>Ad exp</th><th>GST</th><th>Total expense</th><th>Revenue</th><th>Profit</th><th>Percentage (%)</th>
+              <th>{first}</th><th>Ad spend</th><th>GST</th><th>Total expense</th><th>Earnings</th><th>Profit</th><th>Profit margin (%)</th>
             </tr>
           </thead>
           <tbody>
@@ -132,6 +151,9 @@ export default function RoiAppSheetView({
   const endMonth = monthOf(range?.endDate) || monthOf(new Date().toISOString());
   const [year, setYear] = useState('');
   const [month, setMonth] = useState('');
+  // Shared across every table in this view (Report/Accounts/Countries tabs) — one
+  // density preference rather than a separate toggle per table.
+  const [density, setDensity] = useState('comfortable');
   useEffect(() => { setYear(''); setMonth(''); }, [appKey, range?.startDate, range?.endDate]);
   const years = useMemo(() => [...new Set([...yearRows.map((r) => r.date), endMonth.slice(0, 4)])].sort().reverse(), [yearRows, endMonth]);
   const activeYear = year || years[0];
@@ -311,6 +333,7 @@ export default function RoiAppSheetView({
             totalLabel={`${activeYear} total`}
             currency={currency}
             emptyNote={loading ? 'Loading…' : undefined}
+            density={density}
             headRight={<select className="rs-select rs-select-sm" value={activeYear} onChange={(e) => { setYear(e.target.value); setMonth(''); }}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>}
           />
 
@@ -322,11 +345,16 @@ export default function RoiAppSheetView({
             totalLabel={`${monthLabel(activeMonth)} total`}
             currency={currency}
             emptyNote={loading ? 'Loading…' : undefined}
+            density={density}
             headRight={(
               <div className="rs-month-nav">
                 <button type="button" className="rs-nav" onClick={() => setMonth(shiftMonth(activeMonth, -1))} aria-label="Previous month">‹</button>
                 <span className="rs-select rs-select-sm rs-mono">{activeMonth}</span>
                 <button type="button" className="rs-nav" onClick={() => setMonth(shiftMonth(activeMonth, 1))} disabled={activeMonth >= endMonth} aria-label="Next month">›</button>
+                <div className="table-density-toggle" role="group" aria-label="Table density">
+                  <button type="button" className={`table-density-btn${density === 'compact' ? ' active' : ''}`} onClick={() => setDensity('compact')}>Compact</button>
+                  <button type="button" className={`table-density-btn${density === 'comfortable' ? ' active' : ''}`} onClick={() => setDensity('comfortable')}>Comfortable</button>
+                </div>
               </div>
             )}
           />
@@ -372,10 +400,17 @@ export default function RoiAppSheetView({
 
       {tab === 'countries' && (
         <section className="rs-card">
-          <div className="rs-card-head"><h3>Countries for this {sel ? 'app' : 'sheet'}</h3><span className="rs-dim">{countryTable.length}</span></div>
+          <div className="rs-card-head">
+            <h3>Countries for this {sel ? 'app' : 'sheet'}</h3>
+            <span className="rs-dim">{countryTable.length}</span>
+            <div className="table-density-toggle" role="group" aria-label="Table density">
+              <button type="button" className={`table-density-btn${density === 'compact' ? ' active' : ''}`} onClick={() => setDensity('compact')}>Compact</button>
+              <button type="button" className={`table-density-btn${density === 'comfortable' ? ' active' : ''}`} onClick={() => setDensity('comfortable')}>Comfortable</button>
+            </div>
+          </div>
           <div className="table-wrap">
-            <table className="rs-table">
-              <thead><tr><th>Country</th><th>Expense</th><th>Revenue</th><th>Profit</th><th>ROAS</th><th>Impressions</th><th>Clicks</th></tr></thead>
+            <table className={`rs-table rs-table--${density}`}>
+              <thead><tr><th>Country</th><th>Ad spend</th><th>Earnings</th><th>Profit</th><th>Return (ROAS)</th><th>Ad views</th><th>Clicks</th></tr></thead>
               <tbody>
                 {countryTable.length ? (
                   <>
@@ -387,15 +422,28 @@ export default function RoiAppSheetView({
                       <td>{formatRoiNum(countryTable.reduce((s, c) => s + c.impressions, 0))}</td>
                       <td>{formatRoiNum(countryTable.reduce((s, c) => s + c.clicks, 0))}</td>
                     </tr>
-                    {countryTable.map((c) => (
-                      <tr key={c.code || c.name}>
-                        <td>{c.name} {c.code ? <span className="rs-dim">{c.code}</span> : null}</td>
-                        <td>{money(c.expense)}</td><td>{money(c.earn)}</td>
-                        <td className={roiToneClass(c.profit)}>{c.profit >= 0 ? '+' : ''}{money(c.profit)}</td>
-                        <td>{c.roas == null ? dash : `${c.roas.toFixed(2)}×`}</td>
-                        <td>{formatRoiNum(c.impressions)}</td><td>{formatRoiNum(c.clicks)}</td>
-                      </tr>
-                    ))}
+                    {(() => {
+                      // Visual data encoding: ROAS here is the same "how does this country
+                      // compare to the rest of this list" signal as Apps.js's ROAS bar —
+                      // reusing that exact recipe, scaled to this table's own rows.
+                      const maxRoas = countryTable.reduce((m, c) => (
+                        Number.isFinite(c.roas) && c.roas > m ? c.roas : m
+                      ), 0);
+                      return countryTable.map((c) => (
+                        <tr key={c.code || c.name}>
+                          <td>{c.name} {c.code ? <span className="rs-dim">{c.code}</span> : null}</td>
+                          <td>{money(c.expense)}</td><td>{money(c.earn)}</td>
+                          <td className={roiToneClass(c.profit)}>{c.profit >= 0 ? '+' : ''}{money(c.profit)}</td>
+                          <td
+                            className={maxRoas > 0 && Number.isFinite(c.roas) ? 'rpt-bar-cell' : undefined}
+                            style={maxRoas > 0 && Number.isFinite(c.roas) ? { '--rpt-bar-pct': `${Math.min(100, Math.max(0, (c.roas / maxRoas) * 100))}%` } : undefined}
+                          >
+                            {c.roas == null ? dash : `${c.roas.toFixed(2)}×`}
+                          </td>
+                          <td>{formatRoiNum(c.impressions)}</td><td>{formatRoiNum(c.clicks)}</td>
+                        </tr>
+                      ));
+                    })()}
                   </>
                 ) : <tr><td colSpan={7} className="rs-dim rs-pad">{loading ? 'Loading…' : 'No country data in these dates.'}</td></tr>}
               </tbody>

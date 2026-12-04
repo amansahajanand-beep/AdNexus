@@ -1,0 +1,44 @@
+/* Sites (Website Builder) — reuses the app's shared page/card/table/button classes
+   (same ones Apps.js uses); only the pieces unique to this page are defined here. */
+
+.apps-badge--signal-no-ad-spend { background: var(--surface-2); color: var(--muted); }
+.adx-badge {
+  display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--radius-chip);
+  background: var(--surface-2); color: var(--text-secondary); font-size: 11.5px; font-weight: 600;
+}
+.websites-page .gam-overview-metric-value.is-negative { color: var(--danger-text); }
+
+.sites-needs-attention {
+  display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px; margin-bottom: 16px;
+}
+.sites-needs-attention-icon {
+  flex: none; width: 34px; height: 34px; border-radius: var(--radius-btn); display: grid; place-items: center;
+  background: var(--warning-soft); color: var(--warning-text); font-size: 11px; font-weight: 700;
+}
+.sites-needs-attention-body { flex: 1; min-width: 0; }
+.sites-needs-attention-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 2px; }
+.sites-needs-attention-title { margin: 0; font-size: 13.5px; font-weight: 650; color: var(--text); }
+.sites-needs-attention-range { font-size: 12px; color: var(--muted); }
+.sites-needs-attention-list { font-size: 12.5px; color: var(--text-secondary); line-height: 1.6; }
+.sites-needs-attention-list span { color: var(--muted); }
+.sites-needs-attention-list b { color: var(--text); font-weight: 600; }
+
+.sites-filter-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sites-pill {
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-secondary);
+  border-radius: var(--radius-chip); padding: 6px 14px; font-size: 12.5px; font-weight: 500; cursor: pointer;
+  white-space: nowrap; transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.sites-pill:hover { background: var(--accent-soft); color: var(--accent-text); }
+.sites-pill.is-active { background: var(--accent-soft); color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); font-weight: 600; }
+.sites-pill-count { opacity: 0.7; font-weight: 500; margin-left: 4px; }
+
+/* .apps-name / .apps-sub (apps-sub is display:block) already stack these into two lines —
+   no flex needed on the <td> itself, which would break its table-cell box and throw off
+   row-height alignment against the single-line cells beside it (AdX, Revenue, etc). */
+.sites-cell-site .apps-sub, .sites-cell-partner .apps-sub { margin-top: 2px; }
+
+@media (max-width: 700px) {
+  .sites-needs-attention { flex-direction: column; }
+  .sites-needs-attention-head { flex-direction: column; align-items: flex-start; gap: 2px; }
+}

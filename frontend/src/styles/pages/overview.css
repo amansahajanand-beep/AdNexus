@@ -1,0 +1,83 @@
+/* overview pages — redesign layer (owned by one workstream) */
+
+/* ---- Filter card: compact toolbar ---- */
+.dashboard-page .dash-overview-shell { padding: 14px 18px 16px; margin-bottom: 14px; }
+.dashboard-page .dash-date-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; padding-bottom: 0; border: 0; }
+.dashboard-page .dash-date-display { flex-direction: row; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.dashboard-page .dash-date-label { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.dashboard-page .dash-date-range { font-size: 14px; font-weight: 600; color: var(--text); }
+.dashboard-page .dash-filters-toggle { white-space: nowrap; }
+.dashboard-page .dash-filters-toggle.is-open { border-color: var(--accent); color: var(--accent); }
+.dashboard-page .dash-preset-row { padding-bottom: 0; margin-bottom: 8px; }
+.dashboard-page .dash-compare-row { display: flex; align-items: center; margin: 6px 0 4px; }
+.dashboard-page .dash-compare-row .compare-bar { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.dashboard-page .dash-compare-row .compare-bar-label { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.dashboard-page .dash-compare-row .compare-bar-label::after { content: " with"; }
+.dashboard-page .dash-overview-shell .filter-chips-bar { margin-top: 8px; }
+.dashboard-page .filter-actions-foot { margin-top: 12px; }
+.dashboard-page .dash-breakdown-section { margin-top: 10px; }
+
+/* ---- Onboarding strip: quiet ---- */
+.dashboard-page .onboard-guide.is-compact { margin: 0 0 14px; background: var(--bg-soft); border: 1px solid var(--border); }
+
+/* ---- KPI card ---- */
+.dashboard-page .gam-overview-card { margin-bottom: 14px; }
+.dashboard-page .gam-overview-metric-hint { display: block; font-size: 11.5px; color: var(--muted); margin: 1px 0 4px; }
+.dashboard-page .gam-overview-metric-value { font-size: 26px; }
+.dashboard-page .gam-overview-select { font-size: 11.5px; }
+
+/* ---- Charts section header ---- */
+.dashboard-page .dash-chart-toolbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 22px 0 12px; }
+.dashboard-page .dash-section-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--text); }
+.dashboard-page .dash-section-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+
+@media (max-width: 720px) {
+  .dashboard-page .dash-overview-shell { padding: 12px; }
+  .dashboard-page .dash-date-toolbar { flex-direction: column; align-items: stretch; }
+  .dashboard-page .dash-chart-toolbar { flex-wrap: wrap; align-items: flex-start; }
+  .dashboard-page .dash-compare-row .compare-bar { width: 100%; }
+}
+@media (max-width: 768px) {
+  .dashboard-page > .page-head .page-head-actions { display: none; }
+}
+
+/* ---- AdMob / AdSense: product pages ---- */
+.product-page .product-account-chip { width: fit-content; max-width: 100%; margin: 0 0 10px; }
+.product-page .product-filter-shell { display: flex; flex-direction: column; gap: 0; }
+.product-page .product-filter-shell > .filter-card { order: 1; }
+.product-page .product-filter-shell > .compare-bar { order: 2; margin: 10px 0 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.product-page .product-filter-shell > .onboard-guide { order: 3; margin: 12px 0 0; background: var(--bg-soft); }
+.product-page .product-filter-shell .compare-bar-label { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.product-page .product-filter-shell .compare-bar-label::after { content: " with"; }
+/* the date range is already shown in the toolbar + pills: hide the duplicate "Date" chip */
+.product-page .filter-chips-bar .filter-chips-list .filter-chip:first-child:has(.filter-chip-cat:only-child),
+.product-page .filter-chips-bar .filter-chips-list .filter-chip.static:first-child { display: none; }
+.product-page .filter-chips-bar:has(.filter-chip:only-child) { display: none; }
+.product-page .product-kpi-overview:has(.gam-overview-metrics:empty) { display: none; }
+.product-page .product-chart-wide, .product-page .product-chart-grid { margin-bottom: 14px; }
+.product-page .chart-card-head { margin-bottom: 8px; }
+
+/* ---- shared overview bits ---- */
+.chart-card-head { flex-direction: column; align-items: flex-start; gap: 2px; }
+.chart-card-sub { margin: 0; font-size: 12.5px; color: var(--muted); }
+.product-kpi-overview .gam-overview-metric-hint { display: block; font-size: 11.5px; color: var(--muted); margin: 1px 0 4px; }
+.presets-section-title { margin: 18px 0 0; font-size: 15px; font-weight: 600; color: var(--text); }
+.presets-section-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.multi-network-dashboard .dash-overview-shell { padding: 14px 18px 16px; }
+.multi-network-dashboard .dash-date-display { flex-direction: row; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.multi-network-dashboard .dash-date-label { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.multi-network-dashboard .dash-date-range { font-size: 14px; font-weight: 600; color: var(--text); }
+.multi-network-section { margin-bottom: 14px; }
+.multi-network-section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 18px 0 8px; }
+.multi-network-section-title { margin: 0; font-size: 16px; font-weight: 600; }
+.multi-network-section-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+
+/* "Add filter" button: small, bottom-right, above the Apply bar */
+@media (max-width: 768px) {
+  body .filter-add-fab {
+    top: auto; transform: none; right: 12px;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    padding: 8px 12px; border-radius: 999px; opacity: 0.94;
+    box-shadow: var(--shadow-md); font-size: 12px;
+  }
+}

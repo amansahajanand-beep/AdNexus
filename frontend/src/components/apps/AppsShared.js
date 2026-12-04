@@ -1,4 +1,6 @@
+import CountUp from '../ui/CountUp';
 import React from 'react';
+import InfoTip from '../ui/InfoTip';
 import { AreaChart, Area, ResponsiveContainer } from 'recharts';
 import { CHART_SERIES } from '../../utils/chartTheme';
 
@@ -47,8 +49,8 @@ export function AppKpiStrip({ kpis = [], idPrefix = 'apps', compareLabel = 'vs p
           const gid = `${idPrefix}-spark-${kpi.key}`;
           return (
             <div key={kpi.key} className="gam-overview-metric kpi-tile">
-              <span className="gam-overview-metric-value">{kpiValue(kpi)}</span>
-              <span className="gam-overview-metric-label">{kpi.label}</span>
+              <span className="gam-overview-metric-value"><CountUp>{kpiValue(kpi)}</CountUp></span>
+              <span className="gam-overview-metric-label">{kpi.label}<InfoTip term={kpi.label} /></span>
               {kpi.change === undefined ? null : kpi.change === null ? (
                 <span className="gam-overview-delta is-flat">No prior period</span>
               ) : Math.abs(n) < 0.05 ? (
@@ -65,11 +67,11 @@ export function AppKpiStrip({ kpis = [], idPrefix = 'apps', compareLabel = 'vs p
                     <AreaChart data={kpi.spark} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
                       <defs>
                         <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor={CHART_SERIES.primary} stopOpacity={0.28} />
+                          <stop offset="5%" stopColor={CHART_SERIES.primary} stopOpacity={0.16} />
                           <stop offset="95%" stopColor={CHART_SERIES.primary} stopOpacity={0.02} />
                         </linearGradient>
                       </defs>
-                      <Area type="monotone" dataKey="v" stroke={CHART_SERIES.primary} strokeWidth={1.5} fill={`url(#${gid})`} isAnimationActive={false} dot={false} />
+                      <Area type="monotone" dataKey="v" stroke={CHART_SERIES.primary} strokeWidth={1.5} fill={`url(#${gid})`} dot={false} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>

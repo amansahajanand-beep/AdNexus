@@ -221,7 +221,7 @@ export default function MultiNetworkDashboard({ networks = [] }) {
     <div className="dashboard-page multi-network-dashboard">
       <PageHeader
         title="Dashboard"
-        subtitle={`${networks.length} networks · combined view with shared filters`}
+        subtitle={`Earnings from all ${networks.length} connected networks side by side. Dates and filters apply to every network.`}
       >
         <button
           type="button"
@@ -243,9 +243,9 @@ export default function MultiNetworkDashboard({ networks = [] }) {
       <div className="filter-card dash-overview-shell">
         <div className="dash-date-toolbar filter-card-head-sticky">
           <div className="dash-date-display">
-            <span className="dash-date-label">{presetLabel}</span>
+            <span className="dash-date-label">Showing data for</span>
             <span className="dash-date-range">
-              {customDatesIncomplete
+              {presetLabel} · {customDatesIncomplete
                 ? 'Select start & end dates'
                 : (startDate !== endDate ? `${startDate} → ${endDate}` : startDate)}
             </span>
@@ -259,7 +259,7 @@ export default function MultiNetworkDashboard({ networks = [] }) {
             >
               ✓ Apply Filter
             </button>
-            <button type="button" className="btn-reset" onClick={reset} disabled={!canFilter}>↺ Reset</button>
+            <button type="button" className="btn-reset" title="Clear every filter and return to the default dates" onClick={reset} disabled={!canFilter}>↺ Clear all</button>
           </div>
         </div>
 
@@ -343,7 +343,7 @@ export default function MultiNetworkDashboard({ networks = [] }) {
         )}
 
         {appliedChips.length > 0 && (
-          <FilterChips chips={appliedChips} onRemove={canFilter ? removeChip : undefined} />
+          <FilterChips chips={appliedChips} onRemove={canFilter ? removeChip : undefined} onClearAll={canFilter ? reset : undefined} />
         )}
         <p className="reporting-sub" style={{ marginTop: 8 }}>
           Filters combine catalogs from all linked networks

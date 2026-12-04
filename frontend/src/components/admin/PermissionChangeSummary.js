@@ -3,9 +3,9 @@ import React, { useState } from 'react';
 const DISPLAY_LIMIT = 20;
 
 const changeColor = (type) => {
-  if (type === 'removed') return '#ef4444';
-  if (type === 'added') return '#16a34a';
-  return '#2563eb';
+  if (type === 'removed') return '#C4504A';
+  if (type === 'added') return '#3F8F6B';
+  return '#3978F6';
 };
 
 const changePrefix = (type) => {
@@ -87,7 +87,7 @@ export function UserEditChangeSummary({ username, changes = [] }) {
         <div className="perm-change-empty">No changes made</div>
       ) : (
         <>
-          <div className="perm-change-block-title" style={{ color: '#2563eb', marginBottom: 6 }}>
+          <div className="perm-change-block-title" style={{ color: '#3978F6', marginBottom: 6 }}>
             Changes ({changes.length})
           </div>
           <div className="perm-change-lines">

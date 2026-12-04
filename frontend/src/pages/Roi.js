@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useOutletContext, useSearchParams, Link } from 'react-router-dom';
+import './Roi.css';
 import PageHeader from '../components/ui/PageHeader';
 import RoiCountryTreeTable from '../components/roi/RoiCountryTreeTable';
 import RoiDateTable from '../components/roi/RoiDateTable';
@@ -202,7 +203,16 @@ function RoiView() {
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(() => saved?.lastUpdated ?? null);
   const [fetchedAt, setFetchedAt] = useState(() => saved?.fetchedAt ?? null);
-  const [filtersOpen, setFiltersOpen] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  // "More filters" (Campaigns / App IDs / Subdomains) — collapsed by default, auto-expands
+  // once any of them is narrowed away from its "all selected" default.
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
+  useEffect(() => {
+    const campaignsNarrowed = !isAllSelection(filterCampaignIds) && filterCampaignIds.length > 0;
+    const appsNarrowed = !isAllSelection(filterAppKeys) && filterAppKeys.length > 0;
+    const sitesNarrowed = filterSiteKeys.length > 0;
+    if (campaignsNarrowed || appsNarrowed || sitesNarrowed) setMoreFiltersOpen(true);
+  }, [filterCampaignIds, filterAppKeys, filterSiteKeys]);
 
   const [compareMode, setCompareMode] = useState(() => loadComparePrefs(user?.id).mode);
   const [compareStart, setCompareStart] = useState(() => loadComparePrefs(user?.id).startDate);
@@ -1436,10 +1446,10 @@ function RoiView() {
   );
 
   return (
-    <div className="dashboard-page reporting-page roi-page">
+    <div className="dashboard-page reporting-page roi-page roi-page--gam">
       <PageHeader
         title="ROI"
-        subtitle="Ads spend and other expenses vs GAM earn — separate ROI% for spend and expenses"
+        subtitle="Compare what you spent on ads and other costs with what you earned, to see your profit and return (ROI)."
         summary={filterSummary}
       >
         <RoiCurrencySelect />
@@ -1484,7 +1494,7 @@ function RoiView() {
       {showRoiTip && (
         <p className="form-note page-restriction-note" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <span>
-            Tip: Pick a date range, Apply Filter, then use Compare to see earn / spend deltas. Copy link or Save preset to reuse this view.
+            Tip: choose your dates and filters, press Apply Filter, then use Compare to see what changed. Use Save preset to reuse this view later.
           </span>
           <button type="button" className="btn-reset" onClick={dismissRoiTip} aria-label="Dismiss tip">
             Dismiss
@@ -1513,8 +1523,11 @@ function RoiView() {
             onClick={() => setFiltersOpen((v) => !v)}
             aria-expanded={filtersOpen}
           >
-            ROI filters {filtersOpen ? '▾' : '▸'}
+            Filters {filtersOpen ? '▾' : '▸'}
           </button>
+          <span className="roi-filter-summary" title="Filters currently applied">
+            {filterSummary ? `Showing ${filterSummary}` : 'Showing default dates'}
+          </span>
           <div className="filter-actions filter-actions--desktop">
             <button
               type="button"
@@ -1525,7 +1538,7 @@ function RoiView() {
             >
               ✓ Apply Filter
             </button>
-            <button type="button" className="btn-reset" onClick={reset}>↺ Reset</button>
+            <button type="button" className="btn-reset" title="Clear every filter and return to the default dates" onClick={reset}>↺ Clear all</button>
           </div>
         </div>
 
@@ -1533,7 +1546,7 @@ function RoiView() {
           <div className="gam-report-settings">
             <RoiFilterSection
               title="Date range"
-              subtitle="Same presets as Dashboard and Reporting"
+              subtitle="Choose the days you want to look at"
             >
               <RoiFilterRow icon="calendar" label="Period">
                 <div className="roi-filter-date-toolbar">
@@ -1590,8 +1603,8 @@ function RoiView() {
             </RoiFilterSection>
 
             <RoiFilterSection
-              title="Google Ads & inventory"
-              subtitle="Accounts/campaigns/apps from Ads; Subdomains are independent — pick GAM subdomains to add site revenue (INR)."
+              title="Common filters"
+              subtitle="Accounts whose spend is counted, and the countries to narrow by."
             >
               <RoiFilterRow icon="accounts" label="Ads accounts">
                 <MultiSelect
@@ -1608,82 +1621,6 @@ function RoiView() {
                   selectAllLabel="Select all accounts"
                 />
               </RoiFilterRow>
-              <RoiFilterRow icon="campaigns" label="Campaigns">
-                <MultiSelect
-                  options={roiCampaignOptions}
-                  value={filterCampaignIds}
-                  onChange={setFilterCampaignIds}
-                  placeholder="Paste campaign names, Enter to select…"
-                  disabled={!roiCampaignOptions.length && !roiCampaignsLoading}
-                  loading={roiCampaignsLoading}
-                  searchable
-                  showSelectAll
-                  selectAllLabel="Select all campaigns"
-                />
-              </RoiFilterRow>
-              <RoiFilterRow icon="apps" label="App IDs">
-                <MultiSelect
-                  options={roiAppOptions}
-                  value={filterAppKeys}
-                  onChange={setFilterAppKeys}
-                  placeholder={
-                    roiAppsLoading
-                      ? 'Loading apps from Ads…'
-                      : (roiAppOptions.length
-                        ? 'Apps from selected accounts/campaigns…'
-                        : 'No App Campaign package IDs found…')
-                  }
-                  disabled={!roiAppOptions.length && !roiAppsLoading}
-                  loading={roiAppsLoading}
-                  searchable
-                  showSelectAll
-                  selectAllLabel="Select all related apps"
-                />
-              </RoiFilterRow>
-              <RoiFilterRow icon="sites" label="Subdomains">
-                <MultiSelect
-                  options={siteOptions}
-                  value={filterSiteKeys}
-                  onChange={setFilterSiteKeys}
-                  placeholder={
-                    roiSitesLoading
-                      ? 'Loading GAM subdomains…'
-                      : (siteOptions.length
-                        ? 'Pick or type subdomains → Apply Filter to load their revenue (₹)…'
-                        : 'Type a subdomain, e.g. finance2.example.com')
-                  }
-                  loading={roiSitesLoading}
-                  searchable
-                  showSelectAll
-                  selectAllLabel="Select all subdomains"
-                  allowCustom
-                  normalizeCustom={normalizeHostInput}
-                  validateCustom={isValidHost}
-                />
-              </RoiFilterRow>
-              {firebaseDetect.notInGam?.length > 0
-                && collapseFullSelection(filterAccountIds, roiAccountOptions).length === 1
-                && !isAllSelection(filterSiteKeys) && (
-                <div className="roi-filter-hint roi-filter-hint-warn" role="alert">
-                  Not in the GAM network (no revenue to show):{' '}
-                  {firebaseDetect.notInGam.map((n, i) => (
-                    <span key={n.host}>
-                      {i > 0 ? ', ' : ''}
-                      <strong>{n.host}</strong>
-                      {` (${n.apps.slice(0, 3).join(', ')}${n.apps.length > 3 ? ` +${n.apps.length - 3}` : ''})`}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {firebaseDetect.loading && (
-                <div className="roi-filter-hint" role="status">Looking up subdomains from Firebase…</div>
-              )}
-              {firebaseDetect.done && firebaseDetect.connected && (firebaseDetect.linked > 0 || firebaseDetect.missing > 0) && (
-                <div className="roi-filter-hint" role="status">
-                  {firebaseDetect.linked > 0 && `Firebase linked subdomains for ${firebaseDetect.linked} app${firebaseDetect.linked === 1 ? '' : 's'} automatically. `}
-                  {firebaseDetect.missing > 0 && `${firebaseDetect.missing} app${firebaseDetect.missing === 1 ? ' has' : 's have'} no subdomain in the latest version — pick one above if needed.`}
-                </div>
-              )}
               <RoiFilterRow icon="countries" label="Countries">
                 <MultiSelect
                   options={roiCountryOptions}
@@ -1703,6 +1640,99 @@ function RoiView() {
                   selectAllLabel="Select all countries"
                 />
               </RoiFilterRow>
+
+              <div className="roi-more-filters">
+                <button
+                  type="button"
+                  className="roi-more-filters-toggle"
+                  onClick={() => setMoreFiltersOpen((v) => !v)}
+                  aria-expanded={moreFiltersOpen}
+                >
+                  <svg className={`roi-more-filters-arrow${moreFiltersOpen ? ' open' : ''}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                  More filters
+                  <span className="roi-more-filters-sub">Campaigns, App IDs, Subdomains</span>
+                </button>
+                <div className={`roi-more-filters-panel${moreFiltersOpen ? ' is-open' : ''}`}>
+                  <div className="roi-more-filters-stack">
+                    <RoiFilterRow icon="campaigns" label="Campaigns">
+                      <MultiSelect
+                        options={roiCampaignOptions}
+                        value={filterCampaignIds}
+                        onChange={setFilterCampaignIds}
+                        placeholder="Paste campaign names, Enter to select…"
+                        disabled={!roiCampaignOptions.length && !roiCampaignsLoading}
+                        loading={roiCampaignsLoading}
+                        searchable
+                        showSelectAll
+                        selectAllLabel="Select all campaigns"
+                      />
+                    </RoiFilterRow>
+                    <RoiFilterRow icon="apps" label="App IDs">
+                      <MultiSelect
+                        options={roiAppOptions}
+                        value={filterAppKeys}
+                        onChange={setFilterAppKeys}
+                        placeholder={
+                          roiAppsLoading
+                            ? 'Loading apps from Ads…'
+                            : (roiAppOptions.length
+                              ? 'Apps from selected accounts/campaigns…'
+                              : 'No App Campaign package IDs found…')
+                        }
+                        disabled={!roiAppOptions.length && !roiAppsLoading}
+                        loading={roiAppsLoading}
+                        searchable
+                        showSelectAll
+                        selectAllLabel="Select all related apps"
+                      />
+                    </RoiFilterRow>
+                    <RoiFilterRow icon="sites" label="Subdomains">
+                      <MultiSelect
+                        options={siteOptions}
+                        value={filterSiteKeys}
+                        onChange={setFilterSiteKeys}
+                        placeholder={
+                          roiSitesLoading
+                            ? 'Loading GAM subdomains…'
+                            : (siteOptions.length
+                              ? 'Pick or type subdomains → Apply Filter to load their revenue (₹)…'
+                              : 'Type a subdomain, e.g. finance2.example.com')
+                        }
+                        loading={roiSitesLoading}
+                        searchable
+                        showSelectAll
+                        selectAllLabel="Select all subdomains"
+                        allowCustom
+                        normalizeCustom={normalizeHostInput}
+                        validateCustom={isValidHost}
+                      />
+                    </RoiFilterRow>
+                    {firebaseDetect.notInGam?.length > 0
+                      && collapseFullSelection(filterAccountIds, roiAccountOptions).length === 1
+                      && !isAllSelection(filterSiteKeys) && (
+                      <div className="roi-filter-hint roi-filter-hint-warn" role="alert">
+                        Not in the GAM network (no revenue to show):{' '}
+                        {firebaseDetect.notInGam.map((n, i) => (
+                          <span key={n.host}>
+                            {i > 0 ? ', ' : ''}
+                            <strong>{n.host}</strong>
+                            {` (${n.apps.slice(0, 3).join(', ')}${n.apps.length > 3 ? ` +${n.apps.length - 3}` : ''})`}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {firebaseDetect.loading && (
+                      <div className="roi-filter-hint" role="status">Looking up subdomains from Firebase…</div>
+                    )}
+                    {firebaseDetect.done && firebaseDetect.connected && (firebaseDetect.linked > 0 || firebaseDetect.missing > 0) && (
+                      <div className="roi-filter-hint" role="status">
+                        {firebaseDetect.linked > 0 && `Firebase linked subdomains for ${firebaseDetect.linked} app${firebaseDetect.linked === 1 ? '' : 's'} automatically. `}
+                        {firebaseDetect.missing > 0 && `${firebaseDetect.missing} app${firebaseDetect.missing === 1 ? ' has' : 's have'} no subdomain in the latest version — pick one above if needed.`}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
             </RoiFilterSection>
 
             <div className="roi-filter-notes">
@@ -1877,6 +1907,8 @@ function RoiView() {
         onPageChange={setCountryPage}
         density={tableDensity}
         freezeFirst
+        hideColumns={(data?.expenses?.length || data?.generalExpenses?.length || Number(summary.otherExpenses) > 0)
+          ? null : ['otherExpenses', 'profitExpense', 'roiExpensePercent']}
         spendCurrency={spendCurrency}
         exportName={`roi_countries_${applied?.startDate || startDate}_${applied?.endDate || endDate}`}
         className="reporting-table"

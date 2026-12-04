@@ -10,6 +10,7 @@ import {
   isAllSelection,
   toAllSelection,
 } from '../../utils/inventorySelection';
+import { SkeletonTable } from '../ui/Skeleton';
 
 const PAGE_SIZE = 12;
 
@@ -210,7 +211,7 @@ export default function AdsCampaignMapping({ siteHosts = [], appIds = [] }) {
     }
   };
 
-  if (loading) return <div className="spinner" />;
+  if (loading) return <SkeletonTable rows={5} cols={4} label="Loading campaign mapping" />;
 
   return (
     <div className="ads-admin-page">

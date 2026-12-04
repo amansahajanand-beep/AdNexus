@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import clsx from 'clsx';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import { TextField, SelectField } from '../ui/Field';
@@ -398,15 +399,15 @@ export default function UserFormModal({
         <SelectField label="Role" value={role} onChange={setRole} options={ROLE_OPTIONS} />
       )}
       {!subAdmin && role !== 'admin' && (
-        <label style={{ display: 'flex', flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 14, cursor: 'pointer' }}>
+        <label className={clsx('sub-admin-toggle', canManageUsers && 'is-on')}>
           <input
             type="checkbox"
-            style={{ flex: '0 0 auto', margin: 0 }}
             checked={canManageUsers}
             onChange={(e) => setCanManageUsers(e.target.checked)}
           />
-          <span>
-            <strong>Sub-admin</strong> — can add and manage their own users for the sites assigned below
+          <span className="sub-admin-toggle-text">
+            <span className="sub-admin-toggle-title">Sub-admin</span>
+            <span className="sub-admin-toggle-note">Can add and manage their own users for the sites assigned below.</span>
           </span>
         </label>
       )}

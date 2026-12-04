@@ -123,12 +123,12 @@ function Chart({ vals = AREA }) {
     <svg viewBox="0 0 320 120" preserveAspectRatio="none" className="ab-chart" aria-hidden>
       <defs>
         <linearGradient id="abFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#6366f1" stopOpacity=".35" />
-          <stop offset="1" stopColor="#6366f1" stopOpacity="0" />
+          <stop offset="0" stopColor="#3978F6" stopOpacity=".35" />
+          <stop offset="1" stopColor="#3978F6" stopOpacity="0" />
         </linearGradient>
         <linearGradient id="abLine" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#2563eb" />
-          <stop offset="1" stopColor="#7c3aed" />
+          <stop offset="0" stopColor="#3978F6" />
+          <stop offset="1" stopColor="#5B9AFF" />
         </linearGradient>
       </defs>
       {[30, 60, 90].map((y) => <line key={y} x1="0" x2="320" y1={y} y2={y} stroke="currentColor" strokeOpacity=".08" />)}
@@ -185,7 +185,7 @@ function ShowcaseMock({ id }) {
     return (
       <Window title="mediamonetix · Ad Insights">
         <div className="ab-assets">
-          {[['Best', 'best', 'linear-gradient(135deg,#60a5fa,#6366f1)'], ['Good', 'good', 'linear-gradient(135deg,#34d399,#0ea5e9)'], ['Low', 'low', 'linear-gradient(135deg,#fbbf24,#f87171)']].map(([l, t, bg]) => (
+          {[['Best', 'best', 'linear-gradient(135deg,#3978F6,#5B9AFF)'], ['Good', 'good', 'linear-gradient(135deg,#3F8F6B,#5B9A8B)'], ['Low', 'low', 'linear-gradient(135deg,#D4A24C,#C4504A)']].map(([l, t, bg]) => (
             <div key={l} className="ab-asset-tile">
               <div className="ab-asset-img" style={{ background: bg }}><b className={`ab-lbl ab-lbl--${t}`}>{l}</b></div>
               <small>Marketing image</small>

@@ -1,11 +1,13 @@
 import React from 'react';
+import clsx from 'clsx';
 import ChartExportButton from './ChartExportButton';
+import InfoTip from './InfoTip';
 
 /** Keeps a grid cell so un-hiding a chart restores its original column. */
 export function ChartSlot({ col = 1, wide = false, show, children }) {
   return (
     <div
-      className={`chart-slot${wide ? ' wide' : ''}${show ? '' : ' is-hidden'}`}
+      className={clsx('chart-slot', wide && 'wide', !show && 'is-hidden')}
       data-col={wide ? 'wide' : String(col)}
     >
       {show ? children : null}
@@ -19,7 +21,7 @@ export default function ChartHeader({ title, hint, exportName, onHide, extra }) 
   return (
     <div className="chart-header">
       <div className="chart-header-text">
-        <h3 className="chart-title">{title}</h3>
+        <h3 className="chart-title">{title}<InfoTip term={title} /></h3>
         {hint ? <span className="filter-section-hint">{hint}</span> : null}
       </div>
       <div className="chart-header-actions">

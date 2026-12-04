@@ -11,6 +11,7 @@ import {
   accountNeedsReconnect,
   isAdsAuthError,
 } from '../../utils/adsAuthError';
+import { SkeletonTable } from '../ui/Skeleton';
 
 const PAGE_SIZE = 10;
 
@@ -331,7 +332,7 @@ export default function AdsAccountsAdmin({ clientId = null, scopeLabel = null })
     }
   };
 
-  if (loading) return <div className="spinner" />;
+  if (loading) return <SkeletonTable rows={4} cols={5} label="Loading accounts" />;
 
   return (
     <div className="ads-admin-page">
@@ -390,11 +391,9 @@ export default function AdsAccountsAdmin({ clientId = null, scopeLabel = null })
         </div>
       )}
 
-      <div className="filter-card ads-form-card" style={{ marginTop: 12 }}>
-        <div className="filter-card-head">
-          <span className="filter-card-title">How to fix invalid_grant</span>
-        </div>
-        <ol className="help-bullets" style={{ margin: '0 0 8px 1.1rem' }}>
+      <details className="filter-card ads-form-card ads-help-details" style={{ marginTop: 12 }}>
+        <summary className="filter-card-title">Sync stopped working? How to reconnect (invalid_grant)</summary>
+        <ol className="help-bullets" style={{ margin: '10px 0 8px 1.1rem' }}>
           {ADS_RECONNECT_INSTRUCTIONS.map((line) => (
             <li key={line}>{line}</li>
           ))}
@@ -402,7 +401,7 @@ export default function AdsAccountsAdmin({ clientId = null, scopeLabel = null })
         <p className="reporting-sub" style={{ margin: 0 }}>
           Tip: use <strong>Reconnect</strong> on the MCC row (not each child). Top-level Connect with Google also works if you pick the same manager.
         </p>
-      </div>
+      </details>
 
       {picker && (
         <div className="filter-card ads-form-card">

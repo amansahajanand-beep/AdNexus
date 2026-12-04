@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Pencil, ListChecks, Trash2 } from 'lucide-react';
 import Button from '../ui/Button';
 import TableSearchBar from '../ui/TableSearchBar';
 import { filterRowsBySearch } from '../../utils/tableSearch';
@@ -125,6 +126,7 @@ export default function UserManagement({
   const [search, setSearch] = useState('');
   const [successMsg, setSuccessMsg] = useState(null);
   const [resettingUserId, setResettingUserId] = useState(null);
+  const [density, setDensity] = useState('comfortable');
 
   const showSuccess = (msg) => setSuccessMsg(msg);
 
@@ -326,6 +328,22 @@ export default function UserManagement({
             onChange={setSearch}
             placeholder="Search user / role…"
           />
+          <div className="table-density-toggle" role="group" aria-label="Table density">
+            <button
+              type="button"
+              className={`table-density-btn${density === 'compact' ? ' active' : ''}`}
+              onClick={() => setDensity('compact')}
+            >
+              Compact
+            </button>
+            <button
+              type="button"
+              className={`table-density-btn${density === 'comfortable' ? ' active' : ''}`}
+              onClick={() => setDensity('comfortable')}
+            >
+              Comfortable
+            </button>
+          </div>
           <Button variant="primary" icon={<span>＋</span>} onClick={openAdd}>Add User</Button>
         </div>
       </div>
@@ -333,7 +351,7 @@ export default function UserManagement({
       {error && <div className="error-box">{error}</div>}
 
       <div className="table-wrap">
-        <table className="data-table responsive-table admin-table">
+        <table className={`data-table responsive-table admin-table admin-table--${density}`}>
           <thead>
             <tr>
               <th>ID No.</th>
@@ -354,7 +372,7 @@ export default function UserManagement({
                 ))}</tr>
               ))
             ) : filteredUsers.length === 0 ? (
-              <tr><td colSpan="8" style={{ textAlign: 'center', color: '#888', padding: 30 }}>
+              <tr><td colSpan="8" style={{ textAlign: 'center', color: 'var(--muted, #737B8C)', padding: 30 }}>
                 {search.trim() ? 'No users match your search' : 'No users'}
               </td></tr>
             ) : filteredUsers.map((u, i) => (
@@ -394,14 +412,14 @@ export default function UserManagement({
                 <td data-label="Scope" className="td-domains">{formatUserScope(u)}</td>
                 <td data-label="Actions">
                   <div className="row-actions">
-                    <button className="link-action" onClick={() => openEdit(u)}>✎ Edit User</button>
-                    <button className="link-action" onClick={() => openChannels(u)}>≣ Edit Channels</button>
+                    <button className="link-action" onClick={() => openEdit(u)}><Pencil size={13} aria-hidden /> Edit User</button>
+                    <button className="link-action" onClick={() => openChannels(u)}><ListChecks size={13} aria-hidden /> Edit Channels</button>
                     <button
                       className="link-action danger"
                       onClick={() => handleDelete(u)}
                       disabled={u.id === currentUserId}
                       title={u.id === currentUserId ? 'You cannot delete yourself' : 'Delete user'}
-                    >🗑 Delete</button>
+                    ><Trash2 size={13} aria-hidden /> Delete</button>
                   </div>
                 </td>
               </tr>

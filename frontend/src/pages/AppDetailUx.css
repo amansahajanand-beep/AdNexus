@@ -10,7 +10,7 @@
 .ar-head { padding: 22px 24px 8px; }
 .ar-idbadge {
   flex: 0 0 auto; min-width: 64px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border); border-radius: 16px;
+  background: var(--accent-soft); color: var(--accent-text); border: 1px solid var(--border); border-radius: var(--radius-md);
   font-size: 20px; font-weight: 800; line-height: 1.1;
 }
 .ar-idbadge small { font-size: 9px; font-weight: 700; letter-spacing: 0.1em; opacity: 0.75; }
@@ -44,9 +44,9 @@
 .ar-jump-items::-webkit-scrollbar { display: none; }
 .ar-jump-items button {
   flex: 0 0 auto; height: 30px; padding: 0 12px; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
-  background: var(--surface); color: var(--text-secondary); border: 1px solid var(--border); border-radius: 999px; white-space: nowrap;
+  background: var(--surface); color: var(--text-secondary); border: 1px solid var(--border); border-radius: var(--radius-chip); white-space: nowrap;
 }
-.ar-jump-items button:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.ar-jump-items button:hover { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent); }
 
 /* section card */
 .ar-sec { padding: 0; overflow: hidden; scroll-margin-top: 12px; }
@@ -55,13 +55,13 @@
 .ar-sec-h { margin: 0; flex: 1 1 260px; min-width: 0; font-size: inherit; }
 .ar-sec-toggle {
   display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: none; border: 0; padding: 0;
-  font-family: inherit; color: var(--text); cursor: pointer; border-radius: 10px;
+  font-family: inherit; color: var(--text); cursor: pointer; border-radius: var(--radius-btn);
 }
 .ar-sec-static { cursor: default; }
 .ar-sec-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .ar-sec-icon {
   flex: 0 0 auto; width: 32px; height: 32px; display: grid; place-items: center;
-  background: var(--accent-soft); color: var(--accent); border-radius: 10px;
+  background: var(--accent-soft); color: var(--accent-text); border-radius: var(--radius-btn);
 }
 .ar-sec-titles { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
 .ar-sec-title { font-size: 15px; font-weight: 700; color: var(--text); }
@@ -69,7 +69,7 @@
 .ar-sec-chev { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .ar-sec-chev svg { transition: transform 0.15s; }
 .ar-sec:not(.is-closed) .ar-sec-chev svg { transform: rotate(180deg); }
-.ar-sec-toggle:hover .ar-sec-chev { color: var(--accent); }
+.ar-sec-toggle:hover .ar-sec-chev { color: var(--accent-text); }
 .ar-sec-right { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
 .ar-sec-right select { height: 36px; padding: 0 10px; background: var(--surface); color: var(--text); border: 1px solid var(--border); font-family: inherit; font-size: 13px; }
 .ar-sec-body { padding: 0 20px 20px; border-top: 1px solid var(--border); padding-top: 16px; }
@@ -82,17 +82,17 @@
 /* hints + eyebrow icons */
 .ar-eyebrow { display: flex; align-items: center; gap: 6px; }
 .ar-hint { display: inline-flex; align-items: center; color: var(--muted); cursor: help; margin-left: 2px; }
-.ar-hint:hover { color: var(--accent); }
+.ar-hint:hover { color: var(--accent-text); }
 
 /* KPI cards */
 .ar-kpi { padding-right: 56px; }
 .ar-kpi-icon {
   position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; display: grid; place-items: center;
-  border-radius: 10px; background: var(--bg-soft); color: var(--text-secondary);
+  border-radius: var(--radius-btn); background: var(--bg-soft); color: var(--text-secondary);
 }
-.ar-kpi--profit .ar-kpi-icon { background: var(--success-soft); color: var(--success); }
-.ar-kpi--expense .ar-kpi-icon { background: var(--warning-soft); color: var(--warning); }
-.ar-kpi--income .ar-kpi-icon { background: var(--accent-soft); color: var(--accent); }
+.ar-kpi--profit .ar-kpi-icon { background: var(--success-soft); color: var(--success-text); }
+.ar-kpi--expense .ar-kpi-icon { background: var(--warning-soft); color: var(--warning-text); }
+.ar-kpi--income .ar-kpi-icon { background: var(--accent-soft); color: var(--accent-text); }
 .ar-kpi-spark { top: auto; bottom: 10px; right: 14px; width: 36%; }
 
 /* today's data */
@@ -116,9 +116,9 @@
 .ar-totop {
   align-self: center; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; margin-top: 4px;
   font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
-  background: var(--surface); color: var(--text-secondary); border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--text-secondary); border: 1px solid var(--border); border-radius: var(--radius-chip);
 }
-.ar-totop:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.ar-totop:hover { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent); }
 
 /* ─── tablet ─── */
 @media (max-width: 1100px) {

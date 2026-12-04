@@ -4,6 +4,7 @@
  * Unknown endpoints resolve with an empty success so pages render their empty states.
  */
 
+import { mockRoiSummary, mockPublisherRoi, mockPublisherAdsAccounts, ROI_ACCOUNTS, ROI_CAMPAIGNS, ROI_COUNTRIES } from './roiData';
 const MOCK_USERNAME = 'dashboard.mediamonetix';
 const MOCK_PASSWORD = 'Mdmtx@3563ye';
 const CLIENT_ID = '00000000-0000-4000-8000-000000000001';
@@ -114,8 +115,244 @@ function route(config) {
   }
   if (path === '/clients/me/active-network') return { activeClientId: CLIENT_ID };
 
+  // Admin → AI tab: overview fixture (same shape the panel's unit test uses).
+  if (path === '/ai/admin' && method === 'get') {
+    const daily = Array.from({ length: 14 }, (_, i) => ({ day: `2026-11-${String(15 + i).padStart(2, '0')}`, calls: i, failures: i === 3 ? 1 : 0, tokens: i * 100 }));
+    return {
+      server: {
+        enabled: true, defaultForAccounts: false,
+        provider: {
+          kind: 'anthropic', host: 'api.example.com', credentials: true,
+          models: { fast: 'demo-fast', deep: 'demo-deep', chat: 'demo-chat' },
+          thinking: { fast: false, deep: false, chat: false }, jsonMode: false,
+          timeoutsSec: { fast: 90, deep: 120, chat: 90 },
+        },
+      },
+      account: { enabled: true, reason: null, setting: true },
+      limits: { requestsPerMinute: 10, userTokens: 1200, userLimit: 300000, clientTokens: 5000, clientLimit: 3000000 },
+      jobs: { alerts: true, weeklyReport: false, prewarm: false },
+      usage: {
+        days: 7,
+        features: [{ feature: 'preset-analysis', calls: 5, ok: 4, cache_hits: 3, failures: 1, p50_ms: 14000, p95_ms: 41000, input_tokens: 5000, output_tokens: 2000 }],
+        totals: { calls: 5, failures: 1, cacheHits: 3, inputTokens: 5000, outputTokens: 2000, cost: 0, up: 2, down: 1 },
+        daily,
+      },
+      tokens: {
+        averagesDays: 90,
+        averages: [{ feature: 'preset-analysis', requests: 4, avgInput: 1250, avgOutput: 500, avgTotal: 1750 }],
+        series: { by: 'day', rows: daily.map((d) => ({ period: d.day, input: d.tokens, output: 0, tokens: d.tokens, requests: d.calls })) },
+      },
+      feedback: { up: 2, down: 1, recent: [] },
+      failures: [],
+    };
+  }
+  if (path === '/sheets/status') return { configured: true, serviceAccountEmail: 'sheets-export@demo-project.iam.gserviceaccount.com', connection: null };
+  if (path === '/ads/my/accounts' && method === 'get') return { accounts: [] };
+  // Admin → Google Ads tab: campaign mapping suggestions (empty but well-formed so the panel renders).
+  if (path === '/ai/mapping-suggestions') return { stats: { unmappedCampaigns: 0, mappedCampaigns: 0 }, targets: [], suggestions: [] };
+  if (path === '/ads/campaign-maps' && method === 'get') return { maps: [] };
+
   // Admin → Users list: array of users (admin + sample domain users / one sub-admin).
   if (path === '/users' && method === 'get') return MOCK_USERS;
+
+  // Dashboard report fixture (UI testing only): deterministic, never used outside REACT_APP_MOCK dev mode.
+  if (path === '/reports/dashboard/overview' || path === '/reports/dashboard') {
+    const days = 14;
+    const sites = ['example-news.com', 'sample-games.io', 'demo-recipes.net', 'test-sports.org'];
+    const end = new Date('2026-11-28T00:00:00Z');
+    const trend = [];
+    const rows = [];
+    for (let i = days - 1; i >= 0; i -= 1) {
+      const d = new Date(end.getTime() - i * 86400000).toISOString().slice(0, 10);
+      const wave = 1 + 0.18 * Math.sin((days - i) * 0.9);
+      const impressions = Math.round(182000 * wave);
+      const revenue = +(impressions * 0.0042).toFixed(2);
+      trend.push({ date: d, revenue, impressions, clicks: Math.round(impressions * 0.012), ecpm: +((revenue / impressions) * 1000).toFixed(2), ctr: 0.012 });
+      sites.forEach((site, k) => {
+        const share = [0.4, 0.28, 0.2, 0.12][k];
+        const imp = Math.round(impressions * share);
+        rows.push({
+          date: d, site, domain: site, impressions: imp, revenue: +(revenue * share).toFixed(2),
+          ecpm: +((revenue / impressions) * 1000).toFixed(2), clicks: Math.round(imp * 0.012), viewableRate: 0.62 + k * 0.04,
+        });
+      });
+    }
+    const impressions = trend.reduce((a, t) => a + t.impressions, 0);
+    const revenue = +trend.reduce((a, t) => a + t.revenue, 0).toFixed(2);
+    const summary = { impressions, revenue, ecpm: +((revenue / impressions) * 1000).toFixed(2), viewability: 0.66, currency: 'USD' };
+    return { status: 'ready', isMock: false, summary, trend, rows, pagination: { truncated: false } };
+  }
+
+  // Reporting: timezone list for switcher.
+  if (path === '/reports/timezones') {
+    return {
+      networkTz: 'America/Los_Angeles',
+      options: [
+        { value: 'America/Los_Angeles', label: 'Los Angeles (network)', offset: 'UTC-8' },
+        { value: 'America/New_York', label: 'New York', offset: 'UTC-5' },
+        { value: 'Europe/London', label: 'London', offset: 'UTC+0' },
+        { value: 'Asia/Kolkata', label: 'Kolkata', offset: 'UTC+5:30' },
+      ],
+      hourlyFrom: null,
+      stale: false,
+    };
+  }
+
+  // Reporting: filter catalog — domain/site/ad-unit/app lists for dropdowns.
+  if (path === '/reports/filter-catalog') {
+    return {
+      domainRoots: ['financespher.com', 'quizverse.com', 'dailynestly.com', 'techpulse.io', 'gamearena.net'],
+      siteHosts: [
+        'finance11.financespher.com', 'markets.financespher.com',
+        'quiz1.quizverse.com', 'trivia.quizverse.com',
+        'news24.dailynestly.com', 'sports.dailynestly.com',
+        'reviews.techpulse.io',
+        'play.gamearena.net',
+      ],
+      sitesByDomain: {
+        'financespher.com': ['finance11.financespher.com', 'markets.financespher.com'],
+        'quizverse.com': ['quiz1.quizverse.com', 'trivia.quizverse.com'],
+        'dailynestly.com': ['news24.dailynestly.com', 'sports.dailynestly.com'],
+        'techpulse.io': ['reviews.techpulse.io'],
+        'gamearena.net': ['play.gamearena.net'],
+      },
+      adUnitsByHost: {
+        'finance11.financespher.com': ['finance11.financespher.com_header', 'finance11.financespher.com_sidebar', 'finance11.financespher.com_inter'],
+        'quiz1.quizverse.com': ['quiz1.quizverse.com_banner', 'quiz1.quizverse.com_inter'],
+        'news24.dailynestly.com': ['news24.dailynestly.com_top', 'news24.dailynestly.com_mid'],
+        'reviews.techpulse.io': ['reviews.techpulse.io_header'],
+        'play.gamearena.net': ['play.gamearena.net_rewarded', 'play.gamearena.net_inter'],
+      },
+      appPackages: ['com.adnexus.puzzlequestsaga', 'com.adnexus.blockblastmaster', 'com.adnexus.wordconnect'],
+      noDomainsAssigned: false,
+    };
+  }
+
+  // Reporting: detailed report — the main report table + summary + trend.
+  if (path === '/reports/detailed') {
+    const urlQs = String(config.url || '').split('?')[1] || '';
+    const urlParams = Object.fromEntries(new URLSearchParams(urlQs));
+    const bodyParams = typeof config.data === 'string' ? JSON.parse(config.data || '{}') : (config.data || {});
+    const params = { ...urlParams, ...(config.params || {}), ...bodyParams };
+    const sd = params.startDate || '2026-11-21';
+    const ed = params.endDate || '2026-11-28';
+    // eslint-disable-next-line no-console
+    console.log('[mock] /reports/detailed', { sd, ed, params });
+    const start = new Date(sd + 'T00:00:00Z');
+    const end = new Date(ed + 'T00:00:00Z');
+    const days = Math.max(1, Math.round((end - start) / 86400000) + 1);
+    const domains = ['financespher.com', 'quizverse.com', 'dailynestly.com', 'techpulse.io', 'gamearena.net'];
+    const siteMap = {
+      'financespher.com': 'finance11.financespher.com',
+      'quizverse.com': 'quiz1.quizverse.com',
+      'dailynestly.com': 'news24.dailynestly.com',
+      'techpulse.io': 'reviews.techpulse.io',
+      'gamearena.net': 'play.gamearena.net',
+    };
+    const shares = [0.35, 0.25, 0.20, 0.12, 0.08];
+    const rows = [];
+    const trend = [];
+    let totalRevenue = 0;
+    let totalImpressions = 0;
+    let totalClicks = 0;
+    for (let d = 0; d < days; d++) {
+      const dt = new Date(start.getTime() + d * 86400000).toISOString().slice(0, 10);
+      const wave = 1 + 0.15 * Math.sin(d * 0.7);
+      const dayImpressions = Math.round(245000 * wave);
+      const dayRevenue = +(dayImpressions * 0.0048).toFixed(2);
+      const dayClicks = Math.round(dayImpressions * 0.013);
+      trend.push({
+        date: dt,
+        revenue: dayRevenue,
+        impressions: dayImpressions,
+        clicks: dayClicks,
+        ecpm: +((dayRevenue / dayImpressions) * 1000).toFixed(2),
+        ctr: +(dayClicks / dayImpressions).toFixed(4),
+        fill_rate: 0.87 + Math.random() * 0.08,
+      });
+      totalRevenue += dayRevenue;
+      totalImpressions += dayImpressions;
+      totalClicks += dayClicks;
+      domains.forEach((dom, k) => {
+        const share = shares[k];
+        const imp = Math.round(dayImpressions * share);
+        const rev = +(dayRevenue * share).toFixed(2);
+        const cl = Math.round(dayClicks * share);
+        rows.push({
+          date: dt,
+          domain: dom,
+          site_name: siteMap[dom],
+          total_line_item_level_cpm_and_cpc_revenue: rev,
+          total_line_item_level_impressions: imp,
+          total_line_item_level_clicks: cl,
+          total_line_item_level_ctr: imp > 0 ? +(cl / imp).toFixed(4) : 0,
+          total_line_item_level_without_cpd_average_ecpm: imp > 0 ? +((rev / imp) * 1000).toFixed(2) : 0,
+          total_fill_rate: +(0.84 + Math.random() * 0.12).toFixed(4),
+          total_ad_server_impressions: imp,
+          total_ad_server_clicks: cl,
+        });
+      });
+    }
+    return {
+      status: 'ready',
+      isMock: true,
+      rows,
+      trend,
+      summary: {
+        totalRevenue: +totalRevenue.toFixed(2),
+        totalDomains: domains.length,
+        offeredRecords: rows.length,
+        impressions: totalImpressions,
+        clicks: totalClicks,
+        currency: 'USD',
+      },
+      coverage: { from: sd, to: ed, percent: 100 },
+      pagination: { totalRows: rows.length, truncated: false },
+    };
+  }
+
+  // Reporting: programmatic channel report.
+  if (path === '/reports/programmatic') {
+    const urlQs2 = String(config.url || '').split('?')[1] || '';
+    const urlP2 = Object.fromEntries(new URLSearchParams(urlQs2));
+    const bodyP2 = typeof config.data === 'string' ? JSON.parse(config.data || '{}') : (config.data || {});
+    const params = { ...urlP2, ...(config.params || {}), ...bodyP2 };
+    const sd = params.startDate || '2026-11-28';
+    const ed = params.endDate || '2026-11-28';
+    const start = new Date(sd + 'T00:00:00Z');
+    const end = new Date(ed + 'T00:00:00Z');
+    const days = Math.max(1, Math.round((end - start) / 86400000) + 1);
+    const channels = ['AdX', 'Header Bidding', 'Open Bidding', 'Preferred Deals'];
+    const rows = [];
+    for (let d = 0; d < days; d++) {
+      const dt = new Date(start.getTime() + d * 86400000).toISOString().slice(0, 10);
+      channels.forEach((ch, k) => {
+        const base = [120000, 65000, 42000, 18000][k];
+        const imp = Math.round(base * (1 + 0.1 * Math.sin(d)));
+        const rev = +(imp * [0.0052, 0.0044, 0.0038, 0.0065][k]).toFixed(2);
+        rows.push({
+          date: dt,
+          programmatic_channel_name: ch,
+          total_line_item_level_cpm_and_cpc_revenue: rev,
+          total_line_item_level_impressions: imp,
+          total_line_item_level_clicks: Math.round(imp * 0.011),
+          total_line_item_level_ctr: 0.011,
+          total_line_item_level_without_cpd_average_ecpm: +((rev / imp) * 1000).toFixed(2),
+        });
+      });
+    }
+    return {
+      status: 'ready',
+      isMock: true,
+      rows,
+      summary: {
+        totalRevenue: +rows.reduce((a, r) => a + r.total_line_item_level_cpm_and_cpc_revenue, 0).toFixed(2),
+        offeredRecords: rows.length,
+        currency: 'USD',
+      },
+      pagination: { totalRows: rows.length, truncated: false },
+    };
+  }
 
   // Reporting country filter: array of { id, name }.
   if (path === '/reports/countries') {
@@ -124,6 +361,25 @@ function route(config) {
       [6, 'Indonesia'], [7, 'Canada'], [8, 'Australia'], [9, 'France'], [10, 'Philippines'],
     ].map(([id, name]) => ({ id, name }));
   }
+
+  // Reporting — available timezones.
+  if (path === '/reports/timezones') {
+    return { options: [{ value: 'America/New_York', label: 'Eastern (ET)', offset: -5 }, { value: 'America/Los_Angeles', label: 'Pacific (PT)', offset: -8 }, { value: 'Europe/London', label: 'London (GMT)', offset: 0 }, { value: 'Asia/Kolkata', label: 'India (IST)', offset: 5.5 }, { value: 'Asia/Singapore', label: 'Singapore (SGT)', offset: 8 }], networkTz: 'Asia/Singapore', hourlyFrom: null };
+  }
+
+  // ROI fixtures (additive; mock mode only).
+  if (path === '/roi/summary') return mockRoiSummary(config.params || {});
+  if (path === '/roi/fx-rates') return { rates: { USD: 1, INR: 83.5 } };
+  if (path === '/ads/roi-accounts') return { accounts: ROI_ACCOUNTS };
+  if (path === '/ads/roi-campaigns') return { campaigns: ROI_CAMPAIGNS };
+  if (path === '/ads/roi-countries') return { countries: ROI_COUNTRIES };
+  if (path === '/ads/roi-related-targets') {
+    return { apps: [{ id: 'com.novagames.puzzlequest', label: 'Puzzle Quest Saga' }, { id: 'com.novagames.wordconnect', label: 'Word Connect Pro' }, { id: 'com.pixelapps.racingrivals', label: 'Racing Rivals 3D' }] };
+  }
+  if (path === '/ads/roi-sites') return { sites: [{ id: 'finance11.example.com', label: 'finance11.example.com' }, { id: 'news2.example.com', label: 'news2.example.com' }] };
+  if (path === '/admob/roi/ads-accounts' || path === '/adsense/roi/ads-accounts') return mockPublisherAdsAccounts();
+  if (path === '/admob/roi' && method === 'get') return mockPublisherRoi(config.params || {}, 'admob');
+  if (path === '/adsense/roi' && method === 'get') return mockPublisherRoi(config.params || {}, 'adsense');
 
   // Anything else: empty success.
   return method === 'get' ? {} : { ok: true };

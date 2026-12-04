@@ -1,0 +1,920 @@
+/* Material Design 3 (Material You) — premium SaaS dashboard. Loaded last. Presentation only.
+   Principles: color roles from the Reporting page's theme (primary/secondary/tertiary,
+   containers, surfaces) · M3 elevation (soft single-direction shadows, no borders on
+   elevated surfaces) · M3 shape scale (pill buttons/chips, large-radius cards, extra-large
+   dialogs) · filled / outlined / text button patterns · tonal "selected" states instead of
+   depth tricks · Inter (400 / 500 / 600) · compact, consistent spacing. */
+
+:root {
+  --gap: 14px;
+  --pad-card: 18px 20px;
+  --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  --radius-dialog: 28px;
+}
+
+/* ── Type: one family, three weights ── */
+body { font-family: var(--font); letter-spacing: 0; -webkit-font-smoothing: antialiased; }
+.dash-card-value, .metric-value, .gam-overview-metric-value, .roi-kpi-value, .pai-kpi-v, .ar-kpi-value, td, th { font-variant-numeric: tabular-nums; }
+
+/* ── Canvas: M3 surface background ── */
+html:not([data-theme="dark"]) body { background: var(--bg); }
+html:not([data-theme="dark"]) .app, html:not([data-theme="dark"]) .app-shell { background: transparent; }
+
+/* ── Shell: M3 Navigation Drawer + Top App Bar ── */
+.app-shell { --sidebar-width: 232px; }
+.app-shell.is-focus-mode { --sidebar-width: 68px; }
+@media (min-width: 993px) {
+  .app-shell-body { grid-template-columns: var(--sidebar-width) minmax(0, 1fr); }
+  .app-sidebar {
+    top: 0; height: 100vh; margin: 0; width: var(--sidebar-width); border-radius: 0; border: 0; border-right: 1px solid var(--border);
+    background: var(--sidebar-bg); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 16px 12px 14px; gap: 4px;
+  }
+  .app-sidebar.is-collapsed { padding: 14px 10px; }
+}
+@media (max-width: 992px) {
+  .app-sidebar { background: var(--sidebar-bg); border-radius: 0; border: 0; backdrop-filter: none; box-shadow: var(--shadow-xl); }
+  .sidebar-backdrop { background: rgba(23, 27, 38, 0.4); backdrop-filter: none; }
+  .app-mobile-bar { background: var(--surface); border: 0; border-bottom: 1px solid var(--border); box-shadow: none; }
+}
+.sidebar-top { padding-bottom: 10px; }
+.sidebar-nav { gap: 2px; }
+.sidebar-foot { border-top: 1px solid var(--border); }
+
+/* M3 Navigation Drawer item: pill "active indicator" tonal container */
+.nav-btn {
+  padding: 10px 12px; border-radius: 12px; color: var(--text-secondary); font-weight: 500; border: 0;
+  background: transparent; box-shadow: none;
+  transition: background 120ms ease, color 120ms ease;
+}
+.nav-btn:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--text); }
+.nav-btn-icon { color: var(--muted); }
+.nav-btn:hover .nav-btn-icon { color: var(--accent); }
+.nav-btn.active {
+  background: var(--accent-soft);
+  box-shadow: none;
+  color: var(--accent-text); font-weight: 600;
+}
+.nav-btn.active .nav-btn-icon { color: var(--accent); }
+.nav-btn.active::before {
+  content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--accent); display: block;
+}
+
+/* M3 Top App Bar */
+.app-topbar {
+  margin: 0; height: 56px; padding: 0 28px; top: 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; box-shadow: none;
+  background: var(--surface);
+  backdrop-filter: saturate(1.2) blur(12px); -webkit-backdrop-filter: saturate(1.2) blur(12px);
+}
+.app-topbar-product { color: var(--muted); font-weight: 400; }
+.app-topbar-page { color: var(--text); font-weight: 600; }
+.app-topbar-hint { color: var(--muted); }
+.context-chip { background: var(--surface-2); color: var(--text-secondary); border: 0; border-radius: 999px; font-weight: 500; font-size: 11.5px; padding: 4px 10px; box-shadow: none; }
+
+/* Power-user ergonomics: a visible, discoverable trigger for the keyboard-only
+   Cmd/Ctrl+K command palette — most people never learn a shortcut they can't see. */
+.topbar-search-trigger {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 6px 10px; border-radius: var(--radius-input);
+  border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--muted); cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+}
+.topbar-search-trigger:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg-soft); }
+.topbar-search-trigger-label { font-size: 12.5px; font-weight: 500; }
+.topbar-search-trigger-kbd {
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em;
+  padding: 1px 5px; border-radius: 6px;
+  background: var(--surface); border: 1px solid var(--border-strong); color: var(--text-secondary);
+}
+@media (max-width: 1100px) { .topbar-search-trigger-label { display: none; } }
+@media (max-width: 1100px) { .app-topbar { padding: 0 20px; } }
+
+.app-main { padding: 20px 28px 36px; max-width: 1560px; }
+@media (max-width: 1100px) { .app-main { padding: 16px 20px 28px; } }
+@media (max-width: 640px) { .app-main { padding: 14px 12px 24px; } }
+
+/* ── Page header: M3 surface card with a primary accent rail ── */
+.app-main .page-head {
+  position: relative; overflow: hidden; margin-bottom: 18px; padding: 22px 26px 20px 30px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-sm);
+}
+.app-main .page-head::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  background: var(--accent-grad); border-radius: 0 2px 2px 0;
+}
+.app-main .page-head::after { display: none; }
+.app-main .page-title { position: relative; z-index: 1; font-size: var(--fs-page-title) !important; font-weight: 650 !important; line-height: 1.25; letter-spacing: -0.02em; color: var(--text) !important; }
+.app-main .page-sub { position: relative; z-index: 1; font-size: 13.5px !important; margin-top: 4px; color: var(--muted) !important; max-width: 78ch; }
+.app-main .page-filter-summary { position: relative; z-index: 1; margin-top: 8px; padding: 4px 11px; border-radius: 999px; background: var(--accent-soft); border: 0; color: var(--accent-text); font-weight: 600; font-size: 12px; }
+@media (max-width: 640px) { .app-main .page-title { font-size: 20px !important; } .app-main .page-head { padding: 16px 18px 14px 22px; } }
+
+/* ── Cards: M3 Elevated Card — surface, thin outline, elevation 1 → 2 on hover ── */
+.metric-card, .chart-card, .dash-card, .rep-card, .gam-overview-card, .roi-kpi-board, .pai-kpi,
+.admin-panel, .admin-net-card, .profile-panel, .ads-section-card, .ads-form-card, .ads-mcc-card,
+.help-section, .presets-date-card, .presets-clarify-card, .roi-filter-section, .table-wrap, .filter-card,
+.no-access-card, .apps-filters-card, .ar-card, .ar-sec {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm); backdrop-filter: none;
+  transition: box-shadow 180ms ease, transform 180ms ease, border-color 180ms ease;
+}
+.chart-card:hover, .rep-card:hover, .roi-kpi-board:hover, .gam-overview-card:hover, .dash-card:hover, .metric-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--border)); box-shadow: var(--shadow-md); transform: translateY(-2px);
+}
+.filter-card-open { box-shadow: var(--shadow-md); border-color: color-mix(in srgb, var(--accent) 20%, var(--border)); }
+
+/* spacing scale */
+.dashboard, .dashboard-page, .rep-page, .roi-page, .apps-page, .ar-page, .admin-page, .presets-page, .help-page { gap: var(--gap); }
+.metrics-row, .charts-grid, .dash-cards-row, .ar-kpis, .gam-overview-metrics, .apps-kpi-strip { gap: var(--gap); }
+.dashboard-page .filter-card, .gam-overview-card, .chart-card, .admin-panel, .profile-panel, .roi-kpi-board, .roi-filter-section,
+.presets-date-card, .presets-clarify-card, .ads-section-card, .ads-form-card, .ads-mcc-card { padding: var(--pad-card); border-radius: var(--radius-card); }
+.help-section { padding: var(--pad-card); }
+.dash-card, .metric-card { padding: var(--pad-card); }
+.filter-card-head { margin-bottom: 10px; min-height: 36px; }
+.admin-panel-head { margin-bottom: 12px; }
+.ar-card-head { margin-bottom: 10px; }
+.ar-sec-head { padding: 12px 18px; }
+.ar-sec-body { padding: 12px 18px 16px; }
+.apps-filters-card { padding: 12px 16px; gap: 10px; }
+.ar-period.apps-filters-card { padding: 10px 16px; gap: 8px 14px; }
+.compare-bar, .page-restriction-note { margin: 0; }
+.spark-empty { height: 26px; }
+
+/* section titles / labels */
+.admin-panel-title, .roi-filter-section-title, .roi-kpi-board-title, .ads-section-title, .profile-panel-title, .filter-card-title, .chart-card-title {
+  font-size: var(--fs-section-title) !important; font-weight: 600 !important; letter-spacing: 0;
+}
+.dash-card-label, .gam-overview-metric-label, .metric-label { font-size: 11.5px !important; font-weight: 500 !important; letter-spacing: 0.02em; text-transform: none; color: var(--muted) !important; }
+
+/* ── KPI tiles: M3 surface + tonal icon container ── */
+.app-main .gam-overview-metric.kpi-tile, .app-main .apps-kpi-strip .gam-overview-metric {
+  padding: 14px 16px 12px; border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+  transition: box-shadow 180ms ease, transform 180ms ease, border-color 180ms ease;
+}
+.gam-overview-metric.kpi-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: color-mix(in srgb, var(--accent) 22%, var(--border)); }
+.gam-overview-metric.kpi-tile::before { display: none; }
+.gam-overview-metric .kpi-icon-badge { border-radius: 12px; width: 32px; height: 32px; background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+.dash-card-value, .metric-value { font-size: var(--fs-kpi); font-weight: 700; letter-spacing: -0.02em; }
+.gam-overview-metric-value { font-weight: 700 !important; letter-spacing: -0.02em; }
+.dash-card-icon, .metric-icon, .dash-card-icon.blue, .dash-card-icon.cyan, .dash-card-icon.green, .dash-card-icon.purple, .dash-card-icon.amber, .dash-card-icon.red {
+  border-radius: 12px; box-shadow: none; background: var(--accent-soft);
+}
+.ar-kpi--income .ar-kpi-icon, .ar-kpi--profit .ar-kpi-icon, .ar-kpi--expense .ar-kpi-icon { background: var(--accent-soft); color: var(--accent-text); }
+.dash-card-change, .dash-card-change.up, .dash-card-change.down { border-radius: 999px; font-weight: 600; padding: 2px 8px; box-shadow: none; }
+
+/* ── Buttons: M3 Filled / Outlined / Text, pill shape ── */
+.btn-generate, .btn-connect, .ui-btn-primary, .btn-primary, .warn-btn-primary, .gam-control-apply, .gcb-btn {
+  background: var(--accent-grad) !important; border: 0 !important; color: var(--on-accent) !important;
+  border-radius: var(--radius-btn); font-weight: 600; box-shadow: none; filter: none;
+  transition: background 120ms ease, box-shadow 120ms ease, filter 120ms ease, transform 120ms ease;
+}
+.btn-generate:hover:not(:disabled), .btn-connect:hover:not(:disabled), .ui-btn-primary:hover:not(:disabled), .btn-primary:hover:not(:disabled),
+.warn-btn-primary:hover:not(:disabled), .gam-control-apply:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); box-shadow: 0 3px 8px color-mix(in srgb, var(--accent) 22%, transparent); }
+.btn-generate:active:not(:disabled), .btn-connect:active:not(:disabled), .ui-btn-primary:active:not(:disabled), .btn-primary:active:not(:disabled),
+.warn-btn-primary:active:not(:disabled), .gam-control-apply:active:not(:disabled) { filter: brightness(0.97); transform: translateY(0); box-shadow: none; }
+/* Disabled: a vivid-color + white-text button faded by opacity alone (the
+   generic .ui-btn:disabled/.rp-btn:disabled rule) loses almost all contrast —
+   the text nearly disappears. Primary/colored buttons get a flat muted look
+   instead: full opacity, neutral background, readable (if clearly inactive)
+   text — the same "disabled" meaning without becoming illegible. */
+.btn-generate:disabled, .btn-connect:disabled, .ui-btn-primary:disabled, .btn-primary:disabled,
+.warn-btn-primary:disabled, .gam-control-apply:disabled, .gcb-btn:disabled,
+.btn-generate:disabled:hover, .btn-connect:disabled:hover, .ui-btn-primary:disabled:hover, .btn-primary:disabled:hover,
+.warn-btn-primary:disabled:hover, .gam-control-apply:disabled:hover, .gcb-btn:disabled:hover,
+.btn-generate:disabled:focus, .btn-connect:disabled:focus, .ui-btn-primary:disabled:focus, .btn-primary:disabled:focus,
+.warn-btn-primary:disabled:focus, .gam-control-apply:disabled:focus, .gcb-btn:disabled:focus,
+.btn-generate:disabled:active, .btn-connect:disabled:active, .ui-btn-primary:disabled:active, .btn-primary:disabled:active,
+.warn-btn-primary:disabled:active, .gam-control-apply:disabled:active, .gcb-btn:disabled:active {
+  background: var(--border) !important; color: var(--text) !important;
+  opacity: 1 !important; box-shadow: none !important; filter: none !important; transform: none !important; outline: none !important; cursor: not-allowed;
+}
+.btn-reset, .save-preset-trigger, .btn-outline-action, .ui-btn:not(.ui-btn-primary):not(.ui-btn-danger) {
+  background: transparent; border: 1px solid var(--border-strong); color: var(--text); border-radius: var(--radius-btn); font-weight: 500; box-shadow: none;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.btn-reset:hover:not(:disabled), .save-preset-trigger:hover:not(:disabled), .btn-outline-action:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: var(--accent); color: var(--accent-text); }
+.btn-reset:active:not(:disabled), .save-preset-trigger:active:not(:disabled), .btn-outline-action:active:not(:disabled) { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+/* selected pills / segments: M3 tonal selected state (flat, no shadow) */
+.pag-btn.active, .preset-pill.active, .compare-bar-pills .preset-pill.active, .dashboard-page .preset-pill.active,
+.apps-datebar-btn.is-active, .apps-segment button.is-active, .pai-seg button.on, .aic-tabs button.on, .aia-range-btn.is-active, .chart-metric-toggle-btn.active {
+  background: var(--tab-active-bg) !important; color: var(--tab-active-text) !important; border: 0 !important;
+  box-shadow: none !important; font-weight: 600;
+}
+.preset-pill, .apps-datebar-btn, .pag-btn { border-radius: 999px; }
+.gam-overview-select, .page-filter-summary { background: var(--accent-soft); color: var(--accent-text); border: 0; box-shadow: none; }
+
+/* ── Tabs: M3 Secondary tabs rail — tonal selected segment ── */
+.app-main .admin-tabs, .app-main .presets-page-tabs {
+  background: var(--surface-2); border: 0; border-radius: 999px; padding: 4px; gap: 2px; box-shadow: none; margin-bottom: 14px;
+}
+.app-main .admin-tab, .app-main .presets-page-tab {
+  background: none; border-radius: 999px; padding: 9px 14px; color: var(--muted); font-weight: 500; box-shadow: none; border-bottom: 0; margin-bottom: 0;
+  transition: background 120ms ease, color 120ms ease;
+}
+.app-main .admin-tab:hover, .app-main .presets-page-tab:hover { color: var(--text); background: none; }
+.app-main .admin-tab.active, .app-main .presets-page-tab.active, .app-main .presets-page-tab.is-active, .app-main .presets-page-tab[aria-selected="true"] {
+  background: var(--tab-active-bg); color: var(--tab-active-text); font-weight: 600; border-bottom-color: transparent; box-shadow: none;
+}
+
+/* ── Inputs / menus / modals: M3 Outlined text field, M3 Dialog/Menu elevation ── */
+input[type="text"], input[type="search"], input[type="date"], input[type="password"], input[type="email"], input[type="number"], select, textarea {
+  border-radius: var(--radius-input); background: var(--surface); border: 1px solid var(--border-strong); box-shadow: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--ring); }
+.saved-filters-popover { border-radius: var(--radius-card); box-shadow: var(--shadow-lg); border: 1px solid var(--border); }
+.success-modal { border-radius: var(--radius-dialog); border: 0; box-shadow: var(--shadow-xl); }
+.success-modal-overlay, .cmdk-backdrop { background: rgba(23, 27, 38, 0.4); backdrop-filter: none; }
+
+/* ── Tables ── */
+.data-table th, .report-table th, .admin-table th, .help-table th, .roi-date-table th, .roi-country-tree-table th, .ads-nested-table th {
+  background: var(--surface-2); color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; text-transform: none;
+  border-bottom: 1px solid var(--border); padding-top: 12px; padding-bottom: 12px;
+}
+.data-table td, .report-table td, .admin-table td, .help-table td, .roi-date-table td, .roi-country-tree-table td { padding-top: 11px; padding-bottom: 11px; border-bottom: 1px solid var(--border); }
+.data-table tbody tr, .report-table tbody tr { transition: background 100ms; }
+.data-table tbody tr:hover td, .report-table tbody tr:hover td, .admin-table tbody tr:hover td { background: var(--row-hover); }
+.status-badge, .ads-badge, .perm-badge-scope, .perm-badge-off, .perm-badge-admin { border-radius: 999px; font-weight: 600; }
+.filter-chip { border-radius: 999px; }
+
+/* ── Notices: M3 tonal container ── */
+.threshold-alert, .insights-strip { background: var(--warning-soft); border: 0; border-radius: var(--radius-card); box-shadow: none; }
+.threshold-alert--danger { background: var(--danger-soft); }
+
+/* ── Loading ── */
+.skeleton, .pai-skeleton { border-radius: 10px; background: linear-gradient(100deg, var(--skeleton-base) 30%, var(--skeleton-hi) 50%, var(--skeleton-base) 70%); background-size: 220% 100%; }
+* { scrollbar-color: var(--border-strong) transparent; }
+
+/* ── Motion: restrained ── */
+.app-main { animation: mx-fade 180ms ease backwards; }
+
+/* ── Dark mode (existing toggle) ── */
+html[data-theme="dark"] .nav-btn.active { background: var(--accent-soft); }
+html[data-theme="dark"] .dash-card-icon, html[data-theme="dark"] .gam-overview-metric .kpi-icon-badge { background: var(--accent-soft) !important; }
+
+/* ── Guidance: section captions, short descriptions, info tips ── */
+.nav-section-label {
+  margin: 12px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted);
+}
+.sidebar-nav > .nav-section-label:first-child { margin-top: 2px; }
+.app-sidebar.is-collapsed .nav-section-label { font-size: 0; height: 1px; margin: 8px 8px; background: var(--border); }
+.section-desc { margin: -2px 0 12px; font-size: 12.5px; line-height: 1.45; color: var(--muted); max-width: 90ch; }
+.metric-help { margin-left: 4px; vertical-align: middle; }
+.metric-help-btn { width: 15px; height: 15px; padding: 0; font-size: 10px; font-weight: 700; font-style: italic; font-family: Georgia, 'Times New Roman', serif; line-height: 1; cursor: help; }
+.chart-title .metric-help, .gam-overview-metric-label .metric-help, .roi-kpi-label .metric-help { margin-left: 6px; }
+.chart-header-text .filter-section-hint { color: var(--muted); font-size: 12px; }
+.th-sort-btn[title] { cursor: pointer; }
+
+/* ── Filters: hints, applied count, clear all ── */
+.filter-field-hint { display: block; min-height: 1.4em; margin: -2px 0 4px; font-size: 11.5px; font-weight: 400; line-height: 1.35; color: var(--muted); }
+.filter-field > label + .filter-field-hint, .filter-field > .filter-field-hint { margin-top: 0; }
+.roi-filter-row-label .filter-field-hint { margin: 2px 0 0; min-height: 0; }
+.filter-chips-count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-size: 11px; font-weight: 600; }
+.filter-clear-all { margin-left: auto; margin-right: 8px; padding: 4px 8px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 500; cursor: pointer; }
+.filter-clear-all:hover { background: var(--bg-soft); color: var(--danger-text); }
+.filter-chips-head { align-items: center; }
+
+/* ═══ Usability pass ═══ */
+
+/* First-run guide: one slim strip instead of a three-card block */
+.onboard-guide.is-compact {
+  display: flex; align-items: center; gap: 16px; padding: 10px 14px; border-radius: var(--radius-card);
+  background: var(--accent-soft); border: 0; box-shadow: none;
+}
+.onboard-guide.is-compact .onboard-guide-title { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--accent-text); }
+.onboard-guide.is-compact .onboard-guide-steps { display: flex; flex: 1; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; list-style: none; }
+.onboard-guide.is-compact .onboard-guide-steps li {
+  display: flex; align-items: center; gap: 8px; padding: 0; background: none; border: 0; box-shadow: none; font-size: 12.5px;
+}
+.onboard-guide.is-compact .onboard-guide-steps strong { display: inline; margin: 0; font-size: 12.5px; }
+.onboard-guide.is-compact .onboard-guide-steps em { font-style: normal; color: var(--muted); }
+.onboard-guide.is-compact .onboard-step-num { width: 20px; height: 20px; font-size: 11px; flex: none; }
+.onboard-guide.is-compact .onboard-step-btn { padding: 3px 10px; font-size: 12px; min-height: 0; }
+.onboard-guide.is-compact .onboard-guide-dismiss { margin-left: auto; white-space: nowrap; }
+@media (max-width: 760px) {
+  .onboard-guide.is-compact { flex-wrap: wrap; align-items: flex-start; }
+  .onboard-guide.is-compact .onboard-guide-steps em { display: none; }
+}
+
+/* Lists you manage (users): show every row, never trap it in a scrolling box */
+.table-wrap:has(.admin-table) { max-height: none; overflow-y: visible; }
+.admin-table th { text-align: left; white-space: nowrap; }
+.admin-table td { text-align: left; vertical-align: middle; padding: 12px 14px; }
+.admin-table th:first-child, .admin-table td:first-child { width: 48px; }
+.admin-table td:last-child, .admin-table th:last-child { text-align: right; }
+.admin-table .row-actions { flex-direction: row; flex-wrap: nowrap; justify-content: flex-end; gap: 6px; }
+.admin-table .link-action {
+  border: 1px solid var(--border); background: transparent; border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 500;
+  color: var(--text-secondary); white-space: nowrap; text-decoration: none; box-shadow: none;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.admin-table .link-action:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: var(--accent); color: var(--accent-text); text-decoration: none; }
+.admin-table .link-action.danger { color: var(--danger); }
+.admin-table .link-action.danger:hover:not(:disabled) { background: var(--danger-soft); border-color: var(--danger); }
+.admin-table .link-action:disabled { opacity: 0.45; }
+@media (min-width: 993px) and (max-width: 1280px) { .admin-table .row-actions { flex-wrap: wrap; } }
+
+/* Apps table: sticky name so wide rows keep context while scrolling sideways.
+   The app-name cell is the table's first column (`.apps-cell-app`, nth-child(1))
+   — this previously targeted nth-child(2) (the Status badge column) by mistake,
+   which pinned the wrong column and gave it a permanent solid background that
+   fought the row-hover tint instead of the name column getting the sticky
+   treatment. */
+.apps-table th, .apps-table td { padding-left: 12px; padding-right: 12px; }
+.apps-table th:nth-child(1), .apps-table td:nth-child(1) { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--border); }
+.apps-table th:nth-child(1) { z-index: 3; background: var(--bg-soft); }
+.apps-table tr.apps-total-row td:nth-child(1) { background: var(--surface-2); }
+.apps-table tbody tr:hover td:nth-child(1) { background: var(--row-hover); }
+
+/* Full-row hover must read as one consistent color across every column, including
+   cells that otherwise set their own background (bar-encoded metric cells, sticky
+   frozen first columns) — background-color (not the shorthand) so it doesn't
+   clobber a sticky column's own box-shadow, and !important so it reliably wins
+   regardless of any other rule's specificity. */
+.data-table tbody tr:hover td,
+.report-table tbody tr:hover td,
+.admin-table tbody tr:hover td,
+.apps-table tbody tr:hover td,
+.ar-table tbody tr:hover td {
+  background-color: var(--row-hover) !important;
+}
+/* The (non-clickable) totals row keeps its own distinct, non-interactive hover
+   shade — more specific than the rule above, so it still wins. */
+.apps-table tbody tr.apps-total-row:hover td { background-color: var(--bg-soft) !important; }
+
+/* usability pass — refinements */
+.onboard-guide.is-compact .onboard-guide-steps em { display: none; }
+.onboard-guide.is-compact .onboard-guide-steps { flex-wrap: nowrap; }
+.admin-table { min-width: 0; table-layout: auto; }
+.admin-table .perm-badge-row { max-width: 230px; }
+.admin-table .perm-badge { white-space: nowrap; }
+.admin-table td:last-child { width: 1%; min-width: 150px; }
+.admin-table .row-actions { flex-wrap: wrap; justify-content: flex-end; max-width: 170px; margin-left: auto; }
+.admin-table td[data-label="Role"] .role-badge { white-space: nowrap; }
+
+/* ── Shell: remove duplicated context info (currency/timezone already in the top bar) ── */
+.context-chip--sidebar { display: none; }
+.sidebar-top { gap: 8px; }
+.network-label { display: block; width: 100%; background: none; border: 0; padding: 0 4px; font-size: 12px; color: var(--muted); text-align: left; border-radius: 0; }
+.network-switch { background: var(--surface-2); border: 0; border-radius: 999px; padding: 6px 8px; color: var(--text-secondary); box-shadow: none; }
+.app-sidebar { overflow-y: auto; }
+.nav-btn { min-height: 40px; }
+@media (max-width: 992px) { .nav-btn { min-height: 44px; } .app-main { overflow-x: clip; } }
+
+/* ═══ Brand (Material You) — Visual Enhancement Layer ═══ */
+
+/* ── Sidebar ── */
+.app-sidebar { border-right-color: var(--border); }
+.sidebar-top { border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+.sidebar-foot { border-top-color: var(--border); }
+.nav-section-label { color: var(--accent); opacity: 0.65; font-size: 10.5px; letter-spacing: 0.06em; }
+.nav-btn { color: var(--text-secondary); letter-spacing: -0.005em; }
+.nav-btn:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.nav-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.nav-btn.active::before {
+  content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--accent); display: block;
+}
+.sidebar-focus-toggle[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: 0;
+  box-shadow: none;
+}
+
+/* ── Top bar: frosted M3 surface ── */
+.app-topbar {
+  background: var(--surface);
+  border-bottom-color: var(--border);
+  backdrop-filter: saturate(1.2) blur(12px);
+  -webkit-backdrop-filter: saturate(1.2) blur(12px);
+}
+
+/* ── Page titles: lighter weight, more modern ── */
+.app-main .page-title {
+  font-size: var(--fs-page-title) !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.02em;
+}
+.app-main .page-sub { font-size: 13.5px !important; color: var(--muted) !important; }
+
+/* ── Cards: M3 elevated surface with primary-tinted hover ── */
+.metric-card, .chart-card, .dash-card, .rep-card, .gam-overview-card, .roi-kpi-board, .pai-kpi,
+.admin-panel, .admin-net-card, .profile-panel, .ads-section-card, .ads-form-card, .ads-mcc-card,
+.help-section, .presets-date-card, .presets-clarify-card, .roi-filter-section, .table-wrap, .filter-card,
+.no-access-card, .apps-filters-card, .ar-card, .ar-sec {
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.chart-card:hover, .rep-card:hover, .roi-kpi-board:hover, .gam-overview-card:hover, .dash-card:hover, .metric-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 25%, var(--border));
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+/* ── KPI tiles: tonal icon container ── */
+.app-main .gam-overview-metric.kpi-tile, .app-main .apps-kpi-strip .gam-overview-metric {
+  border-color: var(--border);
+}
+.gam-overview-metric.kpi-tile:hover {
+  border-color: color-mix(in srgb, var(--accent) 25%, var(--border));
+}
+.gam-overview-metric .kpi-icon-badge {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: none;
+  box-shadow: none;
+}
+.kpi-icon-badge {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: none;
+}
+.dash-card-icon, .metric-icon,
+.dash-card-icon.blue, .dash-card-icon.cyan, .dash-card-icon.green,
+.dash-card-icon.purple, .dash-card-icon.amber, .dash-card-icon.red {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.dash-card-change.up { background: var(--success-soft); color: var(--success-text); }
+.dash-card-change.down { background: var(--danger-soft); color: var(--danger-text); }
+
+/* ── Metric values: refined typography ── */
+.dash-card-value, .metric-value, .gam-overview-metric-value {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.dash-card-label, .metric-label, .gam-overview-metric-label {
+  font-weight: 500 !important;
+  color: var(--muted) !important;
+  letter-spacing: 0;
+}
+
+/* ── Buttons: M3 Filled gradient primary ── */
+.btn-generate, .btn-connect, .ui-btn-primary, .btn-primary, .warn-btn-primary, .gam-control-apply, .gcb-btn {
+  background: var(--accent-grad) !important;
+  border-color: transparent !important;
+  color: var(--on-accent) !important;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.btn-generate:hover:not(:disabled), .btn-connect:hover:not(:disabled),
+.ui-btn-primary:hover:not(:disabled), .btn-primary:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+.btn-reset, .save-preset-trigger, .btn-outline-action {
+  border-color: var(--border-strong);
+  color: var(--text-secondary);
+}
+.btn-reset:hover:not(:disabled), .save-preset-trigger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+/* ── Selected pills / segments: brand tonal tint ── */
+.pag-btn.active, .preset-pill.active, .compare-bar-pills .preset-pill.active,
+.dashboard-page .preset-pill.active, .apps-datebar-btn.is-active,
+.apps-segment button.is-active, .pai-seg button.on, .aic-tabs button.on,
+.aia-range-btn.is-active, .chart-metric-toggle-btn.active {
+  background: var(--accent-soft) !important;
+  color: var(--accent-text) !important;
+  border: 0 !important;
+}
+
+/* ── Tabs: tonal selected segment ── */
+.app-main .admin-tab.active, .app-main .presets-page-tab.active,
+.app-main .presets-page-tab.is-active, .app-main .presets-page-tab[aria-selected="true"] {
+  color: var(--accent-text);
+  border-bottom-color: transparent;
+}
+.ar-tabs button.is-active {
+  background: var(--accent-grad) !important;
+  color: var(--on-accent) !important;
+}
+
+/* ═══ Filter UX Enhancement ═══ */
+
+/* Filter cards: cleaner, more spacious */
+.filter-card {
+  padding: var(--pad-card);
+  border-color: var(--border);
+}
+.filter-card-open {
+  box-shadow: var(--shadow-md);
+  border-color: color-mix(in srgb, var(--accent) 20%, var(--border));
+}
+.filter-card-title {
+  font-size: var(--fs-section-title) !important;
+  font-weight: 600 !important;
+  color: var(--text) !important;
+  letter-spacing: -0.005em;
+}
+.filter-card-toggle {
+  border-radius: 999px;
+}
+
+/* Filter fields: clear labels, better spacing */
+.filter-field label {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--text-secondary) !important;
+  letter-spacing: 0;
+  text-transform: none;
+  margin-bottom: 4px;
+}
+.filter-grid {
+  gap: 14px;
+}
+
+/* Filter chips: M3 Assist chip — tonal, pill, outline-free */
+.filter-chip {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: 0;
+  font-weight: 550;
+  font-size: 12px;
+  padding: 4px 10px;
+  gap: 6px;
+  border-radius: 999px;
+  box-shadow: none;
+}
+.filter-chip:hover {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+.filter-chip-x {
+  color: var(--accent-text);
+  opacity: 0.7;
+}
+.filter-chip-x:hover {
+  opacity: 1;
+  color: var(--danger-text);
+}
+.filter-chips-bar {
+  padding: 10px 0 0;
+  gap: 8px;
+}
+
+/* Filter actions: cleaner button row */
+.filter-actions {
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  margin-top: 14px;
+}
+
+/* Applied filter count badge */
+.filter-chips-count {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 650;
+}
+
+/* Clear all: subtle but accessible */
+.filter-clear-all {
+  color: var(--accent-text);
+  font-weight: 550;
+}
+.filter-clear-all:hover {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+/* ── Inputs and dropdowns: M3 outlined focus state ── */
+input[type="text"], input[type="search"], input[type="date"], input[type="password"],
+input[type="email"], input[type="number"], select, textarea {
+  border-color: var(--border-strong);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* ═══ Table Enhancement ═══ */
+
+/* Table headers: no uppercase, cleaner typography */
+.data-table th, .report-table th, .admin-table th, .roi-date-table th,
+.roi-country-tree-table th, .ar-table th {
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  border-bottom: 1px solid var(--border);
+  padding: 10px 12px;
+}
+.th-sort-btn {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: var(--muted) !important;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.th-sort-btn:hover {
+  color: var(--accent-text) !important;
+}
+
+/* Table rows: clean borders, good spacing */
+.data-table td, .report-table td, .admin-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text);
+}
+.data-table tbody tr:hover td, .report-table tbody tr:hover td, .admin-table tbody tr:hover td {
+  background: var(--row-hover);
+}
+
+/* Table search bar */
+.table-search {
+  border-color: var(--border-strong);
+}
+.table-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* Pagination: cleaner */
+.pag-btn.active {
+  background: var(--accent-grad) !important;
+  color: var(--on-accent) !important;
+  border: 0 !important;
+}
+.pag-btn:hover:not(.active) {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/* Status badges: refined pill */
+.status-badge, .ads-badge, .perm-badge-scope, .perm-badge-off, .perm-badge-admin, .role-badge {
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 11.5px;
+  padding: 3px 9px;
+}
+
+/* ═══ MultiSelect Enhancement ═══ */
+.ms-control {
+  border-color: var(--border-strong);
+}
+.ms-control:focus-within, .ms-trigger:focus {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.ms-badge {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 650;
+}
+.ms-menu-portal {
+  border-color: var(--border);
+  box-shadow: var(--shadow-lg);
+}
+.ms-option:hover, .ms-option.is-focused {
+  background: var(--accent-soft);
+}
+.ms-option.is-selected {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+
+/* ═══ Charts Enhancement ═══ */
+.chart-card {
+  overflow: hidden;
+}
+.chart-card-head {
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.chart-card-title, .chart-title {
+  font-size: var(--fs-section-title) !important;
+  font-weight: 600 !important;
+  color: var(--text) !important;
+}
+.chart-card-sub {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* ═══ Modals: M3 Dialog — extra-large shape, elevation 3 ═══ */
+.ui-modal {
+  box-shadow: var(--shadow-xl);
+  border: 0;
+  border-radius: var(--radius-dialog);
+}
+.ui-modal-overlay, .success-modal-overlay, .cmdk-backdrop {
+  background: rgba(23, 27, 38, 0.4);
+}
+.confirm-dialog-btn--yes {
+  background: var(--accent-grad);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+.confirm-dialog-btn--yes:hover {
+  filter: brightness(1.04);
+}
+
+/* ═══ Onboarding: brand accents ═══ */
+.onboard-step.is-active {
+  color: var(--accent-text);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: var(--accent-soft);
+}
+.onboard-step-icon {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: none;
+}
+
+/* ═══ Spinner: brand accent ═══ */
+.spinner {
+  border-color: var(--border);
+  border-top-color: var(--accent);
+}
+
+/* ═══ Login card: brand gradient glow ═══ */
+.login-screen {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, color-mix(in srgb, var(--accent) 12%, transparent), transparent),
+    radial-gradient(ellipse 60% 40% at 80% 100%, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent),
+    var(--bg);
+}
+
+/* ═══ Command palette: brand accent ═══ */
+.cmdk-input:focus {
+  border-color: var(--accent);
+}
+.cmdk-item[aria-selected="true"], .cmdk-item:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/* ═══ User avatar ═══ */
+.user-avatar {
+  background: var(--accent-grad) !important;
+}
+.user-avatar.lg {
+  background: var(--accent-grad) !important;
+}
+
+/* ═══ User profile panel ═══ */
+.user-dropdown {
+  border-color: var(--border);
+  box-shadow: var(--shadow-lg);
+}
+
+/* ═══ Scrollbar: subtle brand ═══ */
+* {
+  scrollbar-color: color-mix(in srgb, var(--accent) 25%, var(--border-strong)) transparent;
+}
+
+/* ═══ Selection color: brand ═══ */
+::selection {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* ═══ Radix Tooltip ═══ */
+.ui-tooltip {
+  background: var(--text);
+  color: var(--bg);
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 5px 10px;
+  border-radius: 8px;
+  max-width: 220px;
+  animation: tooltip-in 0.12s ease-out;
+  z-index: 9999;
+}
+.ui-tooltip-arrow { fill: var(--text); }
+@keyframes tooltip-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* ═══ Focus ring: brand (M3 state layer ring) ═══ */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+/* ═══ Dark mode adjustments ═══ */
+html[data-theme="dark"] .nav-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+html[data-theme="dark"] .dash-card-icon,
+html[data-theme="dark"] .gam-overview-metric .kpi-icon-badge {
+  background: var(--accent-soft) !important;
+  color: var(--accent-text) !important;
+}
+html[data-theme="dark"] .filter-chip {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: 0;
+}
+html[data-theme="dark"] .ui-modal {
+  box-shadow: var(--shadow-xl);
+}
+html[data-theme="dark"] .ms-menu-portal {
+  box-shadow: var(--shadow-lg);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Bento Grid layout — varied card sizes for visual hierarchy.
+
+   KPI rows with a known, fixed tile count (gam-overview-metrics,
+   ar-kpis, rp-kpi-row) get their hero sizing from the grid TRACK
+   WIDTH (1.6fr vs 1fr, set at each one's own grid-template-columns
+   definition), not from grid-column spanning — a span would make
+   (hero + rest) exceed the column count on these exactly-4-tile
+   rows and strand the last tile alone in a near-empty row. Track
+   width can't do that: every tile still gets exactly one cell, so
+   there is no wrapping/orphan math to get wrong, regardless of
+   viewport. This block only adds the matching visual emphasis
+   (bigger number, slightly stronger shadow) on the hero cell.
+
+   `.apps-kpi-strip .gam-overview-metrics` is intentionally left
+   out of this treatment: it's shared by a 4-tile page (Apps) and
+   an 8-tile page (AppDetail) on a variable auto-fit column count,
+   where a hero cell can't be made orphan-proof without knowing
+   which page rendered it.
+   ═══════════════════════════════════════════════════════════════ */
+.gam-overview-metrics > :first-child,
+.ar-kpis > :first-child,
+.rp-kpi-row > :first-child {
+  box-shadow: var(--shadow-md);
+}
+.gam-overview-metrics > :first-child .gam-overview-metric-value,
+.rp-kpi-row > :first-child .rp-kpi-value {
+  font-size: 1.15em;
+}
+/* .ar-kpi already has the largest base value size (28px) and an absolutely-positioned
+   sparkline overlay in its top-right corner — skip the extra font-size bump there so an
+   enlarged number can't visually run into the sparkline; the wider track + shadow is
+   enough to read as the hero cell. */
+/* ProductKpiStrip (AdMob/AdSense overview) renders a variable-length KPI list on an
+   auto-fit track, so its first tile is never reliably wider than the rest — skip the
+   hero emphasis there instead of showing a bigger number in a same-width tile. */
+.product-kpi-overview .gam-overview-metrics > :first-child {
+  box-shadow: var(--shadow-sm);
+}
+.product-kpi-overview .gam-overview-metrics > :first-child .gam-overview-metric-value {
+  font-size: 1em;
+}
+
+/* Charts: lead chart reads as the hero cell, secondary chart stays compact beside it.
+   Only a track-width change (like the KPI rows above), so it is equally safe for a
+   2-chart page (AppDetail) or a 4-chart page (Reporting) — no spanning, no orphans. */
+@media (min-width: 901px) {
+  .charts-grid { grid-template-columns: 1.6fr 1fr; }
+  .charts-grid > .chart-card:first-child:not(:only-child):not(.wide) { box-shadow: var(--shadow-md); }
+}
+
+/* App-detail "Report" tab KPI row (RoiAppSheetView) — same fixed-4-tile, track-width
+   hero pattern as above (Net profit is always first and is the headline figure). */
+@media (min-width: 901px) {
+  .rs-kpis { grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); }
+}
+.rs-kpis > :first-child { box-shadow: var(--shadow-md); }
+.rs-kpis > :first-child .rs-kpi-value { font-size: 1.2em; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Perceived performance + progressive disclosure — KPI rows.
+   ═══════════════════════════════════════════════════════════════ */
+/* In-place value placeholder (a metric tile already rendered with its real label,
+   just waiting on the number) — distinct from SkeletonKpiRow, which stands in for
+   a whole section before anything has rendered. */
+.kpi-skeleton-bar { display: inline-block; width: 64px; height: 1em; min-height: 18px; vertical-align: middle; }
+
+/* The hint line under a KPI value explains why/how — useful detail, but noisy
+   at a glance across a whole row of cards. Pointer devices can reveal it on
+   hover/focus; touch devices can't hover, so it stays visible there (no regression,
+   nothing to tap to reveal it otherwise). */
+@media (hover: hover) {
+  .gam-overview-metric-hint {
+    display: block; max-height: 0; overflow: hidden; opacity: 0;
+    transition: max-height 160ms ease, opacity 160ms ease;
+  }
+  .gam-overview-metric:hover .gam-overview-metric-hint,
+  .gam-overview-metric:focus-within .gam-overview-metric-hint {
+    max-height: 40px; opacity: 1; margin-top: 2px;
+  }
+}
+
+/* Stagger KPI tiles in on mount so a refreshed/navigated-to row reads as arriving,
+   not popping in all at once. Re-fires on route change (page remounts), not on
+   every data poll (same DOM nodes, no remount). */
+@media (prefers-reduced-motion: no-preference) {
+  .gam-overview-metrics > * { animation: kpi-rise 260ms ease both; }
+  .gam-overview-metrics > :nth-child(1) { animation-delay: 0ms; }
+  .gam-overview-metrics > :nth-child(2) { animation-delay: 40ms; }
+  .gam-overview-metrics > :nth-child(3) { animation-delay: 80ms; }
+  .gam-overview-metrics > :nth-child(4) { animation-delay: 120ms; }
+}
+@keyframes kpi-rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }

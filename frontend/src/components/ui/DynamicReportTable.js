@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { explain } from '../../utils/glossary';
 import TableSearchBar from './TableSearchBar';
 import { filterRowsBySearch } from '../../utils/tableSearch';
 import {
@@ -279,6 +280,25 @@ export default function DynamicReportTable({
     return formatCellValue(raw, col.format, currency, money, num);
   };
 
+  // Visual data encoding: percent-type metrics (CTR, viewability, margin, ROAS-style
+  // ratios …) are naturally bounded and comparable within their own column, so a
+  // relative fill behind the figure lets you spot standouts without reading every
+  // row. Money/count columns are left alone — their scales vary too much per metric
+  // to pick a meaningful max generically across every report this table can render.
+  const percentColumnMax = useMemo(() => {
+    const ranges = {};
+    columns.forEach((col) => {
+      if (col.format !== 'percent') return;
+      let max = 0;
+      filteredRows.forEach((row) => {
+        const n = Number(col.getValue(row));
+        if (Number.isFinite(n) && n > max) max = n;
+      });
+      if (max > 0) ranges[col.id] = max;
+    });
+    return ranges;
+  }, [columns, filteredRows]);
+
   const renderTotalCell = (col) => {
     if (summaryTotals && col.type === 'metric' && summaryTotals[col.id] != null) {
       const v = Number(summaryTotals[col.id]);
@@ -381,7 +401,7 @@ export default function DynamicReportTable({
               {emptyActions}
               {!noReport && onReset && (
                 <button type="button" className="btn-reset" onClick={onReset}>
-                  Reset filters
+                  Clear all filters
                 </button>
               )}
             </div>
@@ -434,21 +454,28 @@ export default function DynamicReportTable({
           <thead>
             {columns.length > 0 && (
               <tr>
-                {columns.map((col) => (
-                  <th key={col.id}>
-                    <button
-                      type="button"
-                      className={`th-sort-btn ${sortColumn === col.id ? `is-sorted-${sortDir}` : ''}`}
-                      onClick={() => handleSort(col.id)}
-                      title={`Sort by ${col.label}`}
-                    >
-                      <span>{col.label}</span>
-                      <span className="th-sort-icon" aria-hidden>
-                        {sortColumn === col.id ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}
-                      </span>
-                    </button>
-                  </th>
-                ))}
+                {columns.map((col) => {
+                  const definition = explain(col.label);
+                  const thCls = [
+                    String(col.cellClass || '').includes('num') ? 'num' : '',
+                    col.format ? 'rp-col-metric' : 'rp-col-dimension',
+                  ].filter(Boolean).join(' ');
+                  return (
+                    <th key={col.id} className={thCls || undefined}>
+                      <button
+                        type="button"
+                        className={`th-sort-btn ${sortColumn === col.id ? `is-sorted-${sortDir}` : ''}`}
+                        onClick={() => handleSort(col.id)}
+                        title={definition ? `${col.label} — ${definition} (click to sort)` : `Sort by ${col.label}`}
+                      >
+                        <span className={definition ? 'th-label th-label--has-glossary' : 'th-label'}>{col.label}</span>
+                        <span className="th-sort-icon" aria-hidden>
+                          {sortColumn === col.id ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}
+                        </span>
+                      </button>
+                    </th>
+                  );
+                })}
               </tr>
             )}
           </thead>
@@ -465,7 +492,7 @@ export default function DynamicReportTable({
               ))
             ) : pageRows.length === 0 ? (
               <tr>
-                <td colSpan={colCount} style={{ textAlign: 'center', color: '#888', padding: 40 }}>
+                <td colSpan={colCount} className="rpt-empty-cell" style={{ textAlign: 'center', color: 'var(--text-secondary, #4A5267)', padding: 40 }}>
                   {search.trim() ? 'No records match your search' : emptyMessage}
                 </td>
               </tr>
@@ -473,14 +500,24 @@ export default function DynamicReportTable({
               pageRows.map((row, i) => (
                 <tr key={i}>
                   {columns.map((col) => {
-                    const cls = [col.cellClass, typeof col.getCellClass === 'function' ? col.getCellClass(row) : '']
+                    const colMax = col.format === 'percent' ? percentColumnMax[col.id] : null;
+                    const cls = [
+                      col.cellClass,
+                      typeof col.getCellClass === 'function' ? col.getCellClass(row) : '',
+                      col.format ? 'rp-col-metric' : 'rp-col-dimension',
+                      colMax ? 'rpt-bar-cell' : '',
+                    ]
                       .filter(Boolean)
                       .join(' ');
+                    const barStyle = colMax
+                      ? { '--rpt-bar-pct': `${Math.min(100, Math.max(0, (Number(col.getValue(row)) / colMax) * 100))}%` }
+                      : undefined;
                     return (
                       <td
                         key={col.id}
                         data-label={col.label}
                         className={cls || undefined}
+                        style={barStyle}
                       >
                         {renderCell(row, col)}
                       </td>
@@ -494,7 +531,7 @@ export default function DynamicReportTable({
             <tfoot>
               <tr className="report-total-row">
                 {columns.map((col, idx) => (
-                  <td key={col.id}>
+                  <td key={col.id} className={col.format ? 'rp-col-metric' : 'rp-col-dimension'}>
                     {idx === 0 && col.aggregate === 'label' ? 'Total' : renderTotalCell(col)}
                   </td>
                 ))}

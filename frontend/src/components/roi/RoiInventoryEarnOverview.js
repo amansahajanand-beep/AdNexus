@@ -1,6 +1,9 @@
 import React from 'react';
+import InfoTip from '../ui/InfoTip';
 import { formatRoiMoney, formatRoiMoneyCompact } from '../../utils/report/roiView';
 import { KpiIcon } from '../ui/Icon';
+import { SkeletonBlock } from '../ui/Skeleton';
+import CountUp from '../ui/CountUp';
 
 /**
  * Secondary ROI overview — App / Site / Total earn.
@@ -57,14 +60,15 @@ export default function RoiInventoryEarnOverview({
                       <KpiIcon name={m.key === 'total' ? 'total' : m.key} size={13} />
                     </span>
                     {m.label}
+                    <InfoTip term={m.label} />
                   </span>
                 <span
                   className="roi-kpi-value"
                   title={!loading ? m.title : undefined}
                 >
                   {loading
-                    ? <span className="card-spinner card-spinner-lg" aria-label="Loading" />
-                    : m.value}
+                    ? <SkeletonBlock height={26} width={96} />
+                    : <CountUp>{m.value}</CountUp>}
                 </span>
                 <span className="roi-kpi-spacer" aria-hidden />
               </div>

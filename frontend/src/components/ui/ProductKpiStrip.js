@@ -1,4 +1,6 @@
+import CountUp from './CountUp';
 import React from 'react';
+import InfoTip from './InfoTip';
 import { AreaChart, Area, ResponsiveContainer } from 'recharts';
 import { CHART_SERIES } from '../../utils/chartTheme';
 
@@ -49,7 +51,7 @@ function Sparkline({ data = [], color = CHART_SERIES.primary, gradId }) {
             stroke={color}
             strokeWidth={1.5}
             fill={`url(#${id})`}
-            isAnimationActive={false}
+           
             dot={false}
           />
         </AreaChart>
@@ -58,23 +60,51 @@ function Sparkline({ data = [], color = CHART_SERIES.primary, gradId }) {
   );
 }
 
+const KPI_HINTS = {
+  earnings: 'Money your ads earned',
+  revenue: 'Money your ads earned',
+  impressions: 'Times ads were shown',
+  clicks: 'Times visitors clicked an ad',
+  ecpm: 'Earnings per 1,000 ads shown',
+  ctr: 'Share of ads that were clicked',
+  rpm: 'Earnings per 1,000 page views',
+  'page rpm': 'Earnings per 1,000 page views',
+  'page views': 'Times your pages were opened',
+  pageviews: 'Times your pages were opened',
+  requests: 'Times an ad was asked for',
+  'match rate': 'Share of requests that got an ad',
+  'fill rate': 'Share of requests that got an ad',
+  viewability: 'Ads that were actually seen',
+  'active view': 'Ads that were actually seen',
+  'cost per click': 'Average earnings per click',
+  cpc: 'Average earnings per click',
+};
+function kpiHint(kpi) {
+  if (kpi.hint) return kpi.hint;
+  const k = String(kpi.key || '').toLowerCase();
+  const l = String(kpi.label || '').toLowerCase();
+  return KPI_HINTS[k] || KPI_HINTS[l] || '';
+}
+
 export default function ProductKpiStrip({
   kpis = [],
   currency = 'USD',
   accentColor = CHART_SERIES.primary,
   compareLabel = 'vs prior',
+  loading = false,
 }) {
   return (
-    <div className="gam-overview-card product-kpi-overview">
+    <div className={`gam-overview-card product-kpi-overview${loading ? ' is-loading' : ''}`} aria-busy={loading || undefined}>
       <div className="gam-overview-metrics">
         {kpis.map((kpi) => (
           <div key={kpi.key} className="gam-overview-metric kpi-tile">
             <span className="gam-overview-metric-value">
-              {formatValue(kpi.value, kpi.format, currency)}
+              <CountUp>{formatValue(kpi.value, kpi.format, currency)}</CountUp>
             </span>
-            <span className="gam-overview-metric-label">{kpi.label}</span>
+            <span className="gam-overview-metric-label">{kpi.label}<InfoTip term={kpi.label} /></span>
+            {kpiHint(kpi) ? <span className="gam-overview-metric-hint">{kpiHint(kpi)}</span> : null}
             <Delta change={kpi.change} compareLabel={compareLabel} />
-            <Sparkline data={kpi.spark || []} color={accentColor} gradId={kpi.key} />
+            {!loading && <Sparkline data={kpi.spark || []} color={accentColor} gradId={kpi.key} />}
           </div>
         ))}
       </div>

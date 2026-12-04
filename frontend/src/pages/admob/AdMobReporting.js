@@ -79,8 +79,8 @@ export default function AdMobReporting() {
       <PageHeader
         title="AdMob Reporting"
         subtitle={isAdmin
-          ? 'Core filters plus optional ad unit, ad source & mediation filters — pick a breakdown dimension'
-          : 'Earnings for your assigned apps — filter and pick a breakdown dimension'}
+          ? 'Break earnings down by app, ad unit, country and more. Choose a breakdown, then press Apply Filter.'
+          : 'Earnings for your assigned apps. Choose a breakdown, then press Apply Filter.'}
         summary={report.filterSummary}
       >
         <GoogleSheetsButton />
@@ -137,7 +137,7 @@ export default function AdMobReporting() {
 
       <div className="filter-card" style={{ marginBottom: 14, padding: '12px 16px' }}>
         <div className="filter-field" style={{ maxWidth: 220 }}>
-          <label htmlFor="admob-dim">Breakdown</label>
+          <label htmlFor="admob-dim">Show results broken down by</label>
           <select
             id="admob-dim"
             value={tableDim}
@@ -151,7 +151,7 @@ export default function AdMobReporting() {
         </div>
         {report.compareLabel ? (
           <p className="gam-filter-toolbar-note" style={{ marginTop: 8 }}>
-            KPI deltas use {report.compareLabel}
+            Change shown {report.compareLabel}
           </p>
         ) : null}
       </div>

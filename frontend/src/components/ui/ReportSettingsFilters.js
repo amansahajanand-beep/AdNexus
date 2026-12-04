@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import FilterHint from './FilterHint';
 import {
   REPORT_SETTINGS_OPTIONS,
   DEFAULT_REPORT_SETTINGS,
@@ -41,14 +42,16 @@ export default function ReportSettingsFilters({
 
   return (
     <div className="gam-report-settings">
-      <div className="filter-section-head">
-        <span className="filter-section-title">Report settings</span>
-        <span className="filter-section-hint">Date, currency, timezone &amp; run type</span>
+      <div className="filter-section-head rpt-step-head">
+        <span className="rpt-step-badge" aria-hidden>1</span>
+        <span className="filter-section-title">Choose dates</span>
+        <span className="filter-section-hint">Which days should the report cover? You can also set currency and layout.</span>
       </div>
       <div className="filter-grid">
         {!dateFilterLocked && visiblePresets.length > 0 && (
           <div className="filter-field filter-field-wide">
             <label>Date range</label>
+          <FilterHint label="Date range" />
             <div className="preset-pills">
               {visiblePresets.map((p) => {
                 const presetDisabled = disabled
@@ -102,7 +105,8 @@ export default function ReportSettingsFilters({
         )}
 
         <div className="filter-field">
-          <label>Run report as</label>
+          <label>Report layout</label>
+          <FilterHint label="Run report as" />
           <select
             value={settings.runType}
             disabled={disabled}
@@ -116,6 +120,7 @@ export default function ReportSettingsFilters({
 
         <div className="filter-field">
           <label>Currency</label>
+          <FilterHint label="Currency" />
           <select
             value={settings.currency}
             disabled={disabled}
@@ -129,6 +134,7 @@ export default function ReportSettingsFilters({
 
         <div className="filter-field">
           <label>Ad unit view</label>
+          <FilterHint label="Ad unit view" />
           <select
             value={settings.adUnitView}
             disabled={disabled}

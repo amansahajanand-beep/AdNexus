@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import clsx from 'clsx';
 
 /** Collapsed preview height (~3 chip rows) before “Show more”. */
 const COLLAPSED_MAX_HEIGHT = 96;
@@ -11,6 +13,7 @@ export default function FilterChips({
   chips = [],
   onRemove,
   onAddFilter,
+  onClearAll,
   expanded = false,
   onToggleExpand,
   title = 'Applied filters',
@@ -45,9 +48,14 @@ export default function FilterChips({
   const renderChip = (chip) => {
     const removable = onRemove && chip.removable !== false;
     return (
-      <span
+      <motion.span
         key={chip.id}
-        className={`filter-chip ${removable ? 'removable' : 'static'} ${chipVariant ? `filter-chip-${chipVariant}` : ''}`}
+        className={clsx('filter-chip', removable ? 'removable' : 'static', chipVariant && `filter-chip-${chipVariant}`)}
+        layout
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.9 }}
+        transition={{ duration: 0.15 }}
       >
         <span className="filter-chip-cat">{chip.category}</span>
         <span className="filter-chip-val" title={chip.title || chip.label}>{chip.label}</span>
@@ -61,14 +69,19 @@ export default function FilterChips({
             <span aria-hidden>×</span>
           </button>
         )}
-      </span>
+      </motion.span>
     );
   };
 
   return (
     <div className="filter-chips-bar">
       <div className="filter-chips-head">
-        <span className="filter-chips-label">{title}</span>
+        <span className="filter-chips-label">{title}<span className="filter-chips-count" aria-label={`${chips.length} applied`}>{chips.length}</span></span>
+        {onClearAll && (
+          <button type="button" className="filter-clear-all" onClick={onClearAll} title="Remove every filter and return to the default dates">
+            Clear all
+          </button>
+        )}
         {onAddFilter && (
           <button type="button" className="filter-add-btn" onClick={onAddFilter}>
             <span className="filter-add-icon" aria-hidden>+</span>
@@ -78,9 +91,11 @@ export default function FilterChips({
       </div>
       <div
         ref={listRef}
-        className={`filter-chips-list ${expanded ? 'expanded' : 'collapsed'}`}
+        className={clsx('filter-chips-list', expanded ? 'expanded' : 'collapsed')}
       >
-        {chips.map(renderChip)}
+        <AnimatePresence>
+          {chips.map(renderChip)}
+        </AnimatePresence>
       </div>
       {showToggle && onToggleExpand && (
         <button type="button" className="filter-show-toggle" onClick={onToggleExpand}>

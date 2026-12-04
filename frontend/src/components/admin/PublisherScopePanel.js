@@ -182,81 +182,93 @@ export default function PublisherScopePanel({ product, value, onChange }) {
   const loading = !catalog && !error;
 
   return (
-    <div className="permissions-panel">
-      <div className="ui-field">
-        <span className="ui-field-label">{cfg.accountsLabel}</span>
-        <p className="form-note">{cfg.accountsNote}</p>
-        {error ? <p className="form-error">{error}</p> : null}
-        <DomainSelector
-          domains={accountOptions}
-          selected={scope.accountIds}
-          onChange={(ids) => set({ accountIds: ids })}
-          loading={loading}
-          selectAllLabel="Select all publishers"
-          searchPlaceholder="Search publisher…"
-          emptyLabel={cfg.emptyAccounts}
-          itemLabel="publishers"
-        />
-      </div>
-
-      {scope.accountIds.length > 0 && (
-        <>
+    <details className="admin-collapse">
+      <summary className="admin-collapse-summary">
+        <span className="admin-collapse-summary-main">
+          <span className="admin-collapse-chevron" aria-hidden>▸</span>
+          <span className="admin-collapse-title ui-field-label">{cfg.accountsLabel}</span>
+        </span>
+        {scope.accountIds.length > 0 && (
+          <span className="admin-collapse-badge">{scope.accountIds.length} publisher{scope.accountIds.length === 1 ? '' : 's'} selected</span>
+        )}
+      </summary>
+      <div className="admin-collapse-body">
+        <div className="permissions-panel">
           <div className="ui-field">
-            <span className="ui-field-label">{cfg.items.title}</span>
-            <p className="form-note">{cfg.scopeNote}</p>
+            <p className="form-note">{cfg.accountsNote}</p>
+            {error ? <p className="form-error">{error}</p> : null}
             <DomainSelector
-              domains={itemOptions}
-              selected={scope[itemKey] || []}
-              onChange={(ids) => set({ [itemKey]: ids })}
+              domains={accountOptions}
+              selected={scope.accountIds}
+              onChange={(ids) => set({ accountIds: ids })}
               loading={loading}
-              selectAllLabel={cfg.items.select}
-              searchPlaceholder={cfg.items.search}
-              emptyLabel={cfg.items.empty}
-              itemLabel={cfg.items.noun}
+              selectAllLabel="Select all publishers"
+              searchPlaceholder="Search publisher…"
+              emptyLabel={cfg.emptyAccounts}
+              itemLabel="publishers"
             />
           </div>
 
-          {cfg.units ? (
-            <div className="ui-field">
-              <span className="ui-field-label">{cfg.units.title}</span>
-              <p className="form-note">{cfg.units.note}</p>
-              <DomainSelector
-                domains={unitOptions}
-                selected={scope[unitKey] || []}
-                onChange={(ids) => set({ [unitKey]: ids })}
-                loading={loading}
-                selectAllLabel="Select all ad units"
-                searchPlaceholder="Search ad unit…"
-                emptyLabel="No ad units synced yet"
-                itemLabel="ad units"
+          {scope.accountIds.length > 0 && (
+            <>
+              <div className="ui-field">
+                <span className="ui-field-label">{cfg.items.title}</span>
+                <p className="form-note">{cfg.scopeNote}</p>
+                <DomainSelector
+                  domains={itemOptions}
+                  selected={scope[itemKey] || []}
+                  onChange={(ids) => set({ [itemKey]: ids })}
+                  loading={loading}
+                  selectAllLabel={cfg.items.select}
+                  searchPlaceholder={cfg.items.search}
+                  emptyLabel={cfg.items.empty}
+                  itemLabel={cfg.items.noun}
+                />
+              </div>
+
+              {cfg.units ? (
+                <div className="ui-field">
+                  <span className="ui-field-label">{cfg.units.title}</span>
+                  <p className="form-note">{cfg.units.note}</p>
+                  <DomainSelector
+                    domains={unitOptions}
+                    selected={scope[unitKey] || []}
+                    onChange={(ids) => set({ [unitKey]: ids })}
+                    loading={loading}
+                    selectAllLabel="Select all ad units"
+                    searchPlaceholder="Search ad unit…"
+                    emptyLabel="No ad units synced yet"
+                    itemLabel="ad units"
+                  />
+                </div>
+              ) : null}
+
+              <ToggleGroup
+                title={`${cfg.name} — allowed filters & breakdowns`}
+                note={cfg.filtersNote}
+                options={Object.entries(cfg.filters)}
+                selected={scope.filters || []}
+                onToggle={toggleIn('filters', Object.keys(cfg.filters))}
               />
-            </div>
-          ) : null}
 
-          <ToggleGroup
-            title={`${cfg.name} — allowed filters & breakdowns`}
-            note={cfg.filtersNote}
-            options={Object.entries(cfg.filters)}
-            selected={scope.filters || []}
-            onToggle={toggleIn('filters', Object.keys(cfg.filters))}
-          />
+              <ToggleGroup
+                title={`${cfg.name} — metrics`}
+                options={SCOPE_METRICS.map((m) => [m, cfg.metricLabels[m]])}
+                selected={scope.metrics || SCOPE_METRICS}
+                onToggle={toggleIn('metrics', SCOPE_METRICS)}
+              />
 
-          <ToggleGroup
-            title={`${cfg.name} — metrics`}
-            options={SCOPE_METRICS.map((m) => [m, cfg.metricLabels[m]])}
-            selected={scope.metrics || SCOPE_METRICS}
-            onToggle={toggleIn('metrics', SCOPE_METRICS)}
-          />
-
-          <ToggleGroup
-            title={`${cfg.name} — reports`}
-            note="Which pages the user can open and whether they can export tables."
-            options={SCOPE_REPORTS.map((r) => [r, REPORT_LABELS[r]])}
-            selected={scope.reports || SCOPE_REPORTS}
-            onToggle={toggleIn('reports', SCOPE_REPORTS)}
-          />
-        </>
-      )}
-    </div>
+              <ToggleGroup
+                title={`${cfg.name} — reports`}
+                note="Which pages the user can open and whether they can export tables."
+                options={SCOPE_REPORTS.map((r) => [r, REPORT_LABELS[r]])}
+                selected={scope.reports || SCOPE_REPORTS}
+                onToggle={toggleIn('reports', SCOPE_REPORTS)}
+              />
+            </>
+          )}
+        </div>
+      </div>
+    </details>
   );
 }

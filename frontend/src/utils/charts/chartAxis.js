@@ -169,7 +169,7 @@ export function dateAxisProps(pointCount, { isNarrow = false, dates = null, scro
     height: angled ? (isNarrow ? 64 : 52) : 28,
     tickMargin: angled ? 10 : 6,
     tickFormatter: (v) => formatDateTick(v, n),
-    tick: { fontSize: isNarrow ? 9 : 10, fill: '#5f6368' },
+    tick: { fontSize: isNarrow ? 9 : 10, fill: '#737B8C' },
     tickLine: false,
     axisLine: false,
   };

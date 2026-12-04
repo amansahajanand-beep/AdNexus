@@ -140,7 +140,7 @@ export default function AdMobRoi() {
     adsAccountIds: initialShare?.accountIds?.length ? initialShare.accountIds : null,
     apps: initialShare?.apps?.length ? initialShare.apps : null,
   }));
-  const [filtersOpen, setFiltersOpen] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [filterAdsAccountIds, setFilterAdsAccountIds] = useState(() => initialShare?.accountIds || []);
   const [filterApps, setFilterApps] = useState(() => initialShare?.apps || []);
 
@@ -563,7 +563,7 @@ export default function AdMobRoi() {
     <div className="dashboard-page reporting-page roi-page product-page--admob">
       <PageHeader
         title="AdMob ROI"
-        subtitle="Google Ads spend vs AdMob earnings per app — choose which Google Ads accounts count for each AdMob publisher"
+        subtitle="Compare Google Ads spend with AdMob earnings for each app. Choose which Google Ads accounts count for each publisher."
         summary={filterSummary}
       >
         <button type="button" className="btn-outline-action" onClick={syncSpend} disabled={syncing}>
@@ -650,8 +650,11 @@ export default function AdMobRoi() {
             onClick={() => setFiltersOpen((v) => !v)}
             aria-expanded={filtersOpen}
           >
-            ROI filters {filtersOpen ? '▾' : '▸'}
+            Filters {filtersOpen ? '▾' : '▸'}
           </button>
+          <span className="roi-filter-summary" title="Filters currently applied">
+            {filterSummary ? `Showing ${filterSummary}` : 'Showing default dates'}
+          </span>
           <div className="filter-actions filter-actions--desktop">
             <button
               type="button"
@@ -662,13 +665,13 @@ export default function AdMobRoi() {
             >
               ✓ Apply Filter
             </button>
-            <button type="button" className="btn-reset" onClick={reset}>↺ Reset</button>
+            <button type="button" className="btn-reset" title="Clear every filter and return to the default dates" onClick={reset}>↺ Clear all</button>
           </div>
         </div>
 
         {filtersOpen && (
           <div className="gam-report-settings">
-            <RoiFilterSection title="Date range" subtitle="Same presets as Dashboard and Reporting">
+            <RoiFilterSection title="Date range" subtitle="Choose the days you want to look at">
               <RoiFilterRow icon="calendar" label="Period">
                 <div className="roi-filter-date-toolbar">
                   <div className="dash-date-display">

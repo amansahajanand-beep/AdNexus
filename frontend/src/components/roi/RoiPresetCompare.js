@@ -139,7 +139,7 @@ export default function RoiPresetCompare({
     return [
       {
         key: 'spend',
-        label: 'Spend',
+        label: 'Ad spend',
         a: formatRoiMoneyCompact(spendA, currency),
         aTitle: formatRoiMoney(spendA, currency),
         b: formatRoiMoneyCompact(spendB, currency),
@@ -149,7 +149,7 @@ export default function RoiPresetCompare({
       },
       {
         key: 'earn',
-        label: 'Earn',
+        label: 'Earnings',
         a: formatRoiMoneyCompact(earnA, currency),
         aTitle: formatRoiMoney(earnA, currency),
         b: formatRoiMoneyCompact(earnB, currency),
@@ -171,7 +171,7 @@ export default function RoiPresetCompare({
       },
       {
         key: 'roi',
-        label: 'ROI',
+        label: 'ROI (return on spend)',
         a: formatRoiPct(roiA),
         aTone: roiToneClass(roiA),
         b: formatRoiPct(roiB),

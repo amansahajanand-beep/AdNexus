@@ -125,6 +125,10 @@ export default function AiReport() {
     return (
       <div className="dashboard-page">
         <PageHeader title="Weekly report" subtitle="AI features are turned off for this account." />
+        <div className="ai-off-card">
+          <p className="ai-off-title">Weekly AI report is not available</p>
+          <p className="ai-off-text">An administrator can switch AI on under <strong>Admin &rarr; AI</strong>. Until then you can keep using Dashboard, Reporting and ROI as usual.</p>
+        </div>
       </div>
     );
   }

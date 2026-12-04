@@ -20,12 +20,21 @@ export function ProductChartsSkeleton() {
   );
 }
 
-export function ProductEmptyState({ productLabel = 'Product' }) {
+export function ProductEmptyState({
+  productLabel = 'Product',
+  title,
+  hint,
+  actionLabel,
+  onAction,
+}) {
   return (
     <div className="gam-report-empty" role="status">
       <div className="gam-report-empty-icon" aria-hidden="true"><EmptyIcon size={40} /></div>
-      <p className="gam-report-empty-title">No {productLabel} data for this period</p>
-      <p className="gam-report-empty-hint">Try a different date range or check that the account has synced.</p>
+      <p className="gam-report-empty-title">{title || `No ${productLabel} data for this period`}</p>
+      <p className="gam-report-empty-hint">{hint || 'Try a different date range or check that the account has synced.'}</p>
+      {actionLabel && onAction ? (
+        <button type="button" className="gam-report-empty-action" onClick={onAction}>{actionLabel}</button>
+      ) : null}
     </div>
   );
 }

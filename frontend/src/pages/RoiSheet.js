@@ -217,11 +217,12 @@ export default function RoiSheet() {
 
   if (!sheet) {
     return (
-      <div className="presets-detail-empty" role="status">
-        <div className="warn-card-title">Sheet not found</div>
-        <p className="form-note" style={{ margin: '8px 0 0' }}>
-          This sheet was removed or belongs to another user. <Link to="/roi">Back to ROI</Link>
+      <div className="presets-detail-empty roi-sheet-missing" role="status">
+        <div className="warn-card-title">We could not find this sheet</div>
+        <p className="form-note" style={{ margin: "8px 0 16px" }}>
+          It may have been removed, or it belongs to another user.
         </p>
+        <Link className="btn-outline-action" to="/roi">Go back to ROI</Link>
       </div>
     );
   }

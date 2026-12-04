@@ -6,7 +6,11 @@ import {
   PieChart, Pie, Cell, Legend, BarChart, Bar,
   LineChart, Line, ComposedChart,
 } from 'recharts';
-import { reportsAPI } from '../utils/api';
+import { reportsAPI, roiAPI } from '../utils/api';
+import DashboardFinanceKpis from '../components/dashboard/DashboardFinanceKpis';
+import RevenueVsSpendChart from '../components/dashboard/RevenueVsSpendChart';
+import TopDomainsByRevenue from '../components/dashboard/TopDomainsByRevenue';
+import TopAppsByProfit from '../components/dashboard/TopAppsByProfit';
 import { useAuth } from '../store/useAuth';
 import TimezoneSwitcher from '../components/ui/TimezoneSwitcher';
 import {
@@ -32,13 +36,12 @@ import {
 import AccessRestricted from '../components/ui/AccessRestricted';
 import MultiSelect from '../components/ui/MultiSelect';
 import FilterChips from '../components/ui/FilterChips';
-import GamOverviewCard from '../components/ui/GamOverviewCard';
+import FilterHint from '../components/ui/FilterHint';
 import InsightsStrip from '../components/ui/InsightsStrip';
 import PageHeader from '../components/ui/PageHeader';
 import { EmptyIcon, FilterFieldIcon } from '../components/ui/Icon';
 import ChartHeader from '../components/ui/ChartHeader';
 import ChartExportButton from '../components/ui/ChartExportButton';
-import OnboardingGuide from '../components/ui/OnboardingGuide';
 import DataFreshness from '../components/ui/DataFreshness';
 import ThresholdAlertBanner from '../components/ui/ThresholdAlertBanner';
 import { useReportHotkeys } from '../hooks/useReportHotkeys';
@@ -52,17 +55,13 @@ import {
   resolveCompareRange,
   compareLabelFor,
 } from '../utils/periodCompare';
-import { evaluateRevenueDropThreshold } from '../utils/thresholdAlerts';
+import { evaluateRevenueDropThreshold, evaluateRoiThresholds } from '../utils/thresholdAlerts';
 import { getLastPageFilters, saveLastPageFilters, clearLastPageFilters, LAST_FILTER_PAGES } from '../utils/lastPageFilters';
 import {
-  DASH_CHARTS,
-  loadHiddenDashCharts,
-  saveHiddenDashCharts,
   loadComparePrefs,
   saveComparePrefs,
 } from '../utils/dashCharts';
 import CompareRangeBar from '../components/ui/CompareRangeBar';
-import ChartVisibilityMenu from '../components/ui/ChartVisibilityMenu';
 import { encodeReportShare, parseReportShare, copyReportLink } from '../utils/reportShare';
 import { DATE_PRESETS } from '../utils/gamReportCatalog';
 import { buildFilterDropdownOptions } from '../utils/catalogOptions';
@@ -71,7 +70,6 @@ import { normalizeInventorySelections, slimFiltersForPersist, isAllSelection, AL
 import { saveReportPage } from '../store/slices/reportSlice';
 import { isReportCacheFresh, slimDetailForCache } from '../hooks/useReportPageCache';
 import { useMedia } from '../hooks/useMedia';
-import DynamicReportTable from '../components/ui/DynamicReportTable';
 import {
   formatAxisMoney,
   formatAxisNumber,
@@ -124,6 +122,7 @@ import {
   CHART_AXIS_TICK,
   CHART_TOOLTIP_STYLE,
 } from '../utils/chartTheme';
+import DonutCenter from '../components/ui/DonutCenter';
 
 const SHARE_COLORS = CHART_COLORS;
 
@@ -166,6 +165,11 @@ function toNumber(v) {
   return Number.isFinite(n) ? n : 0;
 }
 
+function normalizeCountry(v) {
+  if (v == null || v === '') return [];
+  return Array.isArray(v) ? v.filter(Boolean) : [v];
+}
+
 function summaryHasMetrics(summary) {
   return (toNumber(summary?.impressions) > 0) || (toNumber(summary?.revenue) > 0);
 }
@@ -194,6 +198,7 @@ function inventoryQueryFromApplied(applied, { expandAll = false, assignedScope =
     site: n.site || [],
     domainName: n.domainName || [],
     domainId: n.domainId || [],
+    country: Array.isArray(applied?.country) ? applied.country.filter(Boolean) : [],
   };
 }
 
@@ -208,6 +213,7 @@ function priorQueryKey(startDate, endDate, applied, compareStart, compareEnd, no
     (inv.site || []).join(','),
     (inv.domainName || []).join(','),
     (inv.domainId || []).join(','),
+    (inv.country || []).join(','),
   ].join('|');
 }
 
@@ -535,6 +541,13 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
   const [site, setSite] = useState(() => (
     saved?.site ?? invDraft.site
   ));
+  const [country, setCountry] = useState(() => normalizeCountry(saved?.country));
+  const [countryOptions, setCountryOptions] = useState([]);
+  const [countryLoading, setCountryLoading] = useState(true);
+  const countryMultiOptions = useMemo(
+    () => countryOptions.map((c) => ({ value: String(c.id), label: c.name })),
+    [countryOptions]
+  );
   const [catalog, setCatalog] = useState([]);
   const [catalogLists, setCatalogLists] = useState({ domainRoots: [], siteHosts: [], sitesByDomain: {}, adUnitsByHost: {}, appIds: [] });
   const [noDomainsAssigned, setNoDomainsAssigned] = useState(false);
@@ -575,6 +588,12 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
   const activeClientId = mergeCacheKey || viewClientId || user?.clientId || null;
   const overviewClientId = activeClientId;
   const tableClientId = activeClientId;
+  // ROI (/roi/summary) has no merged-network view of its own today — show it only for a
+  // single resolved network, same guard the existing overview/table calls already use.
+  const isMultiNetworkView = Boolean(mergeIds?.length);
+  const roiClientId = overviewClientId && !String(overviewClientId).startsWith('merge:')
+    ? overviewClientId
+    : null;
   const overviewCacheRef = useRef(new Map());
   const detailCacheRef = useRef(new Map());
 
@@ -592,11 +611,25 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
     return Boolean(canGenerate);
   });
   const [error, setError] = useState(null);
+  // Finance KPIs (Spend/Profit/ROI) and Top Apps by Profit — fed by the existing /roi/summary
+  // endpoint, independent of the GAM overview/detail fetches above.
+  const [roiSummary, setRoiSummary] = useState(null);
+  const [roiPrevSummary, setRoiPrevSummary] = useState(null);
+  const [roiBreakdown, setRoiBreakdown] = useState(null);
+  const [roiLoading, setRoiLoading] = useState(false);
+  const [roiBreakdownLoading, setRoiBreakdownLoading] = useState(false);
+  const [roiFetchFailed, setRoiFetchFailed] = useState(false);
   const [page, setPage] = useState(() => saved?.page ?? 1);
   const [search, setSearch] = useState(() => saved?.search ?? '');
   const [lastUpdated, setLastUpdated] = useState(() => saved?.lastUpdated ?? null);
   const [fetchedAt, setFetchedAt] = useState(() => saved?.fetchedAt ?? null);
-  const [breakdownOpen, setBreakdownOpen] = useState(() => saved?.breakdownOpen ?? true);
+  // More Filters (Ad Unit / App) disclosure — collapsed by default, mirrors Reporting's pattern.
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(() => saved?.breakdownOpen ?? false);
+  // Auto-reveal once Ad Unit / App already hold a selection (assigned scope, saved filter,
+  // recent filter, or restored session) so it's never hidden-but-active.
+  useEffect(() => {
+    if (domainName?.length || domainId?.length) setMoreFiltersOpen(true);
+  }, [domainName, domainId]);
   const [chipsExpanded, setChipsExpanded] = useState(false);
   const [slowDetail, setSlowDetail] = useState(false);
   const [tableDensity, setTableDensity] = useState(() => {
@@ -610,7 +643,6 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
   const [compareMode, setCompareMode] = useState(() => loadComparePrefs(user?.id).mode);
   const [compareStart, setCompareStart] = useState(() => loadComparePrefs(user?.id).startDate);
   const [compareEnd, setCompareEnd] = useState(() => loadComparePrefs(user?.id).endDate);
-  const [hiddenChartIds, setHiddenChartIds] = useState(() => loadHiddenDashCharts(user?.id));
   const [recentFilters, setRecentFilters] = useState(() => getRecentFilters(user?.id));
   const isNarrow = useMedia('(max-width: 768px)');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(true);
@@ -655,7 +687,6 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
     setCompareMode(prefs.mode);
     setCompareStart(prefs.startDate);
     setCompareEnd(prefs.endDate);
-    setHiddenChartIds(loadHiddenDashCharts(user?.id));
   }, [user?.id]);
 
   useEffect(() => {
@@ -664,8 +695,7 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
       return;
     }
     saveComparePrefs(user?.id, { mode: compareMode, startDate: compareStart, endDate: compareEnd });
-    saveHiddenDashCharts(user?.id, hiddenChartIds);
-  }, [user?.id, compareMode, compareStart, compareEnd, hiddenChartIds]);
+  }, [user?.id, compareMode, compareStart, compareEnd]);
 
   useEffect(() => {
     try {
@@ -817,15 +847,16 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
       endDate: appliedSnapshot?.endDate ?? endDate,
       fallback: todayInit,
     });
+    const countryList = Array.isArray(appliedSnapshot?.country) ? appliedSnapshot.country.filter(Boolean) : [];
     if (!filterAppliedSnapshot || !hasInventoryFilterSelection(appliedSnapshot)) {
-      return dates;
+      return countryList.length ? { ...dates, country: countryList } : dates;
     }
     const normalized = normalizeInventorySelections(appliedSnapshot || {}, {}, scopedNormOpts);
     const { domain, site, domainName, domainId } = normalized;
-    if (!domain?.length && !site?.length && !domainName?.length && !domainId?.length) {
+    if (!domain?.length && !site?.length && !domainName?.length && !domainId?.length && !countryList.length) {
       return dates;
     }
-    return { ...dates, domain, site, domainName, domainId };
+    return { ...dates, domain, site, domainName, domainId, ...(countryList.length ? { country: countryList } : {}) };
   }, [preset, startDate, endDate, todayInit, scopedNormOpts]);
 
   // Overview KPIs: full assigned scope by default; after Apply Filter, same inventory filters as chart/table.
@@ -1288,6 +1319,66 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
   // Intentionally omit overview summary numbers — they were recreating this effect in a loop.
   }, [canGenerate, compareKey, dateRestriction, overviewClientId, tableClientId, mergeIds]);
 
+  // Current-period ROI summary + breakdown (existing /roi/summary endpoint, unchanged).
+  // countryTargetBreakdown feeds Top Apps by Profit; countryTargetDailyBreakdown feeds the
+  // Revenue vs Ad Spend chart's real daily spend line — both already returned today.
+  const roiStart = applied?.startDate || startDate;
+  const roiEnd = applied?.endDate || endDate;
+  useEffect(() => {
+    if (!canGenerate || isMultiNetworkView || !roiStart || !roiEnd) {
+      setRoiSummary(null);
+      setRoiBreakdown(null);
+      setRoiLoading(false);
+      setRoiBreakdownLoading(false);
+      return undefined;
+    }
+    let cancelled = false;
+    const headerCfg = roiClientId ? { headers: { 'X-Gam-Client-Id': String(roiClientId) } } : undefined;
+    setRoiLoading(true);
+    setRoiBreakdownLoading(true);
+    setRoiFetchFailed(false);
+    roiAPI.summary({ start: roiStart, end: roiEnd, targetType: 'all', summaryOnly: '1' }, headerCfg)
+      .then((res) => { if (!cancelled) setRoiSummary(res?.summary || null); })
+      .catch((err) => {
+        if (cancelled || err?.code === 'ERR_CANCELED') return;
+        logErrorForDebug(err, 'Dashboard ROI summary');
+        setRoiSummary(null);
+        setRoiFetchFailed(true);
+      })
+      .finally(() => { if (!cancelled) setRoiLoading(false); });
+    roiAPI.summary({ start: roiStart, end: roiEnd, targetType: 'all', breakdownOnly: '1' }, headerCfg)
+      .then((res) => { if (!cancelled) setRoiBreakdown(res || null); })
+      .catch((err) => {
+        if (cancelled || err?.code === 'ERR_CANCELED') return;
+        logErrorForDebug(err, 'Dashboard ROI breakdown');
+        setRoiBreakdown(null);
+      })
+      .finally(() => { if (!cancelled) setRoiBreakdownLoading(false); });
+    return () => { cancelled = true; };
+  }, [canGenerate, isMultiNetworkView, roiStart, roiEnd, roiClientId]);
+
+  // Prior-period ROI summary, for the Spend/Profit/ROI KPI deltas — uses the exact same
+  // compareRange the rest of the Dashboard already computes, so every delta on the page
+  // compares against the same window.
+  useEffect(() => {
+    if (!canGenerate || isMultiNetworkView) { setRoiPrevSummary(null); return undefined; }
+    if (!compareRange || !isPeriodAllowed(compareRange, dateRestriction)) {
+      setRoiPrevSummary(null);
+      return undefined;
+    }
+    let cancelled = false;
+    const headerCfg = roiClientId ? { headers: { 'X-Gam-Client-Id': String(roiClientId) } } : undefined;
+    roiAPI.summary({
+      start: compareRange.startDate,
+      end: compareRange.endDate,
+      targetType: 'all',
+      summaryOnly: '1',
+    }, headerCfg)
+      .then((res) => { if (!cancelled) setRoiPrevSummary(res?.summary || null); })
+      .catch(() => { if (!cancelled) setRoiPrevSummary(null); });
+    return () => { cancelled = true; };
+  }, [canGenerate, isMultiNetworkView, compareRange, dateRestriction, roiClientId]);
+
   useEffect(() => {
     if (!overviewData && !detailData) return;
     if (!canGenerate && !overviewData) return;
@@ -1319,14 +1410,14 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
         ...slimDraft,
         search,
         page,
-        breakdownOpen,
+        breakdownOpen: moreFiltersOpen,
         chipsExpanded,
       },
     }));
   }, [
     dispatch, user?.id, user?.clientId, applied, filterApplied, overviewData, detailData, catalog, fetchedAt, lastUpdated,
     preset, startDate, endDate, domain, site, domainName, domainId,
-    search, page, breakdownOpen, chipsExpanded, canGenerate,
+    search, page, moreFiltersOpen, chipsExpanded, canGenerate,
   ]);
 
   const applyCatalogResponse = useCallback((res) => {
@@ -1368,6 +1459,15 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
     setCatalogLists({ domainRoots: [], siteHosts: [], sitesByDomain: {}, adUnitsByHost: {}, appIds: [] });
     loadCatalog(true);
   }, [canGenerate, user?.clientId, activeClientId, filterVisibility.isScopedUser]);
+
+  // Lightweight country list for the Advanced Filters country picker (same endpoint Reporting uses).
+  useEffect(() => {
+    if (!canGenerate) return;
+    reportsAPI.getCountries()
+      .then((list) => setCountryOptions(Array.isArray(list) ? list : []))
+      .catch(() => setCountryOptions([]))
+      .finally(() => setCountryLoading(false));
+  }, [canGenerate]);
 
   const selections = useMemo(
     () => ({
@@ -1448,7 +1548,6 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
     if (p === 'custom') {
       setStartDate('');
       setEndDate('');
-      setBreakdownOpen(true);
       loadCatalog(true);
       return;
     }
@@ -1484,25 +1583,27 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
       site,
       domainName,
       domainId,
-      country: [],
+      country,
     });
     setRecentFilters(saveRecentFilter(snapshot, user?.id));
-  }, [preset, startDate, endDate, domain, site, domainName, domainId, user?.id]);
+  }, [preset, startDate, endDate, domain, site, domainName, domainId, country, user?.id]);
 
   const getSavedFilterSnapshot = useCallback(() => slimFiltersForPersist({
     domain,
     site,
     domainName,
     domainId,
-  }), [domain, site, domainName, domainId]);
+    country,
+  }), [domain, site, domainName, domainId, country]);
 
   const getPresetSnapshot = useCallback(() => filtersOnlySnapshot({
     domain: applied?.domain || domain,
     site: applied?.site || site,
     domainName: applied?.domainName || domainName,
     domainId: applied?.domainId || domainId,
+    country: applied?.country || country,
   }), [
-    applied, domain, site, domainName, domainId,
+    applied, domain, site, domainName, domainId, country,
   ]);
 
   const handleApplySavedFilter = useCallback((snapshot) => {
@@ -1510,13 +1611,14 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
     const nextSite = snapshot.site || [];
     const nextDomainName = snapshot.domainName || [];
     const nextDomainId = snapshot.domainId || [];
+    const nextCountry = normalizeCountry(snapshot.country);
     setDomain(nextDomain);
     setSite(nextSite);
     setDomainName(nextDomainName);
     setDomainId(nextDomainId);
+    setCountry(nextCountry);
     setPage(1);
     setChipsExpanded(false);
-    setBreakdownOpen(true);
     setOverviewData(null);
     setDetailData(null);
     // Keep the user's current date range — saved filters never restore dates.
@@ -1528,6 +1630,7 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
       site: nextSite,
       domainName: nextDomainName,
       domainId: nextDomainId,
+      country: nextCountry,
     }));
     setFilterApplied(true);
   }, [startDate, endDate]);
@@ -1561,7 +1664,7 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
         domainId: scoped.domainId || [],
       };
     }
-    const nextApplied = { ...dates, ...nextInv };
+    const nextApplied = { ...dates, ...nextInv, country };
     setApplied(nextApplied);
     setFilterApplied(true);
     persistRecentFilter();
@@ -1573,8 +1676,8 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
       site: nextInv.site,
       domainName: nextInv.domainName,
       domainId: nextInv.domainId,
+      country,
     }, user?.id);
-    setBreakdownOpen(true);
     setChipsExpanded(false);
     loadCatalog(true);
     const apiFilters = normalizeInventorySelections(nextApplied, {
@@ -1594,6 +1697,7 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
       site,
       domainName,
       domainId,
+      country,
     });
     setSearchParams(qs ? new URLSearchParams(qs) : {}, { replace: true });
     const rangeLabel = dates.startDate === dates.endDate
@@ -1604,21 +1708,21 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
 
   const appliedChips = useMemo(
     () => (filterApplied ? buildAppliedFilterChips(applied, {
+      countryOptions,
       domainOptions: domainRootOptions,
       siteOptions,
       adUnitOptions,
       appOptions,
     }) : []),
-    [filterApplied, applied, domainRootOptions, siteOptions, adUnitOptions, appOptions]
+    [filterApplied, applied, countryOptions, domainRootOptions, siteOptions, adUnitOptions, appOptions]
   );
 
+  const displayChips = useMemo(() => appliedChips.filter((c) => c.id !== 'date-range'), [appliedChips]);
+
   const handleAddFilter = useCallback(() => {
-    const needsReveal = !breakdownOpen || (isNarrow && !mobileFiltersOpen);
     setMobileFiltersOpen(true);
-    setBreakdownOpen(true);
-    loadCatalog(true);
     window.setTimeout(() => {
-      const section = document.getElementById('dash-inventory-filters');
+      const section = document.getElementById('dash-common-filters');
       if (!section) {
         filterPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
@@ -1629,8 +1733,8 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
         control.focus();
         control.click();
       }
-    }, needsReveal ? 120 : 0);
-  }, [breakdownOpen, isNarrow, mobileFiltersOpen, loadCatalog]);
+    }, isNarrow && !mobileFiltersOpen ? 120 : 0);
+  }, [isNarrow, mobileFiltersOpen]);
 
   const handleRemoveChip = useCallback((chip) => {
     if (chip.field === 'date') {
@@ -1644,8 +1748,9 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
       loadOverview(buildOverviewFiltersForState(nextApplied, filterApplied));
       return;
     }
-    const draft = { startDate, endDate, domain, site, domainName, domainId };
+    const draft = { startDate, endDate, domain, site, domainName, domainId, country };
     const { nextApplied, nextDraft } = removeFilterChip(applied, draft, chip, {
+      countryOptions,
       domainOptions: domainRootOptions,
       siteOptions,
       adUnitOptions,
@@ -1655,15 +1760,16 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
     setSite(nextDraft.site || []);
     setDomainName(nextDraft.domainName || []);
     setDomainId(nextDraft.domainId || []);
+    setCountry(nextDraft.country || []);
     setApplied(nextApplied);
     setOverviewData(null);
     if (!hasInventoryFilterSelection(nextApplied)) {
       loadOverview(buildOverviewFiltersForState(nextApplied, filterApplied));
     }
   }, [
-    startDate, endDate, domain, site, domainName, domainId, applied, user,
+    startDate, endDate, domain, site, domainName, domainId, country, applied, user,
     filterApplied, buildOverviewFiltersForState, loadOverview,
-    domainRootOptions, siteOptions, adUnitOptions, appOptions,
+    countryOptions, domainRootOptions, siteOptions, adUnitOptions, appOptions,
   ]);
 
   const reset = () => {
@@ -1675,6 +1781,7 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
       site,
       domainName,
       domainId,
+      country,
       applied,
       filterApplied,
     };
@@ -1686,8 +1793,9 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
     setDomainId([]);
     setDomain([]);
     setSite([]);
+    setCountry([]);
     setSearch('');
-    setBreakdownOpen(filterVisibility.isScopedUser);
+    setMoreFiltersOpen(false);
     setChipsExpanded(false);
     setFilterApplied(false);
     detailAbortRef.current?.abort();
@@ -2040,6 +2148,66 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
 
   const dailyWithEcpm = useMemo(() => withDailyEcpm(dailySeries), [dailySeries]);
 
+  // Currency safeguard: ROI's earn figure assumes the warehouse revenue is in the currency
+  // reported by /roi/summary (adsSpendCurrency / spendCurrency). If that ever disagrees with
+  // the currency the GAM overview is displaying Revenue in, do not combine them into one KPI
+  // row — show Spend/Profit/ROI as unavailable instead of a silently-wrong figure.
+  const roiCurrency = roiSummary?.adsSpendCurrency || roiBreakdown?.spendCurrency || null;
+  const roiCurrencyMismatch = Boolean(roiCurrency) && Boolean(currency)
+    && String(roiCurrency).toUpperCase() !== String(currency).toUpperCase();
+  const roiUnavailable = isMultiNetworkView || roiFetchFailed || roiCurrencyMismatch || !roiSummary;
+  const roiUnavailableReason = isMultiNetworkView
+    ? 'Not available when viewing multiple merged networks together.'
+    : roiCurrencyMismatch
+      ? `Revenue is shown in ${currency} but ROI data is in ${roiCurrency} — hidden to avoid a misleading combined figure.`
+      : roiFetchFailed
+        ? 'Could not load ROI data for this selection.'
+        : 'Not available for this selection.';
+
+  // Top Apps by Profit: aggregate the existing per-app, per-country breakdown rows into one
+  // row per app (sum across countries). "Profit" here is earn − ad spend only — other/general
+  // expenses aren't attributed to a single app in this data, so they're not subtracted here;
+  // the Net Profit KPI (which does include them) is the whole-account figure.
+  const roiAppRows = useMemo(() => {
+    const rows = roiBreakdown?.countryTargetBreakdown;
+    if (!Array.isArray(rows) || !rows.length) return [];
+    const byApp = new Map();
+    rows.forEach((r) => {
+      if (!r || r.targetType !== 'app' || !r.targetKey) return;
+      const cur = byApp.get(r.targetKey) || { targetKey: r.targetKey, adsSpend: 0, earn: 0 };
+      cur.adsSpend += Number(r.adsSpend) || 0;
+      cur.earn += Number(r.earn) || 0;
+      byApp.set(r.targetKey, cur);
+    });
+    return [...byApp.values()].map((r) => ({ ...r, profit: r.earn - r.adsSpend }));
+  }, [roiBreakdown]);
+
+  // Revenue vs Ad Spend: real daily ad spend, aggregated from the existing
+  // countryTargetDailyBreakdown rows — never a period total spread across days.
+  const roiDailySpendByDate = useMemo(() => {
+    const rows = roiBreakdown?.countryTargetDailyBreakdown;
+    if (!Array.isArray(rows) || !rows.length) return null;
+    const map = new Map();
+    rows.forEach((r) => {
+      if (!r?.date) return;
+      const prev = map.get(r.date) || 0;
+      map.set(r.date, prev + (Number(r.adsSpend) || 0) + (Number(r.otherExpenses) || 0));
+    });
+    return map;
+  }, [roiBreakdown]);
+
+  const revenueSpendSeries = useMemo(() => {
+    if (!roiDailySpendByDate) return [];
+    return dailySeries.map((d) => ({
+      date: d.date,
+      revenue: d.revenue,
+      spend: roiDailySpendByDate.get(d.date) || 0,
+    }));
+  }, [dailySeries, roiDailySpendByDate]);
+
+  const revenueSpendUnavailable = roiUnavailable || !roiDailySpendByDate;
+  const revenueSpendLoading = roiLoading || roiBreakdownLoading;
+
   const priorDailySeries = useMemo(() => {
     const trend = priorDetail?.trend || [];
     if (!Array.isArray(trend) || !trend.length) return [];
@@ -2100,6 +2268,7 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
   ]);
 
   const [thresholdBanners, setThresholdBanners] = useState([]);
+  const [roiThresholdBanners, setRoiThresholdBanners] = useState([]);
   const [dismissedAlerts, setDismissedAlerts] = useState(() => new Set());
 
   useEffect(() => {
@@ -2110,9 +2279,19 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
     setThresholdBanners(items);
   }, [overviewSummary?.revenueChange, compareLabel]);
 
+  // Reuse the same ROI threshold check Roi.js already runs (roiSpendPercent/roiExpensePercent
+  // below 0%) — not a separate implementation, just the existing function called a second time.
+  useEffect(() => {
+    if (!roiSummary || roiUnavailable) {
+      setRoiThresholdBanners([]);
+      return;
+    }
+    setRoiThresholdBanners(evaluateRoiThresholds(roiSummary));
+  }, [roiSummary, roiUnavailable]);
+
   const visibleThresholdBanners = useMemo(
-    () => thresholdBanners.filter((b) => !dismissedAlerts.has(b.id)),
-    [thresholdBanners, dismissedAlerts]
+    () => [...thresholdBanners, ...roiThresholdBanners].filter((b) => !dismissedAlerts.has(b.id)),
+    [thresholdBanners, roiThresholdBanners, dismissedAlerts]
   );
 
   const stickyKpis = useMemo(() => ([
@@ -2344,20 +2523,6 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
     customDatesIncomplete, startDate, endDate, presetLabel, hasInventoryFilter, applied,
   ]);
 
-  const chartOn = (id) => !hiddenChartIds.includes(id);
-  const hideChart = (id) => {
-    setHiddenChartIds((prev) => {
-      const next = prev.includes(id) ? prev : [...prev, id];
-      return next.length >= DASH_CHARTS.length ? prev : next;
-    });
-  };
-  const toggleChart = (id) => {
-    setHiddenChartIds((prev) => {
-      if (prev.includes(id)) return prev.filter((x) => x !== id);
-      const next = [...prev, id];
-      return next.length >= DASH_CHARTS.length ? prev : next;
-    });
-  };
   const handleCompareMode = (mode) => {
     setCompareMode(mode);
     if (mode === 'custom' && (!compareStart || !compareEnd)) {
@@ -2375,328 +2540,21 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
         title="Dashboard"
         subtitle={mergeIds?.length
           ? `Combined view across ${mergeIds.length} networks — your assigned inventory only`
-          : 'Network performance overview — charts load for the selected dates; inventory filters refine them'}
-        summary={filterSummary}
+          : 'See how much your network earned and how it is trending. Pick dates, then press Apply Filter.'}
       >
-        {canFilter && (
-          <>
-            <button type="button" className="btn-reset btn-copy-link" onClick={handleCopyLink}>
-              Copy link
-            </button>
-            <SavePresetButton
-              page={PRESET_PAGES.dashboard}
-              userId={user?.id}
-              getSnapshot={getPresetSnapshot}
-              disabled={!canFilter}
-            />
-          </>
-        )}
+        <DataFreshness
+          coverage={overviewData?.coverage}
+          networkInfo={networkInfo}
+          status={overviewData?.status}
+          className="dash-freshness"
+        />
       </PageHeader>
-      <DataFreshness
-        coverage={overviewData?.coverage}
-        networkInfo={networkInfo}
-        status={overviewData?.status}
-        className="dash-freshness"
-      />
-      {canGenerate && (
-        <CompareRangeBar
-          mode={compareMode}
-          onModeChange={handleCompareMode}
-          customStart={compareStart}
-          customEnd={compareEnd}
-          onCustomStart={(v) => setCompareStart(clampDateValue(v, dateRestriction))}
-          onCustomEnd={(v) => setCompareEnd(clampDateValue(v, dateRestriction))}
-          minDate={dateRestriction?.startDate}
-          maxDate={dateRestriction?.endDate}
-          disabled={!canFilter}
-        />
-      )}
-      {canGenerate && (
-        <OnboardingGuide
-          visible
-          onPickDates={() => {
-            setBreakdownOpen(true);
-            setMobileFiltersOpen(true);
-            filterPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }}
-          onApply={() => {
-            applyFilter();
-          }}
-        />
-      )}
       {dateRestriction && (
         <p className="form-note page-restriction-note">
           {dateFilterLocked
             ? `Data locked to: ${formatDateRestrictionLabel(dateRestriction)}`
             : `Allowed filter window: ${formatDateRestrictionLabel(dateRestriction)}`}
         </p>
-      )}
-
-      {canGenerate && (
-      <div className="filter-card dash-overview-shell" ref={filterPanelRef}>
-        <div className="dash-date-toolbar filter-card-head-sticky">
-          <div className="dash-date-display">
-            <span className="dash-date-label">{presetLabel}</span>
-            <span className="dash-date-range">
-              {customDatesIncomplete
-                ? 'Select start & end dates'
-                : (startDate && endDate
-                  ? (startDate !== endDate ? `${startDate} → ${endDate}` : startDate)
-                  : '…')}
-            </span>
-          </div>
-          <div className="filter-actions filter-actions--desktop">
-            <button className="btn-generate" onClick={applyFilter}
-              disabled={!canFilter}
-              title={!canFilter ? 'You do not have permission to apply filters' : ''}>✓ Apply Filter</button>
-            <SavedFiltersBar
-              page={SAVED_FILTERS_PAGES.dashboard}
-              userId={user?.id}
-              getSnapshot={getSavedFilterSnapshot}
-              onApply={handleApplySavedFilter}
-              canSave={canFilter}
-              disabled={!canFilter}
-            />
-            <button className="btn-reset" onClick={reset} disabled={!canFilter}>↺ Reset</button>
-          </div>
-        </div>
-
-        {isNarrow && (
-          <div className="filter-mobile-toggle-row">
-            <button
-              type="button"
-              className="filter-mobile-toggle"
-              aria-expanded={mobileFiltersOpen}
-              onClick={() => setMobileFiltersOpen((v) => !v)}
-            >
-              Filters{appliedChips.length ? ` (${appliedChips.length})` : ''} {mobileFiltersOpen ? '▴' : '▾'}
-            </button>
-            <button type="button" className="btn-reset btn-copy-link" onClick={handleCopyLink}>Copy link</button>
-            <SavePresetButton
-              page={PRESET_PAGES.dashboard}
-              userId={user?.id}
-              getSnapshot={getPresetSnapshot}
-              disabled={!canFilter}
-            />
-          </div>
-        )}
-
-        <div className={`filter-panel-body${!mobileFiltersOpen && isNarrow ? ' is-collapsed' : ''}`}>
-        {!dateFilterLocked && visiblePresets.length > 0 && (
-        <div className="preset-pills dash-preset-row">
-          {visiblePresets.map(p => {
-            const presetDisabled = !canFilter
-              || (dateRestriction && !isPresetAllowedForRestriction(p.id, dateRestriction));
-            return (
-            <button
-              key={p.id}
-              type="button"
-              className={`preset-pill ${preset === p.id ? 'active' : ''}`}
-              onClick={() => applyPreset(p.id)}
-              disabled={presetDisabled}
-              title={presetDisabled && dateRestriction
-                ? `Outside your allowed range (${formatDateRestrictionLabel(dateRestriction)})`
-                : ''}
-            >{p.label}</button>
-            );
-          })}
-        </div>
-        )}
-
-        {!dateFilterLocked && preset === 'custom' && (
-          <>
-            <div className="filter-grid dash-custom-dates">
-              <div className="filter-field">
-                <label>
-                  <FilterFieldIcon name="calendar" />
-                  Start Date
-                </label>
-                <input type="date" value={startDate}
-                  min={dateRestriction?.startDate}
-                  max={dateRestriction?.endDate && endDate
-                    ? (endDate < dateRestriction.endDate ? endDate : dateRestriction.endDate)
-                    : (endDate || dateRestriction?.endDate)}
-                  disabled={!canFilter || dateFilterLocked}
-                  onChange={e => {
-                    const v = clampDateValue(e.target.value, dateRestriction);
-                    setStartDate(v);
-                    setPreset('custom');
-                  }} />
-              </div>
-              <div className="filter-field">
-                <label>
-                  <FilterFieldIcon name="calendar" />
-                  End Date
-                </label>
-                <input type="date" value={endDate}
-                  min={dateRestriction?.startDate && startDate
-                    ? (startDate > dateRestriction.startDate ? startDate : dateRestriction.startDate)
-                    : (startDate || dateRestriction?.startDate)}
-                  max={dateRestriction?.endDate}
-                  disabled={!canFilter || dateFilterLocked}
-                  onChange={e => {
-                    const v = clampDateValue(e.target.value, dateRestriction);
-                    setEndDate(v);
-                    setPreset('custom');
-                  }} />
-              </div>
-            </div>
-            <div className="custom-range-hint">
-              Pick <strong>start</strong> and <strong>end</strong> dates, then click <strong>Apply Filter</strong> to load data.
-            </div>
-          </>
-        )}
-
-        {filterApplied && appliedChips.length > 0 && (
-          <FilterChips
-            chips={appliedChips}
-            expanded={chipsExpanded}
-            onToggleExpand={() => setChipsExpanded((v) => !v)}
-            onAddFilter={canFilter ? handleAddFilter : undefined}
-            onRemove={canFilter ? handleRemoveChip : undefined}
-            title="Applied filters"
-          />
-        )}
-
-        {recentFilters.length > 0 && (
-          <div className="dash-breakdown-section gam-report-breakdown-section" style={{ marginTop: 8 }}>
-            <div className="filter-section-divider" />
-            <div className="filter-section-head" style={{ marginBottom: 8 }}>
-              <span className="filter-section-title">Recently used filters</span>
-              <span className="filter-section-hint">Tap a saved set to reuse it</span>
-            </div>
-            <div className="preset-pills dash-preset-row">
-             {recentFilters.map((item) => (
-  <button
-    key={item.id}
-    type="button"
-    className="preset-pill recent-filter-pill"
-    onClick={() => {
-      const snapshot = applyRecentFilter(item.snapshot);
-
-      if (snapshot.startDate) setStartDate(snapshot.startDate);
-      if (snapshot.endDate) setEndDate(snapshot.endDate);
-      if (snapshot.preset) setPreset(snapshot.preset);
-      if (snapshot.domain) setDomain(snapshot.domain);
-      if (snapshot.site) setSite(snapshot.site);
-      if (snapshot.domainName) setDomainName(snapshot.domainName);
-      if (snapshot.domainId) setDomainId(snapshot.domainId);
-
-      setApplied({
-        ...applied,
-        ...snapshot,
-        startDate: snapshot.startDate || startDate,
-        endDate: snapshot.endDate || endDate,
-      });
-
-      setFilterApplied(true);
-    }}
-  >
-    <span className="recent-filter-label">{item.label}</span>
-
-    <span
-      className="recent-filter-close"
-      title="Remove filter"
-      onClick={(e) => {
-        e.stopPropagation();          // Don't apply the filter
-        setRecentFilters(removeRecentFilter(item.id, user?.id));
-      }}
-    >
-      ×
-    </span>
-  </button>
-))}
-            </div>
-          </div>
-        )}
-
-        {isNarrow && (
-          <div className="filter-actions filter-actions--mobile-inline" style={{ marginTop: 10 }}>
-            <SavedFiltersBar
-              page={SAVED_FILTERS_PAGES.dashboard}
-              userId={user?.id}
-              getSnapshot={getSavedFilterSnapshot}
-              onApply={handleApplySavedFilter}
-              canSave={canFilter}
-              disabled={!canFilter}
-            />
-          </div>
-        )}
-
-        {breakdownOpen && (
-          <div id="dash-inventory-filters" className="dash-breakdown-section gam-report-breakdown-section">
-            <div className="filter-section-divider" />
-            {showNoDomainsNote ? (
-              <NoDomainsAssignedNote />
-            ) : (
-            <>
-            <div className="filter-section-head" style={{ marginBottom: 12 }}>
-              <span className="filter-section-title">Inventory filters</span>
-              <span className="filter-section-hint">
-                {filterVisibility.isScopedUser
-                  ? 'Assigned inventory loads by default — narrow filters and Apply to refine'
-                  : 'Domain, site, ad unit, app & custom dates'}
-                {catalogBusy ? ' · Loading options…' : ''}
-              </span>
-            </div>
-            <div className="filter-grid">
-              {filterVisibility.showDomain && (
-              <div className="filter-field">
-                <label>
-                  <FilterFieldIcon name="domain" />
-                  Domain name
-                </label>
-                <MultiSelect options={domainRootOptions} value={domain} onChange={handleDomainChange}
-                  placeholder="Select domain names" disabled={!canFilter} loading={catalogBusy} />
-              </div>
-              )}
-              {filterVisibility.showSite && (
-              <div className="filter-field">
-                <label>
-                  <FilterFieldIcon name="sites" />
-                  Site (URL)
-                </label>
-                <MultiSelect options={siteOptions} value={site} onChange={handleSiteChange}
-                  placeholder="Select sites" disabled={!canFilter} loading={catalogBusy} />
-              </div>
-              )}
-              {filterVisibility.showAdUnit && (
-              <div className="filter-field">
-                <label>
-                  <FilterFieldIcon name="adunit" />
-                  Ad Unit
-                </label>
-                <MultiSelect options={adUnitOptions} value={domainName} onChange={handleAdUnitChange}
-                  placeholder="Select Ad Units" disabled={!canFilter} loading={catalogBusy} />
-              </div>
-              )}
-              {filterVisibility.showApp && (
-              <div className="filter-field">
-                <label>
-                  <FilterFieldIcon name="apps" />
-                  App ID
-                </label>
-                <MultiSelect options={appOptions} value={domainId} onChange={handleAppChange}
-                  placeholder="Select app IDs" disabled={!canFilter} loading={catalogBusy} />
-              </div>
-              )}
-            </div>
-            </>
-            )}
-          </div>
-        )}
-        </div>
-        {breakdownOpen && canFilter && (
-          <div className="filter-actions-foot">
-            <button className="btn-generate" onClick={applyFilter}
-              disabled={!canFilter}>✓ Apply Filter</button>
-            <button className="btn-reset" onClick={reset}>↺ Reset</button>
-          </div>
-        )}
-        {!canFilter && (
-          <p className="filter-locked-note">Filters are disabled for your account.</p>
-        )}
-      </div>
       )}
 
       {error && (
@@ -2711,35 +2569,17 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
 
       {!(hasInventoryFilter && !detailLoading && !hasFilteredReportData) && (
         <>
-          {isNarrow && !overviewCardLoading && (overviewSummary?.impressions != null || overviewSummary?.revenue != null) && (
-            <div className="kpi-sticky-strip" aria-label="Key metrics">
-              {stickyKpis.map((k) => {
-                const change = k.change;
-                const down = change != null && change < 0;
-                const val = k.money
-                  ? money(k.value, currency)
-                  : Number(k.value || 0).toLocaleString();
-                return (
-                  <div key={k.key} className="kpi-sticky-item">
-                    <span className="kpi-sticky-label">{k.label}</span>
-                    <span className="kpi-sticky-value">{val}</span>
-                    {change != null && (
-                      <span className={`kpi-sticky-delta ${down ? 'down' : 'up'}`}>
-                        {down ? '▼' : '▲'}{Math.abs(change).toFixed(0)}%
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
           <div className="dash-overview-row">
-            <GamOverviewCard
+            <DashboardFinanceKpis
               summary={overviewSummary}
               currency={currency}
               loading={overviewCardLoading}
-              sparkSeries={dailyWithEcpm}
               compareLabel={compareLabel}
+              roiSummary={roiSummary}
+              roiPrevSummary={roiPrevSummary}
+              roiLoading={roiLoading}
+              roiUnavailable={roiUnavailable}
+              roiUnavailableReason={roiUnavailableReason}
             />
           </div>
           {!overviewCardLoading && insightItems.length > 0 && (
@@ -2845,7 +2685,7 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
                       <button type="button" className="warn-btn-primary" onClick={clearIncompatibleFilters}>
                         Remove these and apply
                       </button>
-                      <button type="button" className="warn-btn-secondary" onClick={reset}>↺ Reset Filters</button>
+                      <button type="button" className="warn-btn-secondary" onClick={reset}>↺ Clear all filters</button>
                     </>
                   )}
                 </div>
@@ -2867,499 +2707,16 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
         </div>
       )}
 
+
       {!detailLoading && hasChartReportData && (
-        <>
-          <div className="dash-chart-toolbar">
-            <ChartVisibilityMenu
-              hiddenIds={hiddenChartIds}
-              onToggle={toggleChart}
-              onShowAll={() => setHiddenChartIds([])}
-            />
-          </div>
-          {chartOn('trend') && hasChartData(dailySeries, ['revenue', 'impressions']) && (
-          <div className="chart-card wide">
-            <div className="chart-header">
-              <div className="chart-header-text">
-                <h3 className="chart-title">
-                  {activeTrend === 'revenue' ? 'Revenue'
-                    : activeTrend === 'impressions' ? 'Impressions'
-                      : activeTrend === 'ecpm' ? 'eCPM'
-                        : 'Revenue growth & impressions'}
-                </h3>
-                {priorDailySeries.length > 0 && activeTrend !== 'impressions' && activeTrend !== 'ecpm' && (
-                  <p className="chart-hint">Solid = this period · Dashed = {compareLabel} revenue</p>
-                )}
-              </div>
-              <div className="chart-header-actions">
-                <div className="chart-metric-toggle" role="group" aria-label="Trend metric">
-                  <button type="button" className={`chart-metric-toggle-btn${activeTrend === 'all' ? ' active' : ''}`} onClick={() => setTrendMetric('all')}>All</button>
-                  {showRevenueCharts && (
-                    <button type="button" className={`chart-metric-toggle-btn${activeTrend === 'revenue' ? ' active' : ''}`} onClick={() => setTrendMetric('revenue')}>Revenue</button>
-                  )}
-                  {showImpressionCharts && (
-                    <button type="button" className={`chart-metric-toggle-btn${activeTrend === 'impressions' ? ' active' : ''}`} onClick={() => setTrendMetric('impressions')}>Impressions</button>
-                  )}
-                  {showEcpmCharts && (
-                    <button type="button" className={`chart-metric-toggle-btn${activeTrend === 'ecpm' ? ' active' : ''}`} onClick={() => setTrendMetric('ecpm')}>eCPM</button>
-                  )}
-                </div>
-                {filterApplied && (
-                  <div className="report-live">
-                    <span className="dot-pulse" /> {isMock ? 'Mock' : 'Live'}
-                    <DataFreshness
-                      networkInfo={networkInfo}
-                      fetchedAt={lastUpdated}
-                      className="report-updated"
-                    />
-                  </div>
-                )}
-                <ChartExportButton filename="revenue-impressions" />
-                <button type="button" className="chart-hide-btn" onClick={() => hideChart('trend')} title="Hide this chart">Hide</button>
-              </div>
-            </div>
-              <ScrollableChart pointCount={dailyCompareSeries.length} isNarrow={isNarrow} height={isNarrow ? 320 : 310}>
-                <ComposedChart data={dailyCompareSeries} margin={dailyChartMargins}>
-                  <defs>
-                    <linearGradient id="dashEarnGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={CHART_SERIES.primary} stopOpacity={0.22} />
-                      <stop offset="95%" stopColor={CHART_SERIES.primary} stopOpacity={0.02} />
-                    </linearGradient>
-                    <linearGradient id="dashImpsGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={CHART_SERIES.secondary} stopOpacity={0.18} />
-                      <stop offset="95%" stopColor={CHART_SERIES.secondary} stopOpacity={0.02} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray={CHART_GRID.strokeDasharray} stroke={CHART_GRID.stroke} />
-                  <XAxis dataKey="date" {...dailyDateAxis} />
-                  {(activeTrend === 'all' || activeTrend === 'revenue' || activeTrend === 'ecpm') && (
-                  <YAxis
-                    yAxisId="left"
-                    tick={{ ...CHART_AXIS_TICK, fontSize: isNarrow ? 10 : 11 }}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v) => formatAxisMoney(v, currency)}
-                    width={activeTrend === 'ecpm' ? dailyEcpmWidth : dailyMoneyWidth}
-                  />
-                  )}
-                  {(activeTrend === 'all' || activeTrend === 'impressions') && (
-                  <YAxis
-                    yAxisId={activeTrend === 'impressions' ? 'left' : 'right'}
-                    orientation={activeTrend === 'impressions' ? 'left' : 'right'}
-                    tick={{ ...CHART_AXIS_TICK, fontSize: isNarrow ? 10 : 11 }}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v) => formatAxisNumber(v)}
-                    width={dailyImpWidth}
-                  />
-                  )}
-                  <Tooltip contentStyle={CHART_TOOLTIP_STYLE}
-                    labelFormatter={(label) => String(label || '')}
-                    formatter={(v, name) => {
-                      if (name === 'Prior revenue') return [money(v, currency), compareLabel.replace(/^vs /, '')];
-                      if (name === 'eCPM') return [money(v, currency), 'eCPM'];
-                      return name === 'Revenue' ? [money(v, currency), 'Revenue'] : [num(v), 'Impressions'];
-                    }} />
-                  {(activeTrend === 'all' || activeTrend === 'revenue') && (
-                  <Area yAxisId="left" type="monotone" dataKey="revenue" stroke={CHART_SERIES.primary} strokeWidth={2}
-                    fill="url(#dashEarnGrad)" fillOpacity={1} dot={false} activeDot={{ r: 4 }} name="Revenue" isAnimationActive={false} />
-                  )}
-                  {priorDailySeries.length > 0 && (activeTrend === 'all' || activeTrend === 'revenue') && (
-                    <Line
-                      yAxisId="left"
-                      type="monotone"
-                      dataKey="priorRevenue"
-                      stroke={CHART_SERIES.muted}
-                      strokeWidth={2}
-                      strokeDasharray="5 5"
-                      dot={false}
-                      name="Prior revenue"
-                      isAnimationActive={false}
-                    />
-                  )}
-                  {(activeTrend === 'all' || activeTrend === 'impressions') && (
-                  <Area yAxisId={activeTrend === 'impressions' ? 'left' : 'right'} type="monotone" dataKey="impressions" stroke={CHART_SERIES.secondary} strokeWidth={2}
-                    fill="url(#dashImpsGrad)" fillOpacity={1} dot={false} activeDot={{ r: 4 }} name="Impressions" isAnimationActive={false} />
-                  )}
-                  {activeTrend === 'ecpm' && (
-                    <Line
-                      yAxisId="left"
-                      type="monotone"
-                      dataKey="ecpm"
-                      stroke={CHART_SERIES.accent}
-                      strokeWidth={2}
-                      dot={false}
-                      activeDot={{ r: 4 }}
-                      name="eCPM"
-                      isAnimationActive={false}
-                    />
-                  )}
-                </ComposedChart>
-              </ScrollableChart>
-          </div>
-          )}
-
-          {((chartOn('ctr') && hasChartData(engagementSeries, ['ctr']))
-            || (chartOn('clicks') && hasChartData(engagementSeries, ['clicks']))
-            || (chartOn('fill') && hasChartData(engagementSeries, ['fillRate']))
-            || (chartOn('unfilled') && hasChartData(engagementSeries, ['unfilled']))
-            || (chartOn('yield') && showEcpmCharts && hasChartData(yieldSeries, ['ecpm', 'ctr']))
-            || (chartOn('revenueShare') && hasChartData(shareSeries.revenue))
-            || (chartOn('deviceShare') && hasChartData(shareSeries.device))
-            || (chartOn('countryShare') && hasChartData(shareSeries.country))
-            || (chartOn('dailyEcpm') && showEcpmCharts && hasChartData(dailyWithEcpm, ['ecpm']))
-            || (showImpressionCharts && chartOn('impsCountry') && hasChartData(impressionCountryShare))) && (
-          <div className="charts-grid" style={{ marginTop: 16 }}>
-            {chartOn('ctr') && hasChartData(engagementSeries, ['ctr']) && (
-            <div className="chart-card">
-              <ChartHeader title="CTR over time" hint="Clicks / impressions" onHide={() => hideChart('ctr')} />
-              <ScrollableChart pointCount={engagementSeries.length} isNarrow={isNarrow} height={isNarrow ? 260 : 250}>
-                <AreaChart data={engagementSeries} margin={engagementMargins}>
-                  <defs>
-                    <linearGradient id="dashCtrGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={CHART_SERIES.primary} stopOpacity={0.2} />
-                      <stop offset="95%" stopColor={CHART_SERIES.primary} stopOpacity={0.02} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray={CHART_GRID.strokeDasharray} stroke={CHART_GRID.stroke} />
-                  <XAxis dataKey="date" {...engagementDateAxis} />
-                  <YAxis
-                    tick={{ ...CHART_AXIS_TICK, fontSize: isNarrow ? 10 : 11 }}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v) => `${Number(v || 0).toFixed(1)}%`}
-                    width={engagementPctWidth}
-                  />
-                  <Tooltip contentStyle={CHART_TOOLTIP_STYLE}
-                    labelFormatter={(label) => String(label || '')}
-                    formatter={(v) => [`${Number(v || 0).toFixed(2)}%`, 'CTR']} />
-                  <Area type="monotone" dataKey="ctr" name="CTR" stroke={CHART_SERIES.primary} strokeWidth={2}
-                    fill="url(#dashCtrGrad)" fillOpacity={1} dot={false} isAnimationActive={false} />
-                </AreaChart>
-              </ScrollableChart>
-            </div>
-            )}
-            {chartOn('clicks') && hasChartData(engagementSeries, ['clicks']) && (
-            <div className="chart-card">
-              <ChartHeader title="Clicks trend" hint="Daily clicks" onHide={() => hideChart('clicks')} />
-              <ScrollableChart pointCount={engagementSeries.length} isNarrow={isNarrow} height={isNarrow ? 260 : 250}>
-                <AreaChart data={engagementSeries} margin={engagementMargins}>
-                  <defs>
-                    <linearGradient id="dashClicksGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={CHART_SERIES.accent} stopOpacity={0.22} />
-                      <stop offset="95%" stopColor={CHART_SERIES.accent} stopOpacity={0.02} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray={CHART_GRID.strokeDasharray} stroke={CHART_GRID.stroke} />
-                  <XAxis dataKey="date" {...engagementDateAxis} />
-                  <YAxis
-                    tick={{ ...CHART_AXIS_TICK, fontSize: isNarrow ? 10 : 11 }}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v) => formatAxisNumber(v)}
-                    width={engagementClicksWidth}
-                  />
-                  <Tooltip contentStyle={CHART_TOOLTIP_STYLE}
-                    labelFormatter={(label) => String(label || '')}
-                    formatter={(v) => [num(v), 'Clicks']} />
-                  <Area type="monotone" dataKey="clicks" name="Clicks" stroke={CHART_SERIES.accent} strokeWidth={2}
-                    fill="url(#dashClicksGrad)" fillOpacity={1} dot={false} isAnimationActive={false} />
-                </AreaChart>
-              </ScrollableChart>
-            </div>
-            )}
-            {chartOn('fill') && hasChartData(engagementSeries, ['fillRate']) && (
-            <div className="chart-card">
-              <ChartHeader title="Fill rate over time" hint="Impressions / (impressions + unfilled)" onHide={() => hideChart('fill')} />
-              <ScrollableChart pointCount={engagementSeries.length} isNarrow={isNarrow} height={isNarrow ? 260 : 250}>
-                <AreaChart data={engagementSeries} margin={engagementMargins}>
-                  <defs>
-                    <linearGradient id="dashFillGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={CHART_SERIES.secondary} stopOpacity={0.2} />
-                      <stop offset="95%" stopColor={CHART_SERIES.secondary} stopOpacity={0.02} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray={CHART_GRID.strokeDasharray} stroke={CHART_GRID.stroke} />
-                  <XAxis dataKey="date" {...engagementDateAxis} />
-                  <YAxis
-                    tick={{ ...CHART_AXIS_TICK, fontSize: isNarrow ? 10 : 11 }}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v) => `${Number(v || 0).toFixed(0)}%`}
-                    width={engagementPctWidth}
-                    domain={[0, 100]}
-                  />
-                  <Tooltip contentStyle={CHART_TOOLTIP_STYLE}
-                    labelFormatter={(label) => String(label || '')}
-                    formatter={(v) => [`${Number(v || 0).toFixed(1)}%`, 'Fill rate']} />
-                  <Area type="monotone" dataKey="fillRate" name="Fill rate" stroke={CHART_SERIES.secondary} strokeWidth={2}
-                    fill="url(#dashFillGrad)" fillOpacity={1} dot={false} isAnimationActive={false} />
-                </AreaChart>
-              </ScrollableChart>
-            </div>
-            )}
-            {chartOn('unfilled') && hasChartData(engagementSeries, ['unfilled']) && (
-            <div className="chart-card">
-              <ChartHeader title="Unfilled impressions" hint="Demand that did not fill" onHide={() => hideChart('unfilled')} />
-              <ScrollableChart pointCount={engagementSeries.length} isNarrow={isNarrow} height={isNarrow ? 260 : 250}>
-                <AreaChart data={engagementSeries} margin={engagementMargins}>
-                  <defs>
-                    <linearGradient id="dashUnfilledGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={CHART_SERIES.danger} stopOpacity={0.2} />
-                      <stop offset="95%" stopColor={CHART_SERIES.danger} stopOpacity={0.02} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray={CHART_GRID.strokeDasharray} stroke={CHART_GRID.stroke} />
-                  <XAxis dataKey="date" {...engagementDateAxis} />
-                  <YAxis
-                    tick={{ ...CHART_AXIS_TICK, fontSize: isNarrow ? 10 : 11 }}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v) => formatAxisNumber(v)}
-                    width={engagementClicksWidth}
-                  />
-                  <Tooltip contentStyle={CHART_TOOLTIP_STYLE}
-                    labelFormatter={(label) => String(label || '')}
-                    formatter={(v) => [num(v), 'Unfilled']} />
-                  <Area type="monotone" dataKey="unfilled" name="Unfilled" stroke={CHART_SERIES.danger} strokeWidth={2}
-                    fill="url(#dashUnfilledGrad)" fillOpacity={1} dot={false} isAnimationActive={false} />
-                </AreaChart>
-              </ScrollableChart>
-            </div>
-            )}
-            {chartOn('yield') && showEcpmCharts && hasChartData(yieldSeries, ['ecpm', 'ctr']) && (
-            <div className="chart-card">
-              <ChartHeader title="Yield quality" hint="eCPM vs CTR" onHide={() => hideChart('yield')} />
-              <ScrollableChart pointCount={yieldSeries.length} isNarrow={isNarrow} height={isNarrow ? 260 : 250}>
-                <ComposedChart data={yieldSeries} margin={yieldMargins}>
-                  <CartesianGrid strokeDasharray={CHART_GRID.strokeDasharray} stroke={CHART_GRID.stroke} />
-                  <XAxis dataKey="date" {...dailyDateAxis} />
-                  <YAxis
-                    yAxisId="left"
-                    tick={{ ...CHART_AXIS_TICK, fontSize: isNarrow ? 10 : 11 }}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v) => formatAxisMoney(v, currency)}
-                    width={dailyEcpmWidth}
-                  />
-                  <YAxis
-                    yAxisId="right"
-                    orientation="right"
-                    tick={{ ...CHART_AXIS_TICK, fontSize: isNarrow ? 10 : 11 }}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v) => `${Number(v || 0).toFixed(1)}%`}
-                    width={engagementPctWidth}
-                  />
-                  <Tooltip contentStyle={CHART_TOOLTIP_STYLE}
-                    labelFormatter={(label) => String(label || '')}
-                    formatter={(v, name) => (
-                      name === 'CTR'
-                        ? [`${Number(v || 0).toFixed(2)}%`, 'CTR']
-                        : [money(v, currency), 'eCPM']
-                    )} />
-                  <Legend />
-                  <Bar yAxisId="left" dataKey="ecpm" name="eCPM" fill={CHART_SERIES.primary} radius={[4, 4, 0, 0]} maxBarSize={isNarrow ? 14 : 28} />
-                  <Line yAxisId="right" type="monotone" dataKey="ctr" name="CTR" stroke={CHART_SERIES.accent} strokeWidth={2} dot={false} />
-                </ComposedChart>
-              </ScrollableChart>
-            </div>
-            )}
-            {chartOn('revenueShare') && hasChartData(shareSeries.revenue) && (
-            <div className="chart-card">
-              <div className="chart-header">
-                <div className="chart-header-text">
-                  <h3 className="chart-title">Revenue share</h3>
-                  <span className="filter-section-hint">
-                    {isAllSelection(applied?.domain)
-                      ? 'Top 10 domains'
-                      : (applied?.domain?.length || 0) >= 10
-                        ? 'Top 10 domains'
-                        : (applied?.domain?.length || 0) > 0
-                          ? `All ${applied.domain.length} selected`
-                          : 'Top 10 domains'}
-                  </span>
-                </div>
-                <div className="chart-header-actions">
-                  <ChartExportButton filename="revenue-share" />
-                  <button type="button" className="chart-hide-btn" onClick={() => hideChart('revenueShare')} title="Hide this chart">Hide</button>
-                </div>
-              </div>
-              <div className="pie-chart-block">
-                <ResponsiveContainer width="100%" height={isNarrow ? 168 : 180}>
-                  <PieChart className="chart-pie-no-focus" margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
-                    <Pie
-                      data={shareSeries.revenue}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={isNarrow ? 42 : 50}
-                      outerRadius={isNarrow ? 68 : 76}
-                      paddingAngle={2}
-                      isAnimationActive={false}
-                      stroke="none"
-                    >
-                      {shareSeries.revenue.map((entry, idx) => (
-                        <Cell
-                          key={`${entry.name}-${idx}`}
-                          fill={SHARE_COLORS[idx % SHARE_COLORS.length]}
-                          stroke="none"
-                          style={{ outline: 'none' }}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(value) => [money(value, currency), 'Revenue']} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <SharePieLegend items={shareSeries.revenue} />
-              </div>
-            </div>
-            )}
-            {chartOn('deviceShare') && hasChartData(shareSeries.device) && (
-            <div className="chart-card">
-              <ChartHeader title="Device share" hint="Laptop · Mobile · Tablet" onHide={() => hideChart('deviceShare')} />
-              <ResponsiveContainer width="100%" height={240}>
-                <BarChart data={shareSeries.device} layout="vertical" margin={hBarMargins}>
-                  <CartesianGrid strokeDasharray={CHART_GRID.strokeDasharray} stroke={CHART_GRID.stroke} />
-                  <XAxis type="number" tick={false} axisLine={false} />
-                  <YAxis dataKey="name" type="category" width={catAxisW} tick={{ fontSize: isNarrow ? 10 : 11 }} axisLine={false} tickLine={false}
-                    tickFormatter={(v) => truncateAxisLabel(v, catLabelMax)} />
-                  <Tooltip formatter={(value, _n, item) => [money(value, currency), item?.payload?.name || 'Device']} />
-                  <Bar dataKey="value" radius={[0, 6, 6, 0]}>
-                    {shareSeries.device.map((entry, idx) => (
-                      <Cell key={`${entry.name}-${idx}`} fill={SHARE_COLORS[idx % SHARE_COLORS.length]} />
-                    ))}
-                  </Bar>
-                  <Legend
-                    layout="horizontal"
-                    verticalAlign="bottom"
-                    align="center"
-                    payload={shareSeries.device.map((entry, idx) => ({
-                      value: entry.name,
-                      type: 'square',
-                      color: SHARE_COLORS[idx % SHARE_COLORS.length],
-                    }))}
-                    formatter={(value) => <span style={{ color: '#333', fontSize: 11 }}>{value}</span>}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            )}
-            {chartOn('countryShare') && hasChartData(shareSeries.country) && (
-            <div className="chart-card">
-              <ChartHeader title="Country share" hint="Top 10 countries" onHide={() => hideChart('countryShare')} />
-              <div className="pie-chart-block">
-                <ResponsiveContainer width="100%" height={isNarrow ? 168 : 180}>
-                  <PieChart className="chart-pie-no-focus" margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
-                    <Pie
-                      data={shareSeries.country}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={isNarrow ? 42 : 50}
-                      outerRadius={isNarrow ? 68 : 76}
-                      paddingAngle={2}
-                      isAnimationActive={false}
-                      stroke="none"
-                    >
-                      {shareSeries.country.map((entry, idx) => (
-                        <Cell
-                          key={`${entry.name}-${idx}`}
-                          fill={SHARE_COLORS[idx % SHARE_COLORS.length]}
-                          stroke="none"
-                          style={{ outline: 'none' }}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(value, name) => [money(value, currency), name || 'Country']}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-                <SharePieLegend items={shareSeries.country} />
-              </div>
-            </div>
-            )}
-            {chartOn('dailyEcpm') && showEcpmCharts && hasChartData(dailyWithEcpm, ['ecpm']) && (
-              <div className="chart-card">
-                <ChartHeader title="Daily eCPM" hint="Revenue / impressions × 1000" onHide={() => hideChart('dailyEcpm')} />
-                <ScrollableChart pointCount={dailyWithEcpm.length} isNarrow={isNarrow} height={isNarrow ? 320 : 310}>
-                  <LineChart data={dailyWithEcpm} margin={dailyEcpmMargins}>
-                    <CartesianGrid strokeDasharray={CHART_GRID.strokeDasharray} stroke={CHART_GRID.stroke} />
-                    <XAxis dataKey="date" {...dailyDateAxis} />
-                    <YAxis
-                      tick={{ ...CHART_AXIS_TICK, fontSize: isNarrow ? 10 : 11 }}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={(v) => formatAxisMoney(v, currency)}
-                      width={dailyMoneyWidth}
-                    />
-                    <Tooltip contentStyle={CHART_TOOLTIP_STYLE}
-                      labelFormatter={(label) => String(label || '')}
-                      formatter={(v) => [money(v, currency), 'eCPM']} />
-                    <Line type="monotone" dataKey="ecpm" name="eCPM" stroke={CHART_COLORS[4]} strokeWidth={2} dot={dailyWithEcpm.length <= 31} />
-                  </LineChart>
-                </ScrollableChart>
-              </div>
-            )}
-            {showImpressionCharts && chartOn('impsCountry') && hasChartData(impressionCountryShare) && (
-            <div className="chart-card">
-              <ChartHeader title="Impressions by country" hint="Top 10 countries" onHide={() => hideChart('impsCountry')} />
-              <ResponsiveContainer width="100%" height={240}>
-                <BarChart data={impressionCountryShare} layout="vertical" margin={hBarMargins}>
-                  <CartesianGrid strokeDasharray={CHART_GRID.strokeDasharray} stroke={CHART_GRID.stroke} />
-                  <XAxis type="number" tick={false} axisLine={false} />
-                  <YAxis dataKey="name" type="category" width={catAxisW} tick={{ fontSize: isNarrow ? 10 : 11 }} axisLine={false} tickLine={false}
-                    tickFormatter={(v) => truncateAxisLabel(v, catLabelMax)} />
-                  <Tooltip formatter={(value, _n, item) => [num(value), item?.payload?.name || 'Country']} />
-                  <Bar dataKey="value" radius={[0, 6, 6, 0]}>
-                    {impressionCountryShare.map((entry, idx) => (
-                      <Cell key={`${entry.name}-${idx}`} fill={SHARE_COLORS[idx % SHARE_COLORS.length]} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            )}
-          </div>
-          )}
-
-          {chartOn('revenueEcpm') && showEcpmCharts && hasChartData(dailyWithEcpm, ['revenue', 'ecpm']) && (
-            <div className="chart-card wide" style={{ marginTop: 16 }}>
-              <ChartHeader title="Revenue vs eCPM" hint="Daily revenue bars with eCPM overlay" onHide={() => hideChart('revenueEcpm')} />
-              <ScrollableChart pointCount={dailyWithEcpm.length} isNarrow={isNarrow} height={isNarrow ? 320 : 310}>
-                <ComposedChart data={dailyWithEcpm} margin={dailyEcpmMargins}>
-                  <CartesianGrid strokeDasharray={CHART_GRID.strokeDasharray} stroke={CHART_GRID.stroke} />
-                  <XAxis dataKey="date" {...dailyDateAxis} />
-                  <YAxis
-                    yAxisId="left"
-                    tick={{ ...CHART_AXIS_TICK, fontSize: isNarrow ? 10 : 11 }}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v) => formatAxisMoney(v, currency)}
-                    width={dailyMoneyWidth}
-                  />
-                  <YAxis
-                    yAxisId="right"
-                    orientation="right"
-                    tick={{ ...CHART_AXIS_TICK, fontSize: isNarrow ? 10 : 11 }}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v) => formatAxisMoney(v, currency)}
-                    width={dailyEcpmWidth}
-                  />
-                  <Tooltip contentStyle={CHART_TOOLTIP_STYLE}
-                    labelFormatter={(label) => String(label || '')}
-                    formatter={(v, name) => [money(v, currency), name]} />
-                  <Legend />
-                  <Bar yAxisId="left" dataKey="revenue" name="Revenue" fill={CHART_SERIES.primary} radius={[4, 4, 0, 0]} maxBarSize={isNarrow ? 14 : 28} />
-                  <Line yAxisId="right" type="monotone" dataKey="ecpm" name="eCPM" stroke={CHART_SERIES.accent} strokeWidth={2} dot={false} />
-                </ComposedChart>
-              </ScrollableChart>
-            </div>
-          )}
-        </>
+        <RevenueVsSpendChart
+          data={revenueSpendSeries}
+          currency={currency}
+          isNarrow={isNarrow}
+          loading={revenueSpendLoading && !revenueSpendSeries.length}
+          unavailable={revenueSpendUnavailable}
+          unavailableReason={roiUnavailable ? roiUnavailableReason : 'Daily ad spend data is not available for this selection.'}
+        />
       )}
 
       {!detailLoading && !hasChartReportData && detailData && (
@@ -3379,79 +2736,30 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
               <button type="button" className="btn-reset" onClick={() => applyPreset('last7')}>Try last 7 days</button>
             )}
             {canFilter && (
-              <button type="button" className="btn-reset" onClick={reset}>Reset filters</button>
+              <button type="button" className="btn-reset" title="Clear every filter and return to the default dates" onClick={reset}>Clear all filters</button>
             )}
           </div>
         </div>
       )}
 
-      {(detailLoading || hasChartReportData || detailData) && canGenerate && <DynamicReportTable
-        title="Inventory Breakdown"
-        rows={tableRows}
-        dimensions={tableConfig.dimensions}
-        metrics={tableConfig.metrics}
-        visibility={vis}
-        currency={currency}
-        loading={detailLoading}
-        search={search}
-        onSearchChange={setSearch}
-        onPageReset={() => setPage(1)}
-        searchPlaceholder="Search domain / site / date…"
-        page={page}
-        pageSize={isNarrow ? 12 : PAGE_SIZE}
-        onPageChange={setPage}
-        showTotals={tableRows.length > 0}
-        summaryTotals={tableSummaryTotals}
-        density={tableDensity}
-        freezeFirst
-        headerExtra={(
-          <div className="multi-network-table-tools">
-            <div className="table-density-toggle" role="group" aria-label="Table density">
-              <button
-                type="button"
-                className={`table-density-btn${tableDensity === 'compact' ? ' active' : ''}`}
-                onClick={() => setTableDensity('compact')}
-              >
-                Compact
-              </button>
-              <button
-                type="button"
-                className={`table-density-btn${tableDensity === 'comfortable' ? ' active' : ''}`}
-                onClick={() => setTableDensity('comfortable')}
-              >
-                Comfortable
-              </button>
-            </div>
-          </div>
-        )}
-        noReportMessage="No data available for this period"
-        emptyMessage="No data available"
-        onReset={canFilter ? reset : undefined}
-        emptyActions={canFilter ? (
-          <>
-            <button type="button" className="btn-generate" onClick={() => applyPreset('yesterday')}>Try yesterday</button>
-            <button type="button" className="btn-reset" onClick={() => applyPreset('last7')}>Try last 7 days</button>
-          </>
-        ) : null}
-        columnStorageKey="dashboard-inventory"
-        canDownload={vis.download !== false}
-        exportName={`dashboard_${applied?.startDate || startDate}_${applied?.endDate || endDate}`}
-      />}
-        </>
+      {!detailLoading && canGenerate && (hasChartReportData || roiAppRows.length > 0) && (
+        <div className="dash-top-performers">
+          <TopDomainsByRevenue
+            rows={shareSeries.revenue}
+            currency={currency}
+            loading={detailLoading}
+            limit={5}
+          />
+          <TopAppsByProfit
+            rows={roiAppRows}
+            currency={roiCurrency || currency}
+            loading={roiBreakdownLoading && !roiAppRows.length}
+            unavailable={roiUnavailable}
+            unavailableReason={roiUnavailableReason}
+            limit={5}
+          />
+        </div>
       )}
-      {canFilter && (
-        <>
-          <button type="button" className="filter-add-fab" onClick={handleAddFilter} aria-label="Add filter">
-            <span className="filter-add-icon" aria-hidden>+</span>
-            Add filter
-          </button>
-          <div className="filter-actions-foot filter-actions-foot--mobile">
-            <button
-              className="btn-generate"
-              onClick={applyFilter}
-            >✓ Apply Filter</button>
-            <button type="button" className="btn-reset-link" onClick={reset}>Reset</button>
-          </div>
         </>
       )}
     </div>
