@@ -9,7 +9,7 @@
  *   appName    → MOBILE_APP_NAME (display name)
  */
 
-const WEB_TLD_RE = /\.(com|net|org|in|io|co|uk|dev|app|me|tv|info|biz|edu|gov|au|ca|de|fr|jp|sg|ae|us)(\.[a-z]{2})?$/i;
+const WEB_TLD_RE = /\.(com|net|org|in|io|co|uk|dev|app|me|tv|info|biz|edu|gov|au|ca|de|fr|jp|sg|ae|us|online|site|xyz|store|shop|live|club|fun|top|space|website|today|world|news|blog|cloud|digital|link|click|pro|vip|icu|cyou|buzz)(\.[a-z]{2})?$/i;
 
 function isLikelyWebDomain(s) {
   return WEB_TLD_RE.test(String(s || '').trim());
