@@ -4,15 +4,15 @@
  * 1. backfillTick(): walks every account's history BACKWARDS from the regular sync window, a few date chunks per
  *    run, remembering its position in publisher_backfill_state. Cron calls it every few minutes, so it keeps
  *    going (across runs and restarts) until it reaches the beginning of the account's data, then goes idle.
- *    "Beginning" = BACKFILL_EMPTY_STOP consecutive empty chunks (default 6 x 31 days) or the 2015 floor.
+ *    "Beginning" = BACKFILL_EMPTY_STOP consecutive empty chunks (default 12 x 31 days) or the 2015 floor.
  *
  * 2. auditAll(): compares COMPLETE days (before today in the account's reporting timezone) with the LIVE
  *    AdMob / AdSense API and re-syncs any day that differs (or is missing, or whose breakdown / grain layers are
  *    empty or inconsistent), worst day first. Today is partial and is handled by the hourly sync.
  *
  * Env: PUBLISHER_BACKFILL=false disables backfill; PUBLISHER_BACKFILL_CHUNK_DAYS (31); PUBLISHER_BACKFILL_CHUNKS_PER_RUN (2);
- *      PUBLISHER_BACKFILL_EMPTY_STOP (6); PUBLISHER_BACKFILL_FLOOR (2015-01-01);
- *      PUBLISHER_AUDIT=false disables audit; PUBLISHER_AUDIT_DAYS (14); PUBLISHER_AUDIT_MAX_FIX_DAYS (6);
+ *      PUBLISHER_BACKFILL_EMPTY_STOP (12); PUBLISHER_BACKFILL_FLOOR (2015-01-01);
+ *      PUBLISHER_AUDIT=false disables audit; PUBLISHER_AUDIT_DAYS (14); PUBLISHER_AUDIT_MAX_FIX_DAYS (12);
  *      PUBLISHER_AUDIT_TOL_USD (0.02).
  */
 const logger = require('../utils/logger');
@@ -60,6 +60,7 @@ const PRODUCTS = {
   },
 };
 
+const BACKFILL_VERSION = 'v2-complete';
 const num = (v) => Number(v) || 0;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -67,7 +68,7 @@ function cfg() {
   return {
     chunkDays: Math.min(92, Math.max(7, parseInt(process.env.PUBLISHER_BACKFILL_CHUNK_DAYS || '31', 10) || 31)),
     chunksPerRun: Math.max(1, parseInt(process.env.PUBLISHER_BACKFILL_CHUNKS_PER_RUN || '2', 10) || 2),
-    emptyStop: Math.max(1, parseInt(process.env.PUBLISHER_BACKFILL_EMPTY_STOP || '6', 10) || 6),
+    emptyStop: Math.max(1, parseInt(process.env.PUBLISHER_BACKFILL_EMPTY_STOP || '12', 10) || 6),
     floor: process.env.PUBLISHER_BACKFILL_FLOOR || '2015-01-01',
     auditDays: Math.min(400, Math.max(2, parseInt(process.env.PUBLISHER_AUDIT_DAYS || '14', 10) || 14)),
     maxFix: Math.max(1, parseInt(process.env.PUBLISHER_AUDIT_MAX_FIX_DAYS || '6', 10) || 6),
@@ -127,6 +128,15 @@ async function backfillAccount(product, row, c) {
        ON CONFLICT DO NOTHING`, [product, row.id, cursor]);
     st = (await query(`SELECT * FROM publisher_backfill_state WHERE product = $1 AND account_id = $2`, [product, row.id])).rows[0];
   }
+  // Walks finished before BACKFILL_VERSION (e.g. stopped at the Mediation report's ~4-month limit) restart from the top.
+  if (st.done && st.last_error !== BACKFILL_VERSION) {
+    const cursor = shiftYMD(todayInTZ(P.tz(account)), -P.lookback() - 1);
+    await query(
+      `UPDATE publisher_backfill_state SET cursor_date = $3::date, empty_streak = 0, fail_streak = 0, done = false,
+              last_error = NULL, updated_at = now() WHERE product = $1 AND account_id = $2`, [product, row.id, cursor]);
+    st = (await query(`SELECT * FROM publisher_backfill_state WHERE product = $1 AND account_id = $2`, [product, row.id])).rows[0];
+    logger.info(`[publisher-backfill] ${product} ${account.accountId} restarting full-history walk`);
+  }
   if (st.done) return { done: true };
 
   let cursor = String(st.cursor_date).slice(0, 10);
@@ -166,7 +176,7 @@ async function backfillAccount(product, row, c) {
         SET cursor_date = $3::date, empty_streak = $4, fail_streak = $5, rows_total = $6, done = $7,
             last_error = $8, updated_at = now()
       WHERE product = $1 AND account_id = $2`,
-    [product, row.id, cursor, empty, fails, total, done, lastError]);
+    [product, row.id, cursor, empty, fails, total, done, done ? BACKFILL_VERSION : lastError]);
   if (done) logger.info(`[publisher-backfill] ${product} ${account.accountId} COMPLETE — reached start of data (${total} fact rows)`);
   return { done, cursor };
 }

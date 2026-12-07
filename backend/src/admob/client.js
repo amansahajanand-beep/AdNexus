@@ -10,6 +10,7 @@ const {
   authClientFromRefresh,
 } = require('../utils/publisherOAuth');
 const logger = require('../utils/logger');
+const { todayInTZ, shiftYMD } = require('../utils/datetime');
 
 const ADMOB_SCOPE = 'https://www.googleapis.com/auth/admob.readonly';
 const PRODUCT = 'admob';
@@ -335,7 +336,34 @@ async function generateAdMobReport(gamClient, {
   }
 
   const extraDims = dims.filter((d) => d !== 'DATE');
-  const rows = parseAdMobReportRows(body, extraDims);
+  let rows = parseAdMobReportRows(body, extraDims);
+
+  // The Mediation report only retains a few months of data and returns EMPTY (not an error) for older dates.
+  // Fill those older days from the Network report (which keeps full history) so history isn't capped at ~4 months.
+  const needsMediationOnly = dims.some((d) => ADMOB_MEDIATION_ONLY_DIMS.has(d));
+  if (flavor === 'mediation' && !needsMediationOnly && dims.includes('DATE')) {
+    const cutoff = shiftYMD(todayInTZ(), -(parseInt(process.env.ADMOB_MEDIATION_RETENTION_DAYS || '60', 10) || 60));
+    if (startDate < cutoff) {
+      const have = rows.map((r) => String(r.reportDate || '').slice(0, 10)).filter(Boolean).sort();
+      const firstHave = have[0];
+      // Range that mediation did not cover: before its earliest returned day (or the whole range if empty), older than cutoff.
+      let gapEnd = firstHave ? shiftYMD(firstHave, -1) : endDate;
+      if (gapEnd > endDate) gapEnd = endDate;
+      if (gapEnd >= startDate) {
+        try {
+          const older = await generateAdMobReport(gamClient, {
+            accountId, refreshToken, startDate, endDate: gapEnd, currencyCode, dimensions, flavor: 'network',
+          });
+          if (older.length) {
+            logger.info(`[admob] network fallback filled ${older.length} row(s) ${startDate}→${gapEnd} (mediation had none)`);
+            rows = rows.concat(older);
+          }
+        } catch (e) {
+          logger.warn(`[admob] network fallback ${startDate}→${gapEnd} failed: ${e.message}`);
+        }
+      }
+    }
+  }
   if (!rows.length) {
     const preview = typeof body === 'string'
       ? body.slice(0, 240)

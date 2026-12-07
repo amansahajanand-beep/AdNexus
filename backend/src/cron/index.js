@@ -1075,6 +1075,24 @@ function startCron() {
   //    PUBLISHER_BACKFILL=false turns it off.
   cron.schedule('*/10 * * * *', hourlySafe('publisher backfill', () => require('../services/publisherHistoryService').backfillTick()),
     { timezone: 'Asia/Singapore' });
+  // Boot catch-up: if the server was down/asleep at 4:15 or during the hourly ticks, refresh the last few days now
+  // so nobody has to press Sync. PUBLISHER_BOOT_CATCHUP_DAYS (default 7), 0 disables.
+  setTimeout(hourlySafe('publisher boot catch-up', async () => {
+    const days = parseInt(process.env.PUBLISHER_BOOT_CATCHUP_DAYS || '7', 10);
+    if (!(days > 0)) return;
+    const end = todayInTZ();
+    const start = shiftYMD(end, -(days - 1));
+    const { admobSyncQueue, adsenseSyncQueue } = require('../queues/publisherSync');
+    const { enqueueAdMobSync } = require('../services/admobSyncService');
+    const { enqueueAdSenseSync } = require('../services/adsenseSyncService');
+    await eachPublisherWorkspace(async (client) => {
+      const tag = `${client.id.slice(0, 8)}-${end}-boot`;
+      try { await enqueueAdMobSync(client, admobSyncQueue, { startDate: start, endDate: end, jobIdPrefix: `admob-sync-${tag}`, priority: 3 }); }
+      catch (e) { logger.warn('Cron: admob boot catch-up:', e.message); }
+      try { await enqueueAdSenseSync(client, adsenseSyncQueue, { startDate: start, endDate: end, jobIdPrefix: `adsense-sync-${tag}`, priority: 3 }); }
+      catch (e) { logger.warn('Cron: adsense boot catch-up:', e.message); }
+    });
+  }), 60000);
   setTimeout(hourlySafe('publisher boot backfill', () => require('../services/publisherHistoryService').backfillTick()), 120000);
   // 2) Audit: compares COMPLETE days (so a finished day is checked as soon as it rolls over in the account's own
   //    timezone) with the live AdMob / AdSense API and re-syncs any day that is missing or differs.
