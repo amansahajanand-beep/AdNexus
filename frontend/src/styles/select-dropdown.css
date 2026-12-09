@@ -1,0 +1,82 @@
+/* Global dropdown (<select>) polish — applies to every page.
+   Browsers with customizable selects (Chrome/Edge 135+) get a fully styled popup;
+   others keep the native popup with themed colours. */
+
+select option { background: var(--surface); color: var(--text); }
+select option:checked { background: var(--accent-soft); color: var(--accent-text); }
+
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]),
+  select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+  }
+
+  select:not([multiple]):not([size]) {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    line-height: 1.2;
+    padding-block: 0;
+    box-sizing: border-box;
+  }
+  select:not([multiple]):not([size]) selectedcontent { display: flex; align-items: center; }
+  select:not([multiple]):not([size])::picker-icon {
+    color: var(--muted);
+    transition: rotate .18s ease;
+  }
+  select:not([multiple]):not([size]):open::picker-icon { rotate: 180deg; }
+
+  /* the popup */
+  select:not([multiple]):not([size])::picker(select) {
+    box-sizing: border-box;
+    margin-top: 6px;
+    padding: 6px;
+    min-width: anchor-size(width);
+    max-height: min(340px, 60vh);
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-lg, 0 16px 36px rgba(20, 33, 61, .14));
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity .15s ease, transform .15s ease, display .15s allow-discrete, overlay .15s allow-discrete;
+  }
+  select:not([multiple]):not([size]):open::picker(select) {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  @starting-style {
+    select:not([multiple]):not([size]):open::picker(select) { opacity: 0; transform: translateY(-4px); }
+  }
+
+  /* the options */
+  select:not([multiple]):not([size]) option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 14px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text);
+  }
+  select:not([multiple]):not([size]) option:hover,
+  select:not([multiple]):not([size]) option:focus-visible {
+    background: var(--bg-soft);
+  }
+  select:not([multiple]):not([size]) option:checked {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  select:not([multiple]):not([size]) option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--accent-text);
+  }
+  select:not([multiple]):not([size]) option:disabled { opacity: .45; cursor: not-allowed; }
+}

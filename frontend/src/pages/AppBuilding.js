@@ -227,7 +227,7 @@ function MarketPulse({ onNav, onIdea, ideas }) {
         <div className="ab-axis" aria-hidden>
           {AB_LAUNCHES.map((d, i) => <span key={+d.date}>{i % 5 === 4 ? d.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''}</span>)}
         </div>
-        <p className="ab-legend"><i className="v" /> Video <i className="i" /> Image <i className="t" /> Text · lighter bars = last 2 days, still filling in · click a bar to open that day</p>
+        <p className="ab-legend"><i className="v" /> Video <i className="i" /> Image <i className="t" /> Text · lighter bars = last 2 days, still filling in</p>
       </Card>
 
       <div className="ab-two">
