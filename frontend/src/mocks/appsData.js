@@ -16,36 +16,10 @@ const HISTORY_START = new Date(Date.UTC(2025, 11, 1)); // 2025-12-01
 
 const APP_SEEDS = [
   ['Puzzle Quest Saga', 'puzzlequestsaga', 'Game'],
-  ['Block Blast Master', 'blockblastmaster', 'Game'],
-  ['Word Connect Pro', 'wordconnectpro', 'Game'],
-  ['Idle Tycoon City', 'idletycooncity', 'Game'],
-  ['Solitaire Classic', 'solitaireclassic', 'Game'],
-  ['Bubble Shooter Pop', 'bubbleshooterpop', 'Game'],
-  ['Racing Rivals 3D', 'racingrivals3d', 'Game'],
-  ['Fruit Merge Mania', 'fruitmergemania', 'Game'],
   ['Photo Editor Plus', 'photoeditorplus', 'Tools'],
-  ['QR Scanner Fast', 'qrscannerfast', 'Tools'],
-  ['PDF Reader Lite', 'pdfreaderlite', 'Tools'],
-  ['Phone Cleaner Boost', 'phonecleanerboost', 'Tools'],
-  ['Battery Saver Pro', 'batterysaverpro', 'Tools'],
-  ['Flashlight Bright', 'flashlightbright', 'Tools'],
-  ['Compass & Maps', 'compassmaps', 'Tools'],
-  ['Weather Live Radar', 'weatherliveradar', 'Utility'],
-  ['Daily Horoscope', 'dailyhoroscope', 'Lifestyle'],
-  ['Fitness Steps Tracker', 'fitnessstepstracker', 'Health'],
-  ['Meditation Calm', 'meditationcalm', 'Health'],
-  ['Recipe Book India', 'recipebookindia', 'Lifestyle'],
   ['Cricket Live Score', 'cricketlivescore', 'Sports'],
-  ['Football Fan Zone', 'footballfanzone', 'Sports'],
-  ['News Today Digest', 'newstodaydigest', 'News'],
-  ['Video Status Maker', 'videostatusmaker', 'Social'],
-  ['Wallpaper HD 4K', 'wallpaperhd4k', 'Personalization'],
-  ['Ringtone Studio', 'ringtonestudio', 'Personalization'],
-  ['Keyboard Emoji Pro', 'keyboardemojipro', 'Personalization'],
-  ['Language Translator', 'languagetranslator', 'Education'],
-  ['Math Genius Kids', 'mathgeniuskids', 'Education'],
+  ['Daily Horoscope', 'dailyhoroscope', 'Lifestyle'],
   ['Expense Manager', 'expensemanager', 'Finance'],
-  ['Kids Coloring Fun', 'kidscoloringfun', 'Education'],
 ];
 
 const COUNTRIES = [
@@ -202,8 +176,40 @@ export function getRangeInfo(rangeIdIn) {
 
 // ─── per-app base (daily history) ───────────────────────────────────────────
 
+// Apps added from the UI are kept in the browser (localStorage) until a backend exists.
+const USER_APPS_KEY = 'adnexus.userApps';
+export function getUserApps() {
+  try { return JSON.parse(localStorage.getItem(USER_APPS_KEY) || '[]'); } catch (e) { return []; }
+}
+const allSeeds = () => [...APP_SEEDS, ...getUserApps().map((a) => [a.name, a.pkgSlug, a.category, a.partner, a.developer, a.designer])];
+
+/** Add an app (with its partner name). Returns the new app id. */
+export function addUserApp({ name, pkg, category, partner, developer, designer }) {
+  const list = getUserApps();
+  const pkgSlug = String(pkg || name).toLowerCase().replace(/^com\.adnexus\./, '').replace(/[^a-z0-9.]/g, '') || `app${list.length + 1}`;
+  list.push({ name: name.trim(), pkgSlug, category: category || 'Other', partner: (partner || '').trim(), developer: (developer || '').trim(), designer: (designer || '').trim() });
+  localStorage.setItem(USER_APPS_KEY, JSON.stringify(list));
+  BASES = null; LIST_CACHE.clear(); DETAIL_CACHE.clear();
+  return `APP-${1001 + APP_SEEDS.length + list.length - 1}`;
+}
+
+const BUILTIN_PARTNERS = ['Hp Kp', 'Rohan Studio', 'Nexa Labs', 'Blue Orbit', 'Kiran Media', 'Zed Partners', 'Rn Vx', 'Mk Sol', 'Dj Prime', 'St Media'];
+const BUILTIN_DEVELOPERS = ['Paragbhai', 'Ankit Soft', 'Mehul Apps', 'Orbit Devs', 'Pixel Forge', 'Dev Team A'];
+const BUILTIN_DESIGNERS = ['Paragbhai', 'Riya Designs', 'Studio Nine', 'Kavya Art', 'Mono Labs'];
+const uniq = (a) => [...new Set(a.filter(Boolean))];
+const readList = (k) => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
+
+/** Every known partner name: built-in + ones typed when adding apps / sites. Used for suggestions everywhere. */
+export const getPartnerNames = () => uniq([
+  ...BUILTIN_PARTNERS,
+  ...getUserApps().map((a) => a.partner),
+  ...readList('adnexus.userSites').map((x) => x.partner),
+]).sort((a, b) => a.localeCompare(b));
+export const getDeveloperNames = () => uniq([...BUILTIN_DEVELOPERS, ...getUserApps().map((a) => a.developer)]);
+export const getDesignerNames = () => uniq([...BUILTIN_DESIGNERS, ...getUserApps().map((a) => a.designer)]);
+
 function buildBase(index) {
-  const [name, pkgSlug, category] = APP_SEEDS[index];
+  const [name, pkgSlug, category, partner, developer, designer] = allSeeds()[index];
   const id = `APP-${1001 + index}`;
   const rand = mulberry32(hashString(id));
 
@@ -261,7 +267,7 @@ function buildBase(index) {
   const peakHour = 9 + Math.floor(mulberry32(hashString(`${id}:peak`))() * 12); // 9–20
 
   return {
-    id, name, pkgSlug, category, status, daily, countryShares, networkShares, ctr, peakHour,
+    id, name, pkgSlug, category, partner, developer, designer, status, daily, countryShares, networkShares, ctr, peakHour,
   };
 }
 
@@ -470,7 +476,7 @@ function buildDetail(base, info) {
 
 let BASES = null;
 const bases = () => {
-  if (!BASES) BASES = APP_SEEDS.map((_, i) => buildBase(i));
+  if (!BASES) BASES = allSeeds().map((_, i) => buildBase(i));
   return BASES;
 };
 const LIST_CACHE = new Map();

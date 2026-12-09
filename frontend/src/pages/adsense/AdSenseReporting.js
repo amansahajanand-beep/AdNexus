@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import PageHeader from '../../components/ui/PageHeader';
+import '../Reporting.css'; // Google Ad Manager's own page styles (.reporting-page-v2) — shared design system
+import { ProductErrorBox } from '../../components/ui/ProductLayout';
 import GoogleSheetsButton from '../../components/ui/GoogleSheetsButton';
 import DataFreshness from '../../components/ui/DataFreshness';
 import SavePresetButton from '../../components/ui/SavePresetButton';
@@ -59,7 +61,7 @@ export default function AdSenseReporting() {
   };
 
   return (
-    <div className="dashboard-page page product-page product-page--adsense">
+    <div className="page reporting-page reporting-page-v2 product-page product-page--adsense">
       <PageHeader
         title="AdSense Reporting"
         subtitle="Break earnings down by site, country or platform. Choose a breakdown, then press Apply Filter."
@@ -68,7 +70,8 @@ export default function AdSenseReporting() {
         <GoogleSheetsButton />
         {canFilter && (
           <>
-            <button type="button" className="btn-reset btn-copy-link" onClick={handleCopyLink}>
+            <button type="button" className="btn-outline-action" onClick={handleCopyLink} title="Shareable link — opens this exact report">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
               Copy link
             </button>
             <SavePresetButton
@@ -76,14 +79,15 @@ export default function AdSenseReporting() {
               userId={user?.id}
               getSnapshot={report.getPresetSnapshot}
               disabled={!canFilter}
+              variant="primary"
             />
           </>
         )}
-        {useSample ? <span className="product-sample-badge">Sample data</span> : null}
+        
       </PageHeader>
       <DataFreshness lastSyncAt={lastSyncAt} productLabel="AdSense" className="dash-freshness" />
 
-      {report.error ? <p className="form-error" role="alert">{report.error}</p> : null}
+      <ProductErrorBox message={report.error} />
 
       <ProductReportFilters
         product="adsense"
@@ -114,8 +118,12 @@ export default function AdSenseReporting() {
         onApplyRecentFilter={report.applyRecentSnapshot}
       />
 
-      <div className="filter-card" style={{ marginBottom: 14, padding: '12px 16px' }}>
-        <div className="filter-field" style={{ maxWidth: 220 }}>
+      <div className="rp-filter-panel" style={{ marginBottom: 14 }}>
+        <div className="rp-filter-body">
+          <div className="rp-filter-section">
+            <div className="rp-filter-section-title">Breakdown</div>
+            <div className="rp-filter-grid">
+              <div className="rp-filter-field">
           <label htmlFor="adsense-dim">Show results broken down by</label>
           <select
             id="adsense-dim"
@@ -128,11 +136,14 @@ export default function AdSenseReporting() {
             ))}
           </select>
         </div>
-        {report.compareLabel ? (
-          <p className="gam-filter-toolbar-note" style={{ marginTop: 8 }}>
+            </div>
+            {report.compareLabel ? (
+          <p className="rp-change-note">
             Change shown {report.compareLabel}
           </p>
-        ) : null}
+            ) : null}
+          </div>
+        </div>
       </div>
 
       <ProductDetailTable

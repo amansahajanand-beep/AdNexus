@@ -1,13 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import {
-  Bar, BarChart, Line, LineChart, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell, PieChart, Pie,
-} from 'recharts';
-import {
   CalendarDays, BarChart3, Layers, Calendar, CalendarRange, ArrowUp,
 } from 'lucide-react';
 import {
-  AppKpiStrip, fmtInr, fmtUsd, fmtNum, fmtPct, fmtRatio,
+  AppKpiStrip, fmtUsd, fmtNum, fmtPct,
 } from '../components/apps/AppsShared';
 import AppsDateBar, { useAppsRange } from '../components/apps/AppsDateBar';
 import {
@@ -17,22 +14,12 @@ import {
 import {
   AccountsTab, CountriesTab, ProjectionTab, CampaignsTab,
 } from '../components/apps/AppReportTabs';
-import { CHART_COLORS, CHART_GRID, CHART_AXIS_TICK, CHART_TOOLTIP_STYLE, CHART_SERIES } from '../utils/chartTheme';
 import { getAllApps, getAppDetail, getRangeInfo } from '../mocks/appsData';
 import { getAppLedger, getAppReport } from '../mocks/appReport';
 import './Apps.css';
 import './AppReport.css';
 import './AppDetailUx.css';
 import './AppsPremium.css';
-import DonutCenter from '../components/ui/DonutCenter';
-
-const axisInr = (v) => {
-  const n = Math.abs(v);
-  if (n >= 1e7) return `₹${(v / 1e7).toFixed(1)}Cr`;
-  if (n >= 1e5) return `₹${(v / 1e5).toFixed(1)}L`;
-  if (n >= 1e3) return `₹${(v / 1e3).toFixed(0)}k`;
-  return `₹${Math.round(v)}`;
-};
 
 const TAB_IDS = REPORT_TABS.map((t) => t.id);
 
@@ -47,15 +34,6 @@ const JUMP_ITEMS = [
   { id: 'sec-daily', label: 'Daily detail' },
   { id: 'sec-websites', label: 'Websites' },
 ];
-
-function ChartCard({ title, children, height = 260 }) {
-  return (
-    <section className="chart-card">
-      <div className="chart-card-head"><h4 className="chart-card-title">{title}</h4></div>
-      <div className="chart-card-body" style={{ height }}>{children}</div>
-    </section>
-  );
-}
 
 export default function AppDetail() {
   const { appId } = useParams();
@@ -160,44 +138,6 @@ export default function AppDetail() {
           >
             <AppKpiStrip kpis={detail.kpis} idPrefix={`app-${detail.id}`} compareLabel={rangeInfo.compareLabel} />
             <div className="charts-grid" style={{ marginTop: 16 }}>
-              <ChartCard title="Net profit (INR)">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={series} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-                    <CartesianGrid {...CHART_GRID} />
-                    <XAxis dataKey="label" tick={CHART_AXIS_TICK} interval="preserveStartEnd" />
-                    <YAxis tick={CHART_AXIS_TICK} tickFormatter={axisInr} width={52} />
-                    <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => fmtInr(v)} />
-                    <Bar dataKey="profit" name="Net profit" radius={[3, 3, 0, 0]}>
-                      {series.map((r) => <Cell key={r.label} fill={r.profit >= 0 ? CHART_SERIES.secondary : CHART_SERIES.danger} />)}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartCard>
-              <ChartCard title="ROAS">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={series} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-                    <CartesianGrid {...CHART_GRID} />
-                    <XAxis dataKey="label" tick={CHART_AXIS_TICK} interval="preserveStartEnd" />
-                    <YAxis tick={CHART_AXIS_TICK} tickFormatter={(v) => `${v}x`} width={40} />
-                    <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => fmtRatio(v)} />
-                    <Line type="monotone" dataKey="roas" name="ROAS" stroke={CHART_SERIES.accent} strokeWidth={2} dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </ChartCard>
-              <ChartCard title="Revenue share by ad network">
-                <div className="donut-wrap" style={{ height: '100%' }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={detail.networks} dataKey="revenueUsd" nameKey="network" cy="44%" innerRadius="52%" outerRadius="80%" paddingAngle={2}>
-                      {detail.networks.map((n, i) => <Cell key={n.network} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
-                    </Pie>
-                    <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => fmtUsd(v)} />
-                    <Legend />
-                  </PieChart>
-                </ResponsiveContainer>
-                <DonutCenter data={detail.networks} valueKey="revenueUsd" nameKey="network" cy="44%" />
-                </div>
-              </ChartCard>
               <div className="chart-card ar-netcard">
                 <div className="chart-card-head"><h4 className="chart-card-title">Ad network performance</h4></div>
                 <div className="ar-ledger-scroll">

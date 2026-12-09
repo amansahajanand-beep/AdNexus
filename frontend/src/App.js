@@ -65,6 +65,8 @@ import './styles/filters-nav.css';
 import './styles/ux-polish.css';
 import './styles/glass-dashboard.css';
 import './styles/select-dropdown.css';
+import './styles/product-ui.css';
+import './styles/premium.css';
 
 /**
  * Public homepage. Logged-out visitors (and Google's OAuth verification crawler) see the About page,

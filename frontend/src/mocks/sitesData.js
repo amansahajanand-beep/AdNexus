@@ -6,10 +6,27 @@
  */
 
 import {
-  hashString, mulberry32, RANGES, DEFAULT_RANGE, normalizeRange, getRangeInfo, USD_TO_INR,
+  getPartnerNames, hashString, mulberry32, RANGES, DEFAULT_RANGE, normalizeRange, getRangeInfo, USD_TO_INR,
 } from './appsData';
 
 export { RANGES, DEFAULT_RANGE, normalizeRange, getRangeInfo };
+
+export const APP_CHOICES_FOR_SITES = () => APP_POOL;
+export { getPartnerNames };
+
+const USER_SITES_KEY = 'adnexus.userSites';
+const getUserSites = () => { try { return JSON.parse(localStorage.getItem(USER_SITES_KEY) || '[]'); } catch (e) { return []; } };
+
+/** Add a website (with its partner). Stored in the browser until a backend exists. */
+export function addUserSite({ domain, partner, adx, appId }) {
+  const list = getUserSites();
+  const clean = String(domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  if (!clean) return false;
+  list.push({ domain: clean, partner: (partner || '').trim() || 'Unassigned', adx: adx || ADX_NETWORKS[0], appId: Number(appId) || null });
+  localStorage.setItem(USER_SITES_KEY, JSON.stringify(list));
+  CACHE = null;
+  return true;
+}
 
 export const ADX_NETWORKS = ['Appsaga', 'Mediamonetix'];
 export const SITE_SIGNALS = ['Scale', 'Optimize', 'Watch', 'Pause', 'No ad spend'];
@@ -36,7 +53,7 @@ const RANGE_SCALE = {
   thisMonth: 1, lastMonth: 1, thisYear: 11, lifetime: 26,
 };
 
-const SITE_COUNT = 131;
+const SITE_COUNT = 10;
 
 function signalForSite(hasSpend, roas, profit) {
   if (!hasSpend) return 'No ad spend';
@@ -98,7 +115,17 @@ function buildSite(index) {
 
 let CACHE = null;
 function allBaseSites() {
-  if (!CACHE) CACHE = Array.from({ length: SITE_COUNT }, (_, i) => buildSite(i));
+  if (!CACHE) {
+    CACHE = Array.from({ length: SITE_COUNT }, (_, i) => buildSite(i));
+    getUserSites().forEach((u, k) => {
+      const app = APP_POOL.find((a) => a.id === u.appId) || APP_POOL[0];
+      CACHE.unshift({
+        id: `site_user_${k}`, domain: u.domain, adx: u.adx, partner: u.partner, appId: app.id, appName: app.name,
+        base30dUsd: 0, hasSpend: false, adSpend30dInr: 0, roas: null, profit30dInr: 0,
+        signal: 'No ad spend', daysSinceLastRevenue: 0, inAppList: true,
+      });
+    });
+  }
   return CACHE;
 }
 

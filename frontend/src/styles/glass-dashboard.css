@@ -256,3 +256,101 @@ html[data-theme="dark"] .dashboard-page .recharts-bar-rectangle path, html[data-
 .app-topbar .topbar-search-trigger:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); }
 @media (max-width: 1280px) { .app-topbar .topbar-search-trigger { min-width: 190px; } }
 @media (max-width: 1100px) { .app-topbar .topbar-search-trigger { min-width: 0; padding: 0 12px; } .app-topbar .topbar-search-trigger-kbd { display: none; } }
+
+/* ======================================================================
+   Premium glass refinement pass (Dashboard, sidebar, header)
+   - restrained: one blur level, thin edges, soft shadows, one accent glow in dark
+   - text/numbers stay on near-opaque surfaces for contrast
+   ====================================================================== */
+:root {
+  --gl-card-strong: rgba(255, 255, 255, .82);
+  --gl-text-on-glass: var(--text);
+  --gl-focus: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  --gl-overlay: rgba(30, 41, 59, .32);
+}
+html[data-theme="dark"] {
+  --gl-card-strong: rgba(17, 28, 48, .8);
+  --gl-focus: 0 0 0 3px rgba(56, 189, 248, .28);
+  --gl-overlay: rgba(2, 8, 20, .62);
+}
+
+/* calmer motion: no lift, just a soft edge highlight */
+.dashboard-page .chart-card:hover, .dashboard-page .kpi-tile:hover { transform: none; }
+.dashboard-page .chart-card:hover { box-shadow: var(--gl-shadow-hover); }
+.dashboard-page .gam-overview-card, .dashboard-page .chart-card { border-radius: var(--gl-radius); }
+
+/* chart containers: keep plot area crisp on a stronger glass */
+.dashboard-page .chart-card { background: var(--gl-card-strong); }
+.dashboard-page .chart-card-head { border-bottom: 1px solid var(--gl-line); }
+.dashboard-page .chart-title, .dashboard-page .chart-card-title { color: var(--text); }
+.dashboard-page .recharts-legend-item-text, .dashboard-page .pie-legend-label { color: var(--text) !important; }
+.dashboard-page .recharts-tooltip-wrapper .recharts-default-tooltip,
+.recharts-tooltip-wrapper > div {
+  background: var(--gl-card-strong) !important; border: 1px solid var(--gl-edge) !important; border-radius: 12px !important;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--gl-shadow) !important; color: var(--text);
+}
+
+/* tables and data panels */
+.dashboard-page :is(.table-wrap, .data-panel) {
+  background: var(--gl-card-strong); border: 1px solid var(--gl-edge); border-radius: 18px; box-shadow: var(--gl-shadow);
+  -webkit-backdrop-filter: blur(var(--gl-blur)); backdrop-filter: blur(var(--gl-blur));
+}
+.dashboard-page table { background: transparent; }
+.dashboard-page thead th {
+  background: var(--gl-card-soft); color: var(--muted); font-weight: 700; letter-spacing: .04em;
+  border-bottom: 1px solid var(--gl-line);
+}
+.dashboard-page tbody td { border-bottom: 1px solid var(--gl-line); color: var(--text); background: transparent; }
+.dashboard-page tbody tr:hover td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.dashboard-page tbody tr:last-child td { border-bottom: 0; }
+
+/* filters, inputs, dropdowns */
+.dashboard-page :is(select, input:not([type="checkbox"]):not([type="radio"]), .ms-control) {
+  background: var(--gl-card-strong); border: 1px solid var(--gl-edge); border-radius: 12px; color: var(--text);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04); transition: border-color .15s, box-shadow .15s;
+}
+html[data-theme="dark"] .dashboard-page :is(select, input:not([type="checkbox"]):not([type="radio"]), .ms-control) { border-color: rgba(255, 255, 255, .12); box-shadow: none; }
+.dashboard-page :is(select, input, .ms-control):hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--gl-edge)); }
+.dashboard-page :is(select, input, .ms-control):focus,
+.dashboard-page .ms-control:focus-within, .dashboard-page .ms-control.ms-is-open { outline: none; border-color: var(--accent); box-shadow: var(--gl-focus); }
+.dashboard-page .preset-pill { background: var(--gl-card-soft); border: 1px solid var(--gl-edge); color: var(--text); }
+.dashboard-page .preset-pill:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--gl-edge)); }
+.dashboard-page .preset-pill.active, .dashboard-page .preset-pill[aria-pressed="true"] {
+  background: var(--accent-soft); color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+/* dropdown menus + popovers (multi-select, user menu, product switcher, command palette) */
+.ms-menu, .ms-menu-portal .ms-menu, .user-dropdown, .product-switcher-menu, .chart-vis-panel {
+  background: var(--gl-card-strong); border: 1px solid var(--gl-edge); border-radius: 16px;
+  -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: var(--gl-shadow), 0 18px 40px rgba(15, 23, 42, .12); color: var(--text);
+}
+html[data-theme="dark"] :is(.ms-menu, .user-dropdown, .product-switcher-menu, .chart-vis-panel) { box-shadow: 0 18px 48px rgba(0, 0, 0, .55), 0 0 0 1px rgba(56, 189, 248, .12); }
+.ms-option { border-radius: 10px; }
+.ms-option:hover, .ms-option.is-focused { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.ms-search { background: var(--gl-card-soft); border: 1px solid var(--gl-edge); border-radius: 10px; }
+
+/* modals */
+.ui-modal-overlay, .success-modal-overlay { background: var(--gl-overlay); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.ui-modal, .success-modal {
+  background: var(--gl-card-strong); border: 1px solid var(--gl-edge); border-radius: 22px;
+  -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: var(--gl-shadow), 0 28px 70px rgba(15, 23, 42, .25); color: var(--text);
+}
+html[data-theme="dark"] :is(.ui-modal, .success-modal) { box-shadow: 0 28px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(56, 189, 248, .14); }
+.ui-modal-head, .ui-modal-foot { border-color: var(--gl-line); }
+
+/* header + sidebar: lighter edge, readable labels */
+.app-topbar { background: var(--gl-top); }
+.app-sidebar .nav-btn { color: var(--text-secondary, var(--text)); }
+.app-sidebar .nav-btn.active { color: #fff; }
+html[data-theme="dark"] .app-sidebar .nav-btn:not(.active) { color: #b6c4de; }
+html[data-theme="dark"] .app-sidebar .nav-btn:hover:not(.active) { color: #fff; }
+html[data-theme="dark"] .dashboard-page .gam-overview-metric-value { color: #f1f6ff; }
+html[data-theme="dark"] .dashboard-page .gam-overview-metric-label, html[data-theme="dark"] .dashboard-page .gam-overview-metric-hint { color: #93a4c3; }
+
+/* the tiny dark-mode glow only on the primary accent, never everywhere */
+html[data-theme="dark"] .dashboard-page .recharts-bar-rectangle path, html[data-theme="dark"] .dashboard-page .recharts-area-area { filter: none; }
+
+/* the grid that holds the three Top-performer cards is just a layout wrapper — no panel behind the cards */
+.dashboard-page .dash-top-performers { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; border-radius: 0; }

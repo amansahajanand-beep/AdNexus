@@ -43,9 +43,9 @@ function buildProfile(raw) {
   const profile = {
     platform: pr() < 0.8 ? 'Android' : 'iOS',
     organic: pr() < 0.7,
-    partner: pick(PARTNERS),
-    developer: pick(DEVELOPERS),
-    designer: pick(DESIGNERS),
+    partner: raw.partner || pick(PARTNERS),
+    developer: raw.developer || pick(DEVELOPERS),
+    designer: raw.designer || pick(DESIGNERS),
     dedPct,
     dedFeePct: dedPct * (0.55 + pr() * 0.3),
   };

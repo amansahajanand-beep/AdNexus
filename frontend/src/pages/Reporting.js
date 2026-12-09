@@ -2257,13 +2257,6 @@ function ReportingView() {
               </div>
             )}
           </div>
-          <div className="rp-kpi-status">
-            <span className="rp-live-dot" />
-            <span className="rp-kpi-status-label">
-              {data?.isMock ? 'Mock data' : 'Live data'}
-              {lastUpdated ? ` · Updated ${lastUpdated}` : ''}
-            </span>
-          </div>
         </>
       )}
 

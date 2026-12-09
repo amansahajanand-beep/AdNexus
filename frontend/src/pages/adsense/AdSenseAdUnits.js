@@ -1,5 +1,6 @@
 import React from 'react';
 import PageHeader from '../../components/ui/PageHeader';
+import { ProductErrorBox } from '../../components/ui/ProductLayout';
 import ProductDetailTable from '../../components/ui/ProductDetailTable';
 import { ADSENSE_SAMPLE } from '../../utils/productSampleData';
 import { adsenseAPI } from '../../utils/api';
@@ -30,7 +31,7 @@ export default function AdSenseAdUnits() {
   return (
     <div className="page product-page product-page--adsense">
       <PageHeader title="Ad units" subtitle="Performance by AdSense ad unit" />
-      {report.error ? <p className="form-error" role="alert">{report.error}</p> : null}
+      <ProductErrorBox message={report.error} />
       <ProductDetailTable
         title="Ad units"
         product="adsense"

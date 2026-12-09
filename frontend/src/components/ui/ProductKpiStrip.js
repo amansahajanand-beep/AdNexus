@@ -3,6 +3,14 @@ import React from 'react';
 import InfoTip from './InfoTip';
 import { AreaChart, Area, ResponsiveContainer } from 'recharts';
 import { CHART_SERIES } from '../../utils/chartTheme';
+import { Icon } from './Icon';
+
+const ICON_FOR = {
+  earnings: 'revenue', revenue: 'revenue', impressions: 'impressions', clicks: 'clicks', ecpm: 'ecpm', rpm: 'ecpm',
+  'page rpm': 'ecpm', ctr: 'ctr', viewability: 'viewability', 'active view': 'viewability', requests: 'impressions',
+  'page views': 'impressions', pageviews: 'impressions', 'match rate': 'ctr', 'fill rate': 'ctr', cpc: 'ecpm', 'cost per click': 'ecpm',
+};
+const iconFor = (kpi) => ICON_FOR[String(kpi.key || '').toLowerCase()] || ICON_FOR[String(kpi.label || '').toLowerCase()] || 'total';
 
 function formatValue(value, format, currency = 'USD') {
   const n = Number(value) || 0;
@@ -98,10 +106,16 @@ export default function ProductKpiStrip({
       <div className="gam-overview-metrics">
         {kpis.map((kpi) => (
           <div key={kpi.key} className="gam-overview-metric kpi-tile">
+            <div className="kpi-tile-top">
+              <span className="kpi-icon-badge" aria-hidden>
+                <Icon name={iconFor(kpi)} size={16} className="roi-kpi-icon" />
+              </span>
+              <InfoTip term={kpi.label} />
+            </div>
             <span className="gam-overview-metric-value">
               <CountUp>{formatValue(kpi.value, kpi.format, currency)}</CountUp>
             </span>
-            <span className="gam-overview-metric-label">{kpi.label}<InfoTip term={kpi.label} /></span>
+            <span className="gam-overview-metric-label">{kpi.label}</span>
             {kpiHint(kpi) ? <span className="gam-overview-metric-hint">{kpiHint(kpi)}</span> : null}
             <Delta change={kpi.change} compareLabel={compareLabel} />
             {!loading && <Sparkline data={kpi.spark || []} color={accentColor} gradId={kpi.key} />}

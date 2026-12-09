@@ -12,6 +12,9 @@ import {
   Legend,
 } from 'recharts';
 import PageHeader from '../../components/ui/PageHeader';
+import '../Reporting.css'; // Google Ad Manager's own page styles (.reporting-page-v2) — shared design system
+import { ProductSection, ProductChartCard, ProductErrorBox } from '../../components/ui/ProductLayout';
+import { formatAxisMoney } from '../../utils/charts/chartAxis';
 import GoogleSheetsButton from '../../components/ui/GoogleSheetsButton';
 import DataFreshness from '../../components/ui/DataFreshness';
 import SavePresetButton from '../../components/ui/SavePresetButton';
@@ -20,7 +23,7 @@ import ProductReportFilters, { useProductCompareState } from '../../components/u
 import ProductDetailTable from '../../components/ui/ProductDetailTable';
 import { ProductChartsSkeleton, ProductEmptyState } from '../../components/ui/ProductDataStates';
 import { adsenseAPI } from '../../utils/api';
-import { CHART_SERIES } from '../../utils/chartTheme';
+import { CHART_SERIES, CHART_GRID, CHART_AXIS_TICK, CHART_TOOLTIP_STYLE } from '../../utils/chartTheme';
 import { copyReportLink } from '../../utils/report/reportShare';
 import { SAVED_FILTERS_PAGES } from '../../utils/savedFilters';
 import { PRESET_PAGES } from '../../utils/reportPresets';
@@ -30,7 +33,7 @@ import { useAuth } from '../../store/useAuth';
 import usePublisherReport from '../../hooks/usePublisherReport';
 import { adsenseFilterKeysForUser } from '../../utils/auth/permissions';
 
-const ACCENT = '#D4A24C';
+const ACCENT = CHART_SERIES.primary; // same chart blue as the Google Ad Manager dashboard
 
 function money(n) {
   return `US$${(Number(n) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -89,7 +92,7 @@ export default function AdSenseDashboard() {
   };
 
   return (
-    <div className="dashboard-page page product-page product-page--adsense">
+    <div className="dashboard-page page reporting-page reporting-page-v2 product-page product-page--adsense">
       <PageHeader
         title="AdSense Dashboard"
         subtitle="See how your websites earn from ads and how that is trending. Pick dates, then press Apply Filter."
@@ -97,7 +100,8 @@ export default function AdSenseDashboard() {
         <GoogleSheetsButton />
         {canFilter && (
           <>
-            <button type="button" className="btn-reset btn-copy-link" onClick={handleCopyLink}>
+            <button type="button" className="btn-outline-action" onClick={handleCopyLink} title="Shareable link — opens this exact report">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
               Copy link
             </button>
             <SavePresetButton
@@ -105,18 +109,17 @@ export default function AdSenseDashboard() {
               userId={user?.id}
               getSnapshot={report.getPresetSnapshot}
               disabled={!canFilter}
+              variant="primary"
             />
           </>
         )}
-        {report.loading ? (
-          <span className="product-sample-badge" style={{ color: 'var(--muted)', background: 'var(--bg-soft)', borderColor: 'var(--border)' }}>
-            Loading…
-          </span>
-        ) : null}
+        <span className="product-sample-badge" style={{ color: 'var(--muted)', background: 'var(--bg-soft)', borderColor: 'var(--border)', visibility: report.loading ? 'visible' : 'hidden' }} aria-hidden={!report.loading}>
+          Loading…
+        </span>
       </PageHeader>
       <DataFreshness lastSyncAt={lastSyncAt} productLabel="AdSense" className="dash-freshness" />
 
-      {report.error ? <p className="form-error" role="alert">{report.error}</p> : null}
+      <ProductErrorBox message={report.error} />
 
       {accountLabel ? <p className="product-account-chip" title="Active AdSense account">{accountLabel}</p> : null}
 
@@ -150,7 +153,9 @@ export default function AdSenseDashboard() {
         allowedFilterKeys={allowedFilterKeys}
       />
 
-      <ProductKpiStrip
+      <ProductSection label="Overview">
+
+        <ProductKpiStrip
         kpis={kpis}
         currency={currency}
         accentColor={ACCENT}
@@ -159,18 +164,16 @@ export default function AdSenseDashboard() {
         placeholderLabels={['Estimated earnings', 'Page views', 'Impressions', 'Page RPM']}
       />
 
+      </ProductSection>
+
       {report.initialLoading && <ProductChartsSkeleton />}
       {!report.initialLoading && !report.hasData && (
         <ProductEmptyState report={report} canFilter={canFilter} productLabel="AdSense" />
       )}
       {report.hasData && (
       <>
-      <section className="chart-card product-chart-wide">
-        <div className="chart-card-head">
-          <h3 className="chart-card-title">Earnings vs page views</h3>
-          <p className="chart-card-sub">How much your sites earned compared with how many pages were viewed.</p>
-        </div>
-        <div className="chart-card-body" style={{ height: 280 }}>
+      <ProductSection label="Trend">
+        <ProductChartCard title="Earnings vs page views" hint="How much your sites earned compared with how many pages were viewed." wide height={300}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={trend} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
               <defs>
@@ -179,11 +182,11 @@ export default function AdSenseDashboard() {
                   <stop offset="95%" stopColor={ACCENT} stopOpacity={0.02} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-              <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-              <YAxis yAxisId="left" tick={{ fontSize: 11 }} />
-              <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11 }} />
-              <Tooltip />
+              <CartesianGrid {...CHART_GRID} />
+              <XAxis dataKey="date" tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} />
+              <YAxis yAxisId="left" tickFormatter={(v) => formatAxisMoney(v, currency)} tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} />
+              <YAxis yAxisId="right" orientation="right" tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} />
+              <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
               <Legend />
               {report.visibility.revenue !== false ? (
                 <Area yAxisId="left" type="monotone" dataKey="earnings" name="Earnings" stroke={ACCENT} fill="url(#adsenseEarn)" strokeWidth={2} />
@@ -191,45 +194,35 @@ export default function AdSenseDashboard() {
               <Area yAxisId="right" type="monotone" dataKey="pageViews" name="Page views" stroke={CHART_SERIES.secondary || '#737B8C'} fill="transparent" strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
-        </div>
-      </section>
+        </ProductChartCard>
+      </ProductSection>
 
-      <div className="product-chart-grid">
-        <section className="chart-card">
-          <div className="chart-card-head">
-            <h3 className="chart-card-title">Top sites by earnings</h3>
-          <p className="chart-card-sub">Your highest-earning websites in this period.</p>
-          </div>
-          <div className="chart-card-body" style={{ height: 240 }}>
+      <ProductSection label="Top performers">
+        <div className="charts-grid">
+        <ProductChartCard title="Top sites by earnings" hint="Your highest-earning websites in this period." height={240}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={topSites} margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="name" tick={{ fontSize: 10 }} interval={0} angle={-12} textAnchor="end" height={56} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip formatter={(v) => money(v)} />
+                <CartesianGrid {...CHART_GRID} />
+                <XAxis dataKey="name" tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} interval={0} angle={-12} textAnchor="end" height={56} />
+                <YAxis tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={(v) => formatAxisMoney(v, currency)} />
+                <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => money(v)} />
                 <Bar dataKey="earnings" name="Earnings" fill={ACCENT} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
-        </section>
-        <section className="chart-card">
-          <div className="chart-card-head">
-            <h3 className="chart-card-title">Earnings by country</h3>
-          <p className="chart-card-sub">Where your earnings come from.</p>
-          </div>
-          <div className="chart-card-body" style={{ height: 240 }}>
+          </ProductChartCard>
+        <ProductChartCard title="Earnings by country" hint="Where your earnings come from." height={240}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={byCountry} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11 }} />
-                <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11 }} />
-                <Tooltip formatter={(v) => money(v)} />
+                <CartesianGrid {...CHART_GRID} horizontal={false} />
+                <XAxis type="number" tickFormatter={(v) => formatAxisMoney(v, currency)} tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} />
+                <YAxis type="category" dataKey="name" width={110} tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} />
+                <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => money(v)} />
                 <Bar dataKey="earnings" name="Earnings" fill={ACCENT} radius={[0, 6, 6, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
-        </section>
+          </ProductChartCard>
       </div>
+      </ProductSection>
 
       <ProductDetailTable
         title="Ad units"

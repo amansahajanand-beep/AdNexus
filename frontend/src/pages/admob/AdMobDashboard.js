@@ -13,6 +13,9 @@ import {
   Legend,
 } from 'recharts';
 import PageHeader from '../../components/ui/PageHeader';
+import '../Reporting.css'; // Google Ad Manager's own page styles (.reporting-page-v2) — shared design system
+import { ProductSection, ProductChartCard, ProductErrorBox } from '../../components/ui/ProductLayout';
+import { formatAxisMoney } from '../../utils/charts/chartAxis';
 import GoogleSheetsButton from '../../components/ui/GoogleSheetsButton';
 import DataFreshness from '../../components/ui/DataFreshness';
 import SavePresetButton from '../../components/ui/SavePresetButton';
@@ -21,7 +24,7 @@ import ProductReportFilters, { useProductCompareState } from '../../components/u
 import ProductDetailTable from '../../components/ui/ProductDetailTable';
 import { ADMOB_SAMPLE } from '../../utils/productSampleData';
 import { admobAPI } from '../../utils/api';
-import { CHART_SERIES } from '../../utils/chartTheme';
+import { CHART_SERIES, CHART_GRID, CHART_AXIS_TICK, CHART_TOOLTIP_STYLE } from '../../utils/chartTheme';
 import { copyReportLink } from '../../utils/report/reportShare';
 import { SAVED_FILTERS_PAGES } from '../../utils/savedFilters';
 import { PRESET_PAGES } from '../../utils/reportPresets';
@@ -31,7 +34,7 @@ import { useAuth } from '../../store/useAuth';
 import usePublisherReport from '../../hooks/usePublisherReport';
 import { admobFilterKeysForUser } from '../../utils/auth/permissions';
 
-const ACCENT = '#5B9A8B';
+const ACCENT = CHART_SERIES.primary; // same chart blue as the Google Ad Manager dashboard
 
 function money(n) {
   return `US$${(Number(n) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -130,17 +133,16 @@ export default function AdMobDashboard() {
   };
 
   return (
-    <div className="dashboard-page page product-page product-page--admob">
+    <div className="dashboard-page page reporting-page reporting-page-v2 product-page product-page--admob">
       <PageHeader
         title="AdMob Dashboard"
-        subtitle={useSample
-          ? 'Sample data is shown until an AdMob account is connected and synced.'
-          : 'See how your apps earn from ads and how that is trending. Pick dates, then press Apply Filter.'}
+        subtitle="See how your apps earn from ads and how that is trending. Pick dates, then press Apply Filter."
       >
         <GoogleSheetsButton />
         {canFilter && (
           <>
-            <button type="button" className="btn-reset btn-copy-link" onClick={handleCopyLink}>
+            <button type="button" className="btn-outline-action" onClick={handleCopyLink} title="Shareable link — opens this exact report">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
               Copy link
             </button>
             <SavePresetButton
@@ -148,19 +150,18 @@ export default function AdMobDashboard() {
               userId={user?.id}
               getSnapshot={report.getPresetSnapshot}
               disabled={!canFilter}
+              variant="primary"
             />
           </>
         )}
-        {useSample ? <span className="product-sample-badge">Sample data</span> : null}
-        {report.loading ? (
-          <span className="product-sample-badge" style={{ color: 'var(--muted)', background: 'var(--bg-soft)', borderColor: 'var(--border)' }}>
-            Loading…
-          </span>
-        ) : null}
+        
+        <span className="product-sample-badge" style={{ color: 'var(--muted)', background: 'var(--bg-soft)', borderColor: 'var(--border)', visibility: report.loading ? 'visible' : 'hidden' }} aria-hidden={!report.loading}>
+          Loading…
+        </span>
       </PageHeader>
       <DataFreshness lastSyncAt={lastSyncAt} productLabel="AdMob" className="dash-freshness" />
 
-      {report.error ? <p className="form-error" role="alert">{report.error}</p> : null}
+      <ProductErrorBox message={report.error} />
 
       <p className="product-account-chip" title="Active AdMob account">{accountLabel}</p>
 
@@ -196,7 +197,9 @@ export default function AdMobDashboard() {
         allowedFilterKeys={allowedFilterKeys}
       />
 
-      <ProductKpiStrip
+      <ProductSection label="Overview">
+
+        <ProductKpiStrip
         kpis={kpis}
         currency={currency}
         accentColor={ACCENT}
@@ -204,12 +207,10 @@ export default function AdMobDashboard() {
         loading={report.initialLoading}
       />
 
-      <section className="chart-card product-chart-wide">
-        <div className="chart-card-head">
-          <h3 className="chart-card-title">Earnings &amp; impressions by day</h3>
-          <p className="chart-card-sub">How much your apps earned and how many ads were shown each day.</p>
-        </div>
-        <div className="chart-card-body" style={{ height: 280 }}>
+      </ProductSection>
+
+      <ProductSection label="Trend">
+        <ProductChartCard title="Earnings and impressions by day" hint="How much your apps earned and how many ads were shown each day." wide height={300}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={trend} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
               <defs>
@@ -218,11 +219,11 @@ export default function AdMobDashboard() {
                   <stop offset="95%" stopColor={ACCENT} stopOpacity={0.02} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-              <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-              <YAxis yAxisId="left" tick={{ fontSize: 11 }} />
-              <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11 }} />
-              <Tooltip />
+              <CartesianGrid {...CHART_GRID} />
+              <XAxis dataKey="date" tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} />
+              <YAxis yAxisId="left" tickFormatter={(v) => formatAxisMoney(v, currency)} tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} />
+              <YAxis yAxisId="right" orientation="right" tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} />
+              <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
               <Legend />
               {report.visibility.revenue !== false ? (
                 <Area yAxisId="left" type="monotone" dataKey="earnings" name="Earnings" stroke={ACCENT} fill="url(#admobEarn)" strokeWidth={2} />
@@ -232,49 +233,35 @@ export default function AdMobDashboard() {
               ) : null}
             </AreaChart>
           </ResponsiveContainer>
-        </div>
-      </section>
+        </ProductChartCard>
+      </ProductSection>
 
-      <div className="product-chart-grid">
-        <section className="chart-card">
-          <div className="chart-card-head">
-            <h3 className="chart-card-title">Top apps by earnings</h3>
-            <p className="chart-card-sub">Your highest-earning apps in this period.</p>
-          </div>
-          <div className="chart-card-body" style={{ height: 240 }}>
+      <ProductSection label="Top performers">
+        <div className="charts-grid">
+        <ProductChartCard title="Top apps by earnings" hint="Your highest-earning apps in this period." height={240}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={byApp} margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="name" tick={{ fontSize: 10 }} interval={0} angle={-15} textAnchor="end" height={50} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip formatter={(v) => money(v)} />
+                <CartesianGrid {...CHART_GRID} />
+                <XAxis dataKey="name" tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} interval={0} angle={-15} textAnchor="end" height={50} />
+                <YAxis tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={(v) => formatAxisMoney(v, currency)} />
+                <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => money(v)} />
                 <Bar dataKey="earnings" name="Earnings" fill={ACCENT} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
-        </section>
-        <section className="chart-card">
-          <div className="chart-card-head">
-            <h3 className="chart-card-title">
-              {report.secondaryBreakdown.dim === 'country' ? 'Earnings by country' : 'Earnings by ad format'}
-            </h3>
-            <p className="chart-card-sub">
-              {report.secondaryBreakdown.dim === 'country' ? 'Where your earnings come from.' : 'Which ad types (banner, rewarded, etc.) earn the most.'}
-            </p>
-          </div>
-          <div className="chart-card-body" style={{ height: 240 }}>
+          </ProductChartCard>
+        <ProductChartCard title={report.secondaryBreakdown.dim === 'country' ? 'Earnings by country' : 'Earnings by ad format'} hint={report.secondaryBreakdown.dim === 'country' ? 'Where your earnings come from.' : 'Which ad types (banner, rewarded, etc.) earn the most.'} height={240}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={byFormat} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11 }} />
-                <YAxis type="category" dataKey="name" width={90} tick={{ fontSize: 11 }} />
-                <Tooltip formatter={(v) => money(v)} />
+                <CartesianGrid {...CHART_GRID} horizontal={false} />
+                <XAxis type="number" tickFormatter={(v) => formatAxisMoney(v, currency)} tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} />
+                <YAxis type="category" dataKey="name" width={90} tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} />
+                <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => money(v)} />
                 <Bar dataKey="earnings" name="Earnings" fill={ACCENT} radius={[0, 6, 6, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
-        </section>
+          </ProductChartCard>
       </div>
+      </ProductSection>
       <ProductDetailTable
         title={useSample ? 'Ad units (sample)' : tableTitle}
         product="admob"

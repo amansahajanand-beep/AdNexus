@@ -3,13 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import PageHeader from '../components/ui/PageHeader';
 import TableSearchBar from '../components/ui/TableSearchBar';
 import Button from '../components/ui/Button';
+import Modal from '../components/ui/Modal';
 import { EmptyIcon } from '../components/ui/Icon';
 import {
   AppKpiStrip, StatusBadge, SignalBadge, ChangeText,
   fmtInr, fmtUsd, fmtPct, fmtRatio,
 } from '../components/apps/AppsShared';
 import AppsDateBar, { useAppsRange, appDetailPath } from '../components/apps/AppsDateBar';
-import { getAllApps, getRangeInfo, APP_STATUSES, APP_SIGNALS } from '../mocks/appsData';
+import { getAllApps, getRangeInfo, APP_STATUSES, APP_SIGNALS, addUserApp, getPartnerNames, getDeveloperNames, getDesignerNames } from '../mocks/appsData';
 import './Apps.css';
 import './AppReport.css';
 import './AppDetailUx.css';
@@ -40,7 +41,22 @@ export default function Apps() {
   const navigate = useNavigate();
   const [range, setRange] = useAppsRange();
   const rangeInfo = getRangeInfo(range);
-  const all = useMemo(() => getAllApps(range), [range]);
+  const [listVer, setListVer] = useState(0);
+  const all = useMemo(() => getAllApps(range), [range, listVer]);
+  const [addOpen, setAddOpen] = useState(false);
+  const [form, setForm] = useState({ name: '', pkg: '', category: '', partner: '', developer: '', designer: '' });
+  const setF = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const partnerOptions = useMemo(() => getPartnerNames(), [listVer, addOpen]);
+  const devOptions = useMemo(() => getDeveloperNames(), [listVer, addOpen]);
+  const designerOptions = useMemo(() => getDesignerNames(), [listVer, addOpen]);
+  const saveApp = (e) => {
+    e.preventDefault();
+    if (!form.name.trim()) return;
+    addUserApp(form);
+    setForm({ name: '', pkg: '', category: '', partner: '', developer: '', designer: '' });
+    setAddOpen(false);
+    setListVer((v) => v + 1);
+  };
   const categories = useMemo(() => [...new Set(all.map((a) => a.category))].sort(), [all]);
 
   const [search, setSearch] = useState('');
@@ -138,8 +154,47 @@ export default function Apps() {
     <div className="apps-page">
       <PageHeader
         title="Apps"
-        subtitle={`See what each app earned, what you spent on ads and what you kept as profit. Click an app for the full report. Showing ${rangeInfo.label} (${rangeInfo.spanLabel}) · ${all.length} apps · ₹83.5 per US$ (sample data)`}
-      />
+        subtitle={`See what each app earned, what you spent on ads and what you kept as profit. Click an app for the full report. Showing ${rangeInfo.label} (${rangeInfo.spanLabel}) · ${all.length} apps`}
+      >
+        <Button onClick={() => setAddOpen(true)}>+ Add app</Button>
+      </PageHeader>
+
+      <Modal
+        open={addOpen}
+        title="Add app"
+        onClose={() => setAddOpen(false)}
+        footer={(
+          <>
+            <Button variant="ghost" onClick={() => setAddOpen(false)}>Cancel</Button>
+            <Button type="submit" form="add-app-form" disabled={!form.name.trim()}>Add app</Button>
+          </>
+        )}
+      >
+        <form id="add-app-form" onSubmit={saveApp} style={{ display: 'grid', gap: 12 }}>
+          <label className="filter-field"><span>App name *</span>
+            <input value={form.name} onChange={setF('name')} placeholder="e.g. Cricket Live Score" autoFocus required />
+          </label>
+          <label className="filter-field"><span>Package name</span>
+            <input value={form.pkg} onChange={setF('pkg')} placeholder="com.company.app" />
+          </label>
+          <label className="filter-field"><span>Category</span>
+            <input value={form.category} onChange={setF('category')} placeholder="Game, Tools, Sports…" list="add-app-cats" />
+            <datalist id="add-app-cats">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+          </label>
+          <label className="filter-field"><span>Partner name</span>
+            <input value={form.partner} onChange={setF('partner')} placeholder="Who is the partner for this app?" list="add-app-partners" />
+            <datalist id="add-app-partners">{partnerOptions.map((p) => <option key={p} value={p} />)}</datalist>
+          </label>
+          <label className="filter-field"><span>Developer</span>
+            <input value={form.developer} onChange={setF('developer')} placeholder="Who built the app?" list="add-app-devs" />
+            <datalist id="add-app-devs">{devOptions.map((p) => <option key={p} value={p} />)}</datalist>
+          </label>
+          <label className="filter-field"><span>Designer</span>
+            <input value={form.designer} onChange={setF('designer')} placeholder="Who designed it?" list="add-app-designers" />
+            <datalist id="add-app-designers">{designerOptions.map((p) => <option key={p} value={p} />)}</datalist>
+          </label>
+        </form>
+      </Modal>
 
       <section className="apps-filters-card" aria-label="Period and filters">
       <div className="apps-filter-row">

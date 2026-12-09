@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import PageHeader from '../../components/ui/PageHeader';
+import '../Reporting.css'; // Google Ad Manager's own page styles (.reporting-page-v2) — shared design system
+import { ProductErrorBox } from '../../components/ui/ProductLayout';
 import GoogleSheetsButton from '../../components/ui/GoogleSheetsButton';
 import DataFreshness from '../../components/ui/DataFreshness';
 import SavePresetButton from '../../components/ui/SavePresetButton';
@@ -75,7 +77,7 @@ export default function AdMobReporting() {
   };
 
   return (
-    <div className="dashboard-page page product-page product-page--admob">
+    <div className="page reporting-page reporting-page-v2 product-page product-page--admob">
       <PageHeader
         title="AdMob Reporting"
         subtitle={isAdmin
@@ -86,7 +88,8 @@ export default function AdMobReporting() {
         <GoogleSheetsButton />
         {canFilter && (
           <>
-            <button type="button" className="btn-reset btn-copy-link" onClick={handleCopyLink}>
+            <button type="button" className="btn-outline-action" onClick={handleCopyLink} title="Shareable link — opens this exact report">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
               Copy link
             </button>
             <SavePresetButton
@@ -94,14 +97,15 @@ export default function AdMobReporting() {
               userId={user?.id}
               getSnapshot={report.getPresetSnapshot}
               disabled={!canFilter}
+              variant="primary"
             />
           </>
         )}
-        {useSample ? <span className="product-sample-badge">Sample data</span> : null}
+        
       </PageHeader>
       <DataFreshness lastSyncAt={lastSyncAt} productLabel="AdMob" className="dash-freshness" />
 
-      {report.error ? <p className="form-error" role="alert">{report.error}</p> : null}
+      <ProductErrorBox message={report.error} />
 
       <ProductReportFilters
         product="admob"
@@ -135,8 +139,12 @@ export default function AdMobReporting() {
         allowedFilterKeys={allowedFilterKeys}
       />
 
-      <div className="filter-card" style={{ marginBottom: 14, padding: '12px 16px' }}>
-        <div className="filter-field" style={{ maxWidth: 220 }}>
+      <div className="rp-filter-panel" style={{ marginBottom: 14 }}>
+        <div className="rp-filter-body">
+          <div className="rp-filter-section">
+            <div className="rp-filter-section-title">Breakdown</div>
+            <div className="rp-filter-grid">
+              <div className="rp-filter-field">
           <label htmlFor="admob-dim">Show results broken down by</label>
           <select
             id="admob-dim"
@@ -149,11 +157,14 @@ export default function AdMobReporting() {
             ))}
           </select>
         </div>
-        {report.compareLabel ? (
-          <p className="gam-filter-toolbar-note" style={{ marginTop: 8 }}>
+            </div>
+            {report.compareLabel ? (
+          <p className="rp-change-note">
             Change shown {report.compareLabel}
           </p>
-        ) : null}
+            ) : null}
+          </div>
+        </div>
       </div>
 
       <ProductDetailTable

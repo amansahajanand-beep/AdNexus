@@ -80,3 +80,11 @@ select option:checked { background: var(--accent-soft); color: var(--accent-text
   }
   select:not([multiple]):not([size]) option:disabled { opacity: .45; cursor: not-allowed; }
 }
+
+/* Product switcher (GAM / AdMob / AdSense) renders in a Radix portal that positions it itself;
+   the older absolute left/right/top rules collapsed it to zero width so it never appeared. */
+.product-switcher-menu {
+  position: relative; left: auto; right: auto; top: auto;
+  min-width: 250px; width: max-content; max-width: 90vw;
+  z-index: 200;
+}

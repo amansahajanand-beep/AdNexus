@@ -1,8 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import PageHeader from '../components/ui/PageHeader';
+import Button from '../components/ui/Button';
+import Modal from '../components/ui/Modal';
 import TableSearchBar from '../components/ui/TableSearchBar';
 import AppsDateBar, { useAppsRange } from '../components/apps/AppsDateBar';
-import { getAllSites, getRangeInfo, ADX_NETWORKS } from '../mocks/sitesData';
+import {
+  getAllSites, getRangeInfo, ADX_NETWORKS, addUserSite, getPartnerNames, APP_CHOICES_FOR_SITES,
+} from '../mocks/sitesData';
 import {
   SiteSignalBadge, AdxBadge, fmtInr, fmtUsd, fmtRatio, fmtSignedInr,
 } from '../components/websites/WebsitesShared';
@@ -27,7 +31,22 @@ const COLUMNS = [
 export default function Websites() {
   const [range, setRange] = useAppsRange();
   const rangeInfo = getRangeInfo(range);
-  const all = useMemo(() => getAllSites(range), [range]);
+  const [ver, setVer] = useState(0);
+  const all = useMemo(() => getAllSites(range), [range, ver]);
+  const [addOpen, setAddOpen] = useState(false);
+  const emptyForm = { domain: '', partner: '', adx: ADX_NETWORKS[0], appId: '' };
+  const [form, setForm] = useState(emptyForm);
+  const setF = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const partnerOptions = useMemo(() => getPartnerNames(), [ver, addOpen]);
+  const saveSite = (e) => {
+    e.preventDefault();
+    if (!addUserSite(form)) return;
+    setForm(emptyForm);
+    setAddOpen(false);
+    setSearch('');
+    setPage(1);
+    setVer((v) => v + 1);
+  };
 
   const [search, setSearch] = useState('');
   const [adx, setAdx] = useState('all');
@@ -87,7 +106,40 @@ export default function Websites() {
       <PageHeader
         title="Sites"
         subtitle={`Ad revenue, Google Ads spend and profit for every site, by partner and ad exchange. Showing ${rangeInfo.label} (${rangeInfo.spanLabel}) · ${all.length} sites.`}
-      />
+      >
+        <Button onClick={() => setAddOpen(true)}>+ Add site</Button>
+      </PageHeader>
+
+      <Modal
+        open={addOpen}
+        title="Add site"
+        onClose={() => setAddOpen(false)}
+        footer={(
+          <>
+            <Button variant="ghost" onClick={() => setAddOpen(false)}>Cancel</Button>
+            <Button type="submit" form="add-site-form" disabled={!form.domain.trim()}>Add site</Button>
+          </>
+        )}
+      >
+        <form id="add-site-form" onSubmit={saveSite} style={{ display: 'grid', gap: 12 }}>
+          <label className="filter-field"><span>Domain *</span>
+            <input value={form.domain} onChange={setF('domain')} placeholder="example.com" autoFocus required />
+          </label>
+          <label className="filter-field"><span>Partner name</span>
+            <input value={form.partner} onChange={setF('partner')} placeholder="Who is the partner for this site?" list="add-site-partners" />
+            <datalist id="add-site-partners">{partnerOptions.map((p) => <option key={p} value={p} />)}</datalist>
+          </label>
+          <label className="filter-field"><span>AdX</span>
+            <select value={form.adx} onChange={setF('adx')}>{ADX_NETWORKS.map((a) => <option key={a} value={a}>{a}</option>)}</select>
+          </label>
+          <label className="filter-field"><span>Linked app</span>
+            <select value={form.appId} onChange={setF('appId')}>
+              <option value="">— none —</option>
+              {APP_CHOICES_FOR_SITES().map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          </label>
+        </form>
+      </Modal>
 
       <AppsDateBar value={range} onChange={(r) => { setRange(r); resetPage(); }} />
 

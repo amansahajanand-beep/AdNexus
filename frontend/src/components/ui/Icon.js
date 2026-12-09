@@ -31,6 +31,7 @@ import {
   ArrowDownRight,
   ShieldAlert,
   Inbox,
+  Search,
   User,
   Lock,
   Network,
@@ -101,7 +102,7 @@ const KPI_ICONS = {
 };
 
 const EMPTY_ICONS = {
-  empty: Inbox,
+  empty: Search,
   inbox: Inbox,
 };
 

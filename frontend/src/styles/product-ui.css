@@ -1,0 +1,11 @@
+/* AdMob / AdSense Dashboard pages sit inside .dashboard-page, whose glass-card input styling would make the
+   filter panel look different from Google Ad Manager's Reporting filters. Inside the filter panel, restore the
+   exact Ad Manager Reporting control look (same tokens App.css / Reporting.css use). */
+.product-page .rp-filter-panel :is(select, input:not([type="checkbox"]):not([type="radio"]), .ms-control) {
+  background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-control);
+  box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--text);
+}
+.product-page .rp-filter-panel :is(select, input, .ms-control):hover { border-color: var(--border-strong); }
+.product-page .rp-filter-panel :is(select, input, .ms-control):focus,
+.product-page .rp-filter-panel .ms-control:focus-within,
+.product-page .rp-filter-panel .ms-control.ms-open { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent); }
