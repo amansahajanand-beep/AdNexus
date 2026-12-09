@@ -32,6 +32,7 @@ import Apps from './pages/Apps';
 import AppDetail from './pages/AppDetail';
 import Websites from './pages/Websites';
 import { MOCK_ENABLED } from './mocks/mockApi';
+import AppBuilding from './pages/AppBuilding';
 import ProtectedRoute from './components/routing/ProtectedRoute';
 import AdminRoute from './components/routing/AdminRoute';
 import PermissionRoute from './components/routing/PermissionRoute';
@@ -57,6 +58,12 @@ import './styles/pages/reporting.css';
 import './styles/pages/roi-apps.css';
 import './styles/pages/admin-misc.css';
 import './styles/dark-theme.css';
+import './styles/ux-friendly.css';
+import './styles/dashboard-overview.css';
+import './styles/data-presentation.css';
+import './styles/filters-nav.css';
+import './styles/ux-polish.css';
+import './styles/glass-dashboard.css';
 
 /**
  * Public homepage. Logged-out visitors (and Google's OAuth verification crawler) see the About page,
@@ -164,6 +171,9 @@ function AppRoutes() {
             <Route path="/apps" element={<PermissionRoute page="apps"><Apps /></PermissionRoute>} />
             <Route path="/apps/:appId" element={<PermissionRoute page="apps"><AppDetail /></PermissionRoute>} />
           </>
+        )}
+        {MOCK_ENABLED && (
+          <Route path="/app-building/*" element={<AdminRoute><AppBuilding /></AdminRoute>} />
         )}
         {/* Sites module: local mock mode only (REACT_APP_MOCK=true, never in production builds) */}
         {MOCK_ENABLED && (

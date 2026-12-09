@@ -2042,51 +2042,33 @@ function ReportingView() {
                           placeholder="All sites" disabled={!canFilter} loading={catalogBusy} />
                       </div>
                     )}
+                    {filterVisibility.showAdUnit && (
+                      <div className="rp-filter-field">
+                        <label><FilterFieldIcon name="adunit" />Ad Unit</label>
+                        <FilterHint label="Ad Unit" />
+                        <MultiSelect options={adUnitOptions} value={domainName} onChange={handleAdUnitChange}
+                          placeholder="All ad units" disabled={!canFilter} loading={catalogBusy} />
+                      </div>
+                    )}
+                    {filterVisibility.showApp && (
+                      <div className="rp-filter-field">
+                        <label><FilterFieldIcon name="apps" />App ID</label>
+                        <FilterHint label="App ID" />
+                        <MultiSelect options={appOptions} value={domainId} onChange={handleAppChange}
+                          placeholder="All apps" disabled={!canFilter} loading={catalogBusy} />
+                      </div>
+                    )}
                   </div>
                   {(domain?.length > 0 || site?.length > 0) && (
                     <p className="rp-filter-note">
                       Selecting Domain or Site automatically adds a matching column to the report below.
                     </p>
                   )}
-                  {(filterVisibility.showAdUnit || filterVisibility.showApp) && (
-                    <div className="rp-more-filters">
-                      <button
-                        type="button"
-                        className="rp-more-filters-toggle"
-                        onClick={() => setMoreFiltersOpen((v) => !v)}
-                        aria-expanded={moreFiltersOpen}
-                      >
-                        <svg className={`rp-builder-toggle-arrow${moreFiltersOpen ? ' open' : ''}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-                        More filters
-                        <span className="rp-more-filters-sub">Ad Unit, App</span>
-                      </button>
-                      {moreFiltersOpen && (
-                        <div className="rp-filter-grid rp-filter-grid--nested">
-                          {filterVisibility.showAdUnit && (
-                            <div className="rp-filter-field">
-                              <label><FilterFieldIcon name="adunit" />Ad Unit</label>
-                              <FilterHint label="Ad Unit" />
-                              <MultiSelect options={adUnitOptions} value={domainName} onChange={handleAdUnitChange}
-                                placeholder="All ad units" disabled={!canFilter} loading={catalogBusy} />
-                            </div>
-                          )}
-                          {filterVisibility.showApp && (
-                            <div className="rp-filter-field">
-                              <label><FilterFieldIcon name="apps" />App ID</label>
-                              <FilterHint label="App ID" />
-                              <MultiSelect options={appOptions} value={domainId} onChange={handleAppChange}
-                                placeholder="All apps" disabled={!canFilter} loading={catalogBusy} />
-                            </div>
-                          )}
-                        </div>
-                      )}
-                      {moreFiltersOpen && filterVisibility.showApp && (
-                        <p className="rp-filter-note">
-                          Tip: for an app-only breakdown, leave Domain, Site and Ad Unit empty — combining App
-                          with other inventory filters produces a broader, non app-specific view.
-                        </p>
-                      )}
-                    </div>
+                  {filterVisibility.showApp && (
+                    <p className="rp-filter-note">
+                      Tip: for an app-only breakdown, leave Domain, Site and Ad Unit empty — combining App
+                      with other inventory filters produces a broader, non app-specific view.
+                    </p>
                   )}
                 </>
               )}
@@ -2152,7 +2134,7 @@ function ReportingView() {
         )}
 
         {/* ── Applied Filter Chips ── */}
-        {allAppliedChips.length > 0 && (
+        {false && allAppliedChips.length > 0 && (
           <FilterChips
             chips={allAppliedChips}
             expanded={chipsExpanded}
@@ -2228,6 +2210,7 @@ function ReportingView() {
       {/* ── KPI Summary Cards ── */}
       {showSummaryCards && (
         <>
+          <h3 className="pg-group-label">Summary</h3>
           <div className="rp-kpi-row">
             {vis.revenue !== false && (
               <div className={`rp-kpi-card rp-kpi-card--blue${summaryLoading ? ' loading' : ''}`}>
@@ -2352,6 +2335,7 @@ function ReportingView() {
            filters the table below it, rather than updating something above the click ── */}
       {reportReady && hasReportData && (
         <div className="rp-charts-section">
+          <h3 className="pg-group-label">Charts</h3>
           <ReportAutoCharts
             rows={tableRows}
             trend={data?.trend || progData?.trend || []}
@@ -2372,6 +2356,7 @@ function ReportingView() {
       {/* ── Report Data Table ── */}
       {reportReady && (loading || hasReportData) && (
         <div className="rp-table-section">
+          <h3 className="pg-group-label">Detailed data</h3>
           <DynamicReportTable
             title={tableConfig.mode === 'programmatic' ? 'Programmatic Channel Report' : 'Report Data'}
             rows={displayRows}

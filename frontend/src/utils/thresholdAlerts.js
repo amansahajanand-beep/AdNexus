@@ -100,7 +100,21 @@ export function evaluateRevenueDropThreshold(revenueChange, compareLabel = 'vs p
   return banners;
 }
 
+/** Dashboard: alert when eCPM vs compare period drops more than 15% (early yield warning). */
+export function evaluateEcpmDropThreshold(ecpmChange, compareLabel = 'vs prior period') {
+  if (ecpmChange == null || Number.isNaN(Number(ecpmChange))) return [];
+  const ch = Number(ecpmChange);
+  if (ch > -15) return [];
+  return [{
+    id: 'ecpm-drop-15',
+    tone: 'warning',
+    title: 'eCPM drop over 15%',
+    message: `eCPM is down ${Math.abs(ch).toFixed(1)}% ${compareLabel}. Ads are earning less per 1,000 views.`,
+  }];
+}
+
 export default {
+  evaluateEcpmDropThreshold,
   evaluateRoiThresholds,
   evaluateRevenueDropThreshold,
 };

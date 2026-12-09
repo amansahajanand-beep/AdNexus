@@ -381,6 +381,12 @@ function route(config) {
   if (path === '/admob/roi' && method === 'get') return mockPublisherRoi(config.params || {}, 'admob');
   if (path === '/adsense/roi' && method === 'get') return mockPublisherRoi(config.params || {}, 'adsense');
 
+  // AdMob / AdSense dashboards & reporting: flag the response as "sample" so the pages
+  // show their own built-in sample data (productSampleData.js) instead of rendering empty.
+  if (method === 'get' && /^\/(admob|adsense)\/(overview|kpis|trend|breakdowns|table)$/.test(path)) {
+    return { isSample: true, rows: [] };
+  }
+
   // Anything else: empty success.
   return method === 'get' ? {} : { ok: true };
 }

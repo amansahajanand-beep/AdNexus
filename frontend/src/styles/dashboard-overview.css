@@ -1,0 +1,54 @@
+/* Dashboard Overview — information hierarchy + responsive layout (presentation only). */
+.dashboard-page { gap: 24px; }
+.dashboard-page .dash-group { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.dashboard-page .dash-group-label {
+  margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+}
+.dashboard-page .dash-group--alerts .dash-group-label { color: var(--danger-text); }
+.dashboard-page .dash-overview-row { margin-bottom: 0; }
+
+/* Alerts first and unmistakable */
+.dashboard-page .threshold-alerts { gap: 10px; }
+.dashboard-page .threshold-alert { border-left-width: 4px; border-radius: 14px; padding: 14px 18px; }
+.dashboard-page .threshold-alert-title { font-size: 15px; font-weight: 700; }
+.dashboard-page .threshold-alert-msg { font-size: 13.5px; line-height: 1.5; }
+
+/* "What changed" sits right under the KPIs as part of the same overview block */
+.dashboard-page .insights-strip { border-radius: 14px; padding: 14px 18px; }
+.dashboard-page .insights-strip-item { font-size: 13.5px; line-height: 1.5; }
+
+/* Top performers: two equal columns on desktop, stacked on tablet/mobile */
+.dashboard-page .dash-top-performers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+.dashboard-page .dash-top-performers > .chart-card { min-width: 0; margin: 0; }
+.dashboard-page .dash-top-list-name { overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 1100px) {
+  .dashboard-page { gap: 20px; }
+  .dashboard-page .dash-top-performers { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .dashboard-page { gap: 16px; }
+  .dashboard-page .threshold-alert { padding: 12px 14px; }
+  .dashboard-page .dash-top-list-item { flex-wrap: wrap; }
+}
+
+/* Step 2 — shared section grouping for Reporting, ROI, Apps and Sites (labels only; nothing moved between pages). */
+.pg-group { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin-top: 8px; }
+.pg-group-label {
+  margin: 8px 0 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+}
+.pg-group > .filter-card, .pg-group > .table-wrap { margin-top: 0 !important; }
+
+/* Top performers: three cards (domains, countries, apps) */
+.dashboard-page .dash-top-performers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1280px) { .dashboard-page .dash-top-performers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .dashboard-page .dash-top-performers { grid-template-columns: 1fr; } }
+
+/* Ad Performance row: eCPM / Impressions / Viewability */
+.dashboard-page .dash-perf-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.dashboard-page .dash-perf-kpis { margin-top: 14px; }
+.dashboard-page .dash-perf-kpis .kpi-tile { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; min-height: 120px; }
+.dashboard-page .dash-perf-kpis .gam-overview-metric-value { font-size: 24px; font-weight: 800; }
+.dashboard-page .dash-perf-kpis .gam-overview-metric-label { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.dashboard-page .dash-perf-kpis .gam-overview-metric-hint { font-size: 12.5px; color: var(--muted); }
+.dashboard-page .dash-perf-kpis .gam-overview-delta { margin-top: auto; }

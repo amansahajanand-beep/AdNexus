@@ -16,6 +16,9 @@ export default function TopDomainsByRevenue({
   currency = 'USD',
   loading = false,
   limit = 5,
+  title = 'Top Domains by Revenue',
+  hint = 'Highest-earning domains for this period',
+  emptyText = 'No domain revenue recorded for this range.',
 }) {
   const ranked = [...rows]
     .filter((r) => r && r.name)
@@ -24,11 +27,11 @@ export default function TopDomainsByRevenue({
 
   return (
     <div className="chart-card">
-      <ChartHeader title="Top Domains by Revenue" hint="Highest-earning domains for this period" />
+      <ChartHeader title={title} hint={hint} />
       {loading ? (
         <div className="skeleton dash-skeleton-chart sm" />
       ) : !ranked.length ? (
-        <p className="dash-chart-unavailable" role="status">No domain revenue recorded for this range.</p>
+        <p className="dash-chart-unavailable" role="status">{emptyText}</p>
       ) : (
         <ol className="dash-top-list">
           {ranked.map((row, idx) => (

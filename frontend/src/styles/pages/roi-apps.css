@@ -68,7 +68,7 @@
 }
 
 /* ───────── ROI ───────── */
-.roi-page .page-restriction-note { font-size: 12.5px; padding: 8px 12px; border-radius: 14px; }
+.roi-page .page-restriction-note { font-size: 12.5px; padding: 8px 12px; border-radius: var(--radius-card); }
 .roi-page .filter-card { box-shadow: none; }
 .roi-page .filter-card-head-sticky { align-items: center; gap: 12px; flex-wrap: wrap; }
 .roi-page .filter-card-head-sticky .filter-card-toggle { flex: 0 0 auto; }
@@ -80,7 +80,7 @@
 .roi-page .roi-filter-stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .roi-page .roi-filter-stack > .roi-filter-row { margin: 0; }
 .roi-page .roi-filter-stack > :not(.roi-filter-row) { grid-column: 1 / -1; }
-.roi-page .roi-filter-row { grid-template-columns: 1fr; gap: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.roi-page .roi-filter-row { grid-template-columns: 1fr; gap: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .roi-page .roi-filter-row-icon { display: none; }
 .roi-page .roi-filter-row-label { font-weight: 600; font-size: 12.5px; }
 .roi-page .roi-filter-row:first-child { grid-column: 1 / -1; }

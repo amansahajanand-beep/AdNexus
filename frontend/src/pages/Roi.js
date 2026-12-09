@@ -1828,6 +1828,8 @@ function RoiView() {
         </form>
       )}
 
+      <section className="pg-group" aria-label="Summary">
+      <h3 className="pg-group-label">Summary</h3>
       <RoiSummaryBoards
         summary={summary}
         deltas={cardDeltas}
@@ -1846,6 +1848,7 @@ function RoiView() {
           loading={(loading || breakdownLoading) && !countryTargetBreakdown.length}
         />
       ) : null}
+      </section>
 
       {summary.unmappedSpend > 0 && (
         <div className="warn-card warn-card-partial" role="status" style={{ marginTop: 12 }}>
@@ -1887,6 +1890,8 @@ function RoiView() {
         </div>
       )}
 
+      <section className="pg-group" aria-label="Detailed breakdown">
+      <h3 className="pg-group-label">Detailed breakdown</h3>
       {singleAccountMode ? (
         <RoiDateTable
           dailyRows={countryTargetDailyBreakdown}
@@ -1945,7 +1950,11 @@ function RoiView() {
         )}
       />
 
+      </section>
+
       {!!(data?.expenses?.length || data?.generalExpenses?.length) && (
+        <section className="pg-group" aria-label="Expenses">
+        <h3 className="pg-group-label">Expenses</h3>
         <div className="filter-card" style={{ marginTop: 16 }}>
           <div className="filter-section-head">
             <span className="filter-section-title">Other expenses</span>
@@ -1988,6 +1997,7 @@ function RoiView() {
             </table>
           </div>
         </div>
+        </section>
       )}
     </div>
   );

@@ -42,12 +42,12 @@
 /* ── Loading: shimmer language ── */
 .skeleton, .pai-skeleton {
   background: linear-gradient(100deg, var(--skeleton-base) 30%, var(--skeleton-hi) 50%, var(--skeleton-base) 70%);
-  background-size: 220% 100%; animation: mx-shimmer 1.4s linear infinite; border-radius: 14px;
+  background-size: 220% 100%; animation: mx-shimmer 1.4s linear infinite; border-radius: var(--radius-card);
 }
 html[data-theme="dark"] .skeleton { background: linear-gradient(100deg, var(--skeleton-base) 30%, var(--skeleton-hi) 50%, var(--skeleton-base) 70%); background-size: 220% 100%; }
 /* KPI tiles while the real request is in flight */
 .gam-overview-card.is-loading .gam-overview-metric-value {
-  color: transparent !important; width: 64%; min-height: 30px; border-radius: 14px; user-select: none;
+  color: transparent !important; width: 64%; min-height: 30px; border-radius: var(--radius-card); user-select: none;
   background: linear-gradient(100deg, var(--skeleton-base) 30%, var(--skeleton-hi) 50%, var(--skeleton-base) 70%);
   background-size: 220% 100%; animation: mx-shimmer 1.4s linear infinite;
 }

@@ -91,6 +91,8 @@ export default function Websites() {
 
       <AppsDateBar value={range} onChange={(r) => { setRange(r); resetPage(); }} />
 
+      <section className="pg-group" aria-label="Summary">
+      <h3 className="pg-group-label">Summary</h3>
       <div className="gam-overview-card product-kpi-overview apps-kpi-strip" style={{ marginTop: 14 }}>
         <div className="gam-overview-metrics">
           <div className="gam-overview-metric kpi-tile">
@@ -116,6 +118,8 @@ export default function Websites() {
         </div>
       </div>
 
+      </section>
+
       {quietSites.length > 0 && (
         <section className="chart-card sites-needs-attention" aria-label="Needs attention">
           <span className="sites-needs-attention-icon" aria-hidden>OK</span>
@@ -135,6 +139,8 @@ export default function Websites() {
         </section>
       )}
 
+      <section className="pg-group" aria-label="All sites">
+      <h3 className="pg-group-label">All sites</h3>
       <section className="apps-filters-card" aria-label="Filters">
         <div className="apps-filter-row">
           <span className="apps-filter-label">Find sites</span>
@@ -241,6 +247,7 @@ export default function Websites() {
           <button type="button" className="ui-btn ui-btn-ghost" disabled={curPage >= pageCount} onClick={() => setPage(curPage + 1)}>Next</button>
         </div>
       </div>
+      </section>
     </div>
   );
 }

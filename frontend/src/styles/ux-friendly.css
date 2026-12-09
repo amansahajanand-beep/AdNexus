@@ -1,0 +1,78 @@
+/* ── Easy-to-read pass: Sidebar + Dashboard, matching the redesigned Users panel ──
+   Rules: bigger touch targets, sentence-case labels, soft rounded cards, one clear active state. */
+
+/* ===== Sidebar ===== */
+.app-sidebar { width: var(--sidebar-width); padding: 20px 14px 14px; gap: 6px; }
+.app-sidebar .sidebar-top { gap: 12px; padding: 0 4px 16px; }
+.app-sidebar .network-label {
+  width: 100%; padding: 10px 12px; border-radius: 12px; font-size: 13px; font-weight: 600; line-height: 1.35;
+  background: var(--bg-soft); border: 1px solid var(--border);
+}
+.app-sidebar .sidebar-nav { gap: 2px; padding: 6px 0; }
+.app-sidebar .nav-section-label {
+  margin: 16px 0 6px; padding: 0 12px; font-size: 11px; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--muted);
+}
+.app-sidebar .nav-section-label:first-child { margin-top: 4px; }
+.app-sidebar .nav-btn {
+  min-height: 42px; padding: 0 12px; gap: 12px; border-radius: 12px;
+  font-size: 14.5px; font-weight: 500; color: var(--text);
+}
+.app-sidebar .nav-btn-icon {
+  width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; flex: none;
+  color: var(--muted); background: transparent;
+}
+.app-sidebar .nav-btn:hover:not(.active) { background: var(--bg-soft); transform: none; }
+.app-sidebar .nav-btn:hover:not(.active) .nav-btn-icon { color: var(--text); }
+.app-sidebar .nav-btn.active { background: var(--accent); color: var(--on-accent, #fff); font-weight: 600; box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent); }
+.app-sidebar .nav-btn.active::before { display: none; }
+.app-sidebar .nav-btn.active .nav-btn-icon { color: var(--on-accent, #fff); background: color-mix(in srgb, #fff 18%, transparent); }
+.app-sidebar .nav-sub-btn { min-height: 36px; font-size: 13.5px; }
+.app-sidebar .sidebar-foot { gap: 8px; padding-top: 14px; }
+.app-sidebar .sidebar-focus-toggle { min-height: 36px; border-radius: 10px; font-size: 13px; }
+.app-sidebar .user-btn { min-height: 46px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+.app-sidebar .user-btn:hover { background: var(--bg-soft); }
+.app-sidebar .user-avatar { width: 30px; height: 30px; border-radius: 50%; font-weight: 700; }
+
+/* ===== Dashboard ===== */
+.dashboard-page { display: flex; flex-direction: column; gap: 20px; }
+.dashboard-page h1, .dashboard-page .page-title { font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
+.dashboard-page .form-note { font-size: 14px; line-height: 1.55; color: var(--muted); }
+
+/* Cards: same soft panel as the Users list */
+.dashboard-page .chart-card,
+.dashboard-page .kpi-tile,
+.dashboard-page .gam-overview-metric {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: 0 1px 2px color-mix(in srgb, #0f172a 5%, transparent);
+}
+.dashboard-page .chart-card { padding: 22px 24px; }
+.dashboard-page .chart-card-head h3, .dashboard-page .chart-card-title { font-size: 17px; font-weight: 700; }
+.dashboard-page .chart-card-sub { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+.dashboard-page .charts-grid { gap: 20px; }
+
+/* KPI tiles: label small, number big, hint readable */
+.dashboard-page .kpi-tile { padding: 18px 20px; transition: box-shadow .2s, transform .2s; }
+.dashboard-page .kpi-tile:hover { box-shadow: 0 8px 24px color-mix(in srgb, #0f172a 8%, transparent); transform: translateY(-1px); }
+.dashboard-page .kpi-tile-top { margin-bottom: 8px; }
+.dashboard-page .kpi-tile [class*="label"], .dashboard-page .kpi-tile-top { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.dashboard-page .kpi-tile [class*="value"] { font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
+.dashboard-page .kpi-tile [class*="sub"], .dashboard-page .kpi-tile [class*="hint"] { font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+/* Alerts / warnings: friendly, not harsh */
+.dashboard-page .warn-card, .dashboard-page .error-box, .dashboard-page .chart-annotation {
+  border-radius: 14px; padding: 14px 18px; font-size: 14px;
+}
+
+/* Ranked lists (Top domains / Top apps): roomy rows with soft dividers */
+.dashboard-page .dash-top-list-item { padding-top: 13px; padding-bottom: 13px; }
+.dashboard-page .dash-top-list-rank { border-radius: 8px; font-weight: 600; }
+
+/* Buttons in header: consistent pill height */
+.dashboard-page .btn-generate, .dashboard-page .btn-reset { min-height: 42px; border-radius: 12px; font-size: 14px; font-weight: 600; padding: 0 20px; }
+
+@media (max-width: 992px) {
+  .app-sidebar .nav-btn { min-height: 46px; }
+  .dashboard-page .chart-card { padding: 18px; }
+  .dashboard-page .kpi-tile [class*="value"] { font-size: 24px; }
+}

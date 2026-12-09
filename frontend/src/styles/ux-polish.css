@@ -1,0 +1,84 @@
+/* Final UX polish — states, consistency and small-screen fixes. Presentation only; light and dark via theme variables. */
+
+/* ---- Focus / hover / active / disabled: one consistent set ---- */
+.app-shell :is(button, a, select, input, textarea, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px;
+}
+.app-shell :is(button, [role="button"]):not(:disabled):active { transform: translateY(1px); }
+.app-shell :is(button, select, input, textarea):disabled,
+.app-shell :is(button, [role="button"])[aria-disabled="true"] { opacity: .5; cursor: not-allowed; box-shadow: none; transform: none; }
+.app-shell :is(button, a):not(:disabled) { transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s; }
+
+/* ---- Buttons: clear primary vs secondary ---- */
+.app-shell .btn-generate:not(:disabled):hover { filter: brightness(1.08); box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent); }
+.app-shell :is(.btn-outline-action, .btn-retry) { border-radius: 10px; font-weight: 600; min-height: 38px; }
+.app-shell :is(.btn-outline-action, .btn-retry):not(:disabled):hover { background: var(--bg-soft); border-color: var(--accent); color: var(--accent-text, var(--accent)); }
+
+/* ---- Tabs / dropdown menus / modals ---- */
+.app-shell .admin-tabs { gap: 6px; flex-wrap: wrap; }
+.app-shell .admin-tab { border-radius: 12px; min-height: 40px; font-weight: 500; }
+.app-shell .admin-tab.active, .app-shell .admin-tab[aria-selected="true"] { font-weight: 600; }
+.app-shell .user-dropdown { border-radius: 14px; box-shadow: 0 14px 36px color-mix(in srgb, #0f172a 18%, transparent); overflow: hidden; }
+.app-shell .user-dd-item { min-height: 40px; }
+.ui-modal { max-height: calc(100vh - 32px); border-radius: 18px; }
+.ui-modal :is(.ui-modal-body, .user-form-modal-content) { overflow-wrap: anywhere; }
+
+/* ---- Loading / empty / error states ---- */
+.app-shell .skeleton { border-radius: 8px; }
+.app-shell :is(.dash-empty-state, .gam-report-empty) {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
+  padding: 36px 20px; border: 1px dashed var(--border); border-radius: 16px; background: var(--bg-soft);
+}
+.app-shell :is(.dash-empty-title, .gam-report-empty-title) { margin: 0; font-size: 16px; font-weight: 700; }
+.app-shell :is(.dash-empty-desc, .gam-report-empty-hint) { margin: 0; font-size: 13.5px; color: var(--muted); max-width: 460px; line-height: 1.55; }
+.app-shell :is(.dash-empty-actions) { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
+.app-shell :is(.error-box, .login-error) { border-radius: 12px; border-left: 4px solid var(--danger, #dc2626); padding: 12px 16px; font-size: 14px; line-height: 1.5; }
+.app-shell .dash-error-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.app-shell .dash-error-copy { display: flex; flex-direction: column; gap: 2px; }
+.app-shell .warn-card { border-radius: 14px; }
+.app-shell .dash-chart-unavailable { padding: 24px 12px; text-align: center; color: var(--muted); font-size: 13.5px; }
+
+/* ---- Remove visual repetition: "Overview" eyebrow sits right above the "Business Overview" card title ---- */
+.dashboard-page .dash-group[aria-label="Overview"] > .dash-group-label { display: none; }
+
+/* ---- Responsive safety net ---- */
+.app-content, .app-content > * { min-width: 0; }
+.app-content :is(img, svg, video, canvas) { max-width: 100%; }
+.page-head { flex-wrap: wrap; gap: 12px 16px; }
+.page-head-main { min-width: 0; flex: 1 1 280px; }
+.page-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+@media (max-width: 992px) {
+  .page-title { font-size: 22px; }
+  .app-content { padding-left: 14px; padding-right: 14px; }
+}
+@media (max-width: 640px) {
+  .page-head-actions { width: 100%; }
+  .page-head-actions > * { flex: 1 1 auto; }
+  .ui-modal { width: calc(100vw - 20px) !important; max-width: none; margin: 10px; }
+  .app-shell .admin-tabs { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+  .app-shell .admin-tab { flex: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *, .app-shell *::before, .app-shell *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* ---- Empty-state icon: one tinted box, icon centred inside it ---- */
+.app-shell :is(.dash-empty-icon, .gam-report-empty-icon, .presets-detail-empty-icon) {
+  width: 56px; height: 56px; margin: 0 auto 12px; display: grid; place-items: center; flex: none;
+  background: var(--accent-soft); color: var(--accent-text, var(--accent)); border-radius: 14px;
+}
+.app-shell :is(.dash-empty-icon, .gam-report-empty-icon, .presets-detail-empty-icon) .ui-empty-icon {
+  width: 28px; height: 28px; margin: 0; background: none; border-radius: 0; opacity: 1; display: block;
+  color: inherit !important;
+}
+
+/* ---- Search box inside list pickers (ad units, domains…): the wrapper is the only border/focus ring ---- */
+.domain-search input[type="text"],
+.ui-modal--user-form .domain-search input[type="text"],
+.domain-search input[type="text"]:focus,
+.domain-search input[type="text"]:focus-visible {
+  border: 0 !important; outline: 0 !important; box-shadow: none !important; border-radius: 0; min-height: 0; padding: 0; background: transparent;
+}
+.domain-search { padding: 0 14px; min-height: 44px; border-radius: 12px; }
+.domain-selector-head { gap: 10px; }
+.domain-selector-list > .domain-selector-empty, .domain-selector-list > p { padding: 20px 16px; text-align: center; color: var(--muted); font-size: 13.5px; }

@@ -3,7 +3,7 @@
 
 .apps-badge--signal-no-ad-spend { background: var(--surface-2); color: var(--muted); }
 .adx-badge {
-  display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--radius-chip);
+  display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--radius-badge);
   background: var(--surface-2); color: var(--text-secondary); font-size: 11.5px; font-weight: 600;
 }
 .websites-page .gam-overview-metric-value.is-negative { color: var(--danger-text); }
@@ -12,7 +12,7 @@
   display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px; margin-bottom: 16px;
 }
 .sites-needs-attention-icon {
-  flex: none; width: 34px; height: 34px; border-radius: var(--radius-btn); display: grid; place-items: center;
+  flex: none; width: 34px; height: 34px; border-radius: var(--radius-control); display: grid; place-items: center;
   background: var(--warning-soft); color: var(--warning-text); font-size: 11px; font-weight: 700;
 }
 .sites-needs-attention-body { flex: 1; min-width: 0; }
@@ -26,7 +26,7 @@
 .sites-filter-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .sites-pill {
   border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-secondary);
-  border-radius: var(--radius-chip); padding: 6px 14px; font-size: 12.5px; font-weight: 500; cursor: pointer;
+  border-radius: var(--radius-control); padding: 6px 14px; font-size: 12.5px; font-weight: 500; cursor: pointer;
   white-space: nowrap; transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 .sites-pill:hover { background: var(--accent-soft); color: var(--accent-text); }

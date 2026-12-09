@@ -53,6 +53,7 @@ const NAV_HINTS = {
   reporting: 'Build detailed reports and export them',
   roi: 'Compare ad spend with earnings to see profit',
   apps: 'Performance of each app, with its own detail page',
+  'app-building': 'What competitors are building and launching, in one place',
   websites: 'Ad revenue, spend and profit for every site, by partner and ad exchange',
   'my-ads': 'Your Google Ads accounts and campaigns',
   presets: 'Saved reports and filters you can reopen',
@@ -66,8 +67,10 @@ const NAV_HINTS = {
 // Sidebar sections: related pages sit together, each under a short caption.
 const NAV_GROUPS = [
   { id: 'overview', label: 'Overview', pages: ['dashboard', 'admob-dashboard', 'adsense-dashboard'] },
-  { id: 'analyze', label: 'Analyze', pages: ['apps', 'websites', 'reporting', 'admob-reporting', 'adsense-reporting', 'roi', 'admob-roi', 'adsense-roi', 'ai-forecast', 'ai-report'] },
-  { id: 'saved', label: 'Saved', pages: ['presets', 'admob-presets', 'adsense-presets', 'my-ads'] },
+  { id: 'performance', label: 'Performance', pages: ['reporting', 'admob-reporting', 'adsense-reporting', 'apps', 'websites', 'app-building'] },
+  { id: 'profit', label: 'Profit & spend', pages: ['roi', 'admob-roi', 'adsense-roi', 'my-ads'] },
+  { id: 'insights', label: 'Insights', pages: ['ai-forecast', 'ai-report'] },
+  { id: 'saved', label: 'Saved', pages: ['presets', 'admob-presets', 'adsense-presets'] },
   { id: 'manage', label: 'Manage', pages: ['admin', 'team', 'domain-user'] },
   { id: 'support', label: 'Support', pages: ['help'] },
 ];
@@ -917,7 +920,7 @@ export default function Layout() {
                   <circle cx="11" cy="11" r="7" />
                   <line x1="21" y1="21" x2="16.65" y2="16.65" />
                 </svg>
-                <span className="topbar-search-trigger-label">Search</span>
+                <span className="topbar-search-trigger-label">Search pages, reports…</span>
                 <span className="topbar-search-trigger-kbd">⌘K</span>
               </button>
               <span className="context-chip" title={`All amounts are shown in ${currencyCode}. Dates use the ${APP_TIMEZONE} time zone.`}>

@@ -93,6 +93,7 @@ export const GAM_NAV_ITEMS = [
   ...(MOCK_ENABLED ? [
     { to: '/apps', label: 'Apps', page: 'apps' },
     { to: '/websites', label: 'Sites', page: 'websites' },
+    { to: '/app-building', label: 'App Building', page: 'app-building', adminOnly: true },
   ] : []),
   { to: '/my-ads', label: 'Google Ads', page: 'my-ads' },
   { to: '/presets', label: 'Presets', page: 'presets' },

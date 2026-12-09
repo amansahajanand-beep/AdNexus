@@ -1,0 +1,68 @@
+/* Step 6 — Filters: clearer grouping, controls and active-filter visibility. Presentation only. */
+.app-content :is(.filter-card, .rp-filter-panel, .apps-filters-card) {
+  border: 1px solid var(--border); border-radius: 16px; background: var(--surface); padding: 16px 18px;
+}
+.app-content .filter-card-head { gap: 10px 14px; margin-bottom: 14px; }
+.app-content .filter-card-title, .app-content :is(.filter-section-title, .rp-filter-section-title) {
+  font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted);
+}
+.app-content .filter-section-hint, .app-content .rp-filter-note { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.app-content :is(.filter-section-divider, .rp-filter-divider) { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
+/* fields: label above, tidy grid that collapses by width */
+.app-content .filter-grid, .app-content .rp-filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px 16px; align-items: end; }
+.app-content :is(.filter-field, .rp-filter-field) { gap: 6px; min-width: 0; }
+.app-content :is(.filter-field > label, .rp-filter-field > label, .apps-filter-label) {
+  font-size: 12.5px; font-weight: 600; color: var(--text); letter-spacing: 0; text-transform: none;
+}
+.app-content :is(.filter-field input, .filter-field select, .rp-filter-field input, .rp-filter-field select) {
+  min-height: 40px; border-radius: 10px; font-size: 14px;
+}
+.app-content :is(.filter-field input, .filter-field select, .rp-filter-field input, .rp-filter-field select):focus-visible {
+  outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+/* actions: Apply stands out, Reset/Clear is clearly secondary */
+.app-content .filter-actions, .app-content .rp-filter-actions-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.app-content .btn-generate, .app-content .rp-btn--primary { min-height: 40px; padding: 0 20px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+.app-content .btn-reset, .app-content .rp-btn--ghost { min-height: 40px; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 500; }
+.app-content .btn-reset:hover, .app-content .rp-btn--ghost:hover { color: var(--text); background: var(--bg-soft); }
+/* active filters stand out */
+.app-content .filter-chips-bar {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); background: var(--accent-soft);
+  border-radius: 14px; padding: 10px 14px;
+}
+.app-content .filter-chips-head { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-text, var(--accent)); }
+.app-content .rp-filter-toggle-count {
+  min-width: 22px; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: var(--on-accent, #fff); font-size: 12px; font-weight: 700; text-align: center;
+}
+/* collapsible advanced filters */
+.app-content :is(.rp-filter-toggle, .dash-more-filters-toggle) { min-height: 44px; border-radius: 12px; font-weight: 600; }
+.app-content .dash-more-filters-sub { font-size: 12.5px; }
+/* Apps / Sites toolbars */
+.app-content .apps-filters-card { display: flex; flex-direction: column; gap: 12px; }
+.app-content .apps-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.app-content .apps-filter-label { white-space: nowrap; }
+.app-content .apps-toolbar select, .app-content .apps-toolbar input { min-height: 40px; border-radius: 10px; }
+.app-content .preset-pill { min-height: 36px; border-radius: 999px; padding: 0 14px; font-size: 13px; }
+
+@media (max-width: 992px) {
+  .app-content .filter-grid, .app-content .rp-filter-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+}
+@media (max-width: 640px) {
+  .app-content :is(.filter-card, .rp-filter-panel, .apps-filters-card) { padding: 14px; border-radius: 14px; }
+  .app-content .filter-grid, .app-content .rp-filter-grid { grid-template-columns: 1fr; }
+  .app-content .filter-actions, .app-content .rp-filter-actions-bar { width: 100%; }
+  .app-content .filter-actions > *, .app-content .rp-filter-actions-bar > * { flex: 1 1 auto; justify-content: center; }
+  .app-content .apps-filter-row { flex-direction: column; align-items: stretch; }
+}
+
+/* Step 7 — Sidebar: clear categories, strong active state, comfortable touch targets. */
+.app-sidebar .nav-section-label { margin: 18px 0 6px; padding: 0 12px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.app-sidebar .nav-section-label:first-child { margin-top: 2px; }
+.app-sidebar .nav-btn { min-height: 42px; border-radius: 12px; }
+.app-sidebar .nav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.app-sidebar .nav-btn.active[aria-current="page"], .app-sidebar .nav-btn.active { font-weight: 600; }
+@media (max-width: 992px) {
+  .app-sidebar { max-width: 86vw; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .app-sidebar .nav-btn { min-height: 46px; font-size: 15px; }
+  .app-sidebar .nav-section-label { margin-top: 20px; }
+}

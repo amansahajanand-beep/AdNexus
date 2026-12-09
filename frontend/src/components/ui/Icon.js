@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Hammer,
   LayoutDashboard,
   BarChart3,
   TrendingUp,
@@ -51,6 +52,7 @@ const NAV_ICONS = {
   'my-ads': Megaphone,
   apps: Smartphone,
   websites: Globe2,
+  'app-building': Hammer,
   feedback: MessageSquareText,
   help: CircleHelp,
   'ai-report': FileText,

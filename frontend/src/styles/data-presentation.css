@@ -1,0 +1,83 @@
+/* Steps 3–5 — KPI cards, charts and tables: one consistent presentation layer.
+   Presentation only: no values, calculations, columns or interactions are touched. */
+
+/* ================= KPI cards (every page) ================= */
+.app-content :is(.kpi-tile, .gam-overview-metric, .rp-kpi-card, .roi-kpi-metric) { min-width: 0; }
+.app-content :is(.kpi-tile, .rp-kpi-card) {
+  display: flex; flex-direction: column; gap: 4px; padding: 16px 18px;
+  border: 1px solid var(--border); border-radius: 14px; background: var(--surface);
+}
+/* label: quiet and readable; value: the focus; hint/compare: secondary */
+.app-content :is(.gam-overview-metric-label, .rp-kpi-label, .roi-kpi-label) {
+  font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--muted); line-height: 1.35;
+}
+.app-content :is(.gam-overview-metric-value, .rp-kpi-value, .roi-kpi-value) {
+  font-size: 24px; font-weight: 700; letter-spacing: -.015em; line-height: 1.15; color: var(--text);
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.app-content :is(.gam-overview-metric-hint, .rp-kpi-hint, .roi-kpi-board-hint) { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.app-content :is(.gam-overview-delta, .rp-kpi-status) { font-size: 12px; font-weight: 600; }
+.app-content .gam-overview-delta-vs { font-weight: 400; color: var(--muted); }
+/* primary vs secondary: emphasised metrics are bigger, the rest are compact */
+.app-content .roi-kpi-metric.is-emphasis .roi-kpi-value { font-size: 28px; font-weight: 800; }
+.app-content .roi-kpi-metric:not(.is-emphasis) .roi-kpi-value { font-size: 20px; }
+.app-content .rp-kpi-row > :first-child .rp-kpi-value { font-size: 28px; font-weight: 800; }
+.app-content .rp-kpi-row { gap: 14px; }
+.app-content .roi-kpi-board-title { font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+.app-content .roi-kpi-board { border-radius: 16px; }
+.app-content :is(.gam-overview-metric-value, .rp-kpi-value, .roi-kpi-value).is-negative,
+.app-content .roi-kpi-value.is-neg { color: var(--danger-text); }
+
+@media (max-width: 640px) {
+  .app-content :is(.gam-overview-metric-value, .rp-kpi-value, .roi-kpi-value) { font-size: 20px; }
+  .app-content .roi-kpi-metric.is-emphasis .roi-kpi-value, .app-content .rp-kpi-row > :first-child .rp-kpi-value { font-size: 24px; }
+  .app-content :is(.kpi-tile, .rp-kpi-card) { padding: 14px; }
+}
+
+/* ================= Charts (every page) ================= */
+.app-content .chart-card { border-radius: 16px; padding: 20px 22px; }
+.app-content .chart-header { margin-bottom: 14px; }
+.app-content .chart-title { font-size: 16px; font-weight: 700; letter-spacing: -.005em; }
+.app-content .chart-header-text .filter-section-hint { font-size: 12.5px; line-height: 1.45; }
+/* axes, grid, legend */
+.app-content .recharts-cartesian-axis-tick-value { font-size: 12px; fill: var(--muted); }
+.app-content .recharts-cartesian-grid line { stroke: var(--border); stroke-opacity: .7; }
+.app-content .recharts-legend-wrapper { padding-top: 8px; }
+.app-content .recharts-legend-item-text { font-size: 12.5px; color: var(--text) !important; }
+.app-content .recharts-text.recharts-label, .app-content .recharts-pie-label-text { font-size: 12px; }
+/* tooltips: readable card with clear rows */
+.app-content .recharts-default-tooltip, .recharts-tooltip-wrapper .recharts-default-tooltip {
+  background: var(--surface) !important; color: var(--text) !important; border: 1px solid var(--border) !important;
+  border-radius: 12px !important; padding: 10px 14px !important; box-shadow: 0 10px 28px color-mix(in srgb, #0f172a 16%, transparent) !important;
+}
+.recharts-tooltip-wrapper .recharts-tooltip-label { font-size: 12.5px; font-weight: 700; margin-bottom: 6px !important; }
+.recharts-tooltip-wrapper .recharts-tooltip-item { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.app-content .recharts-wrapper { max-width: 100%; }
+@media (max-width: 640px) {
+  .app-content .chart-card { padding: 16px; }
+  .app-content .chart-header { flex-wrap: wrap; }
+  .app-content .recharts-cartesian-axis-tick-value { font-size: 11px; }
+}
+
+/* ================= Tables (every page) ================= */
+.app-content .table-wrap { border-radius: 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.app-content :is(.data-table, .report-table, .apps-table, .admin-table, .help-table, .roi-date-table, .roi-country-tree-table) { font-variant-numeric: tabular-nums; }
+.app-content :is(.data-table, .report-table, .apps-table, .admin-table, .help-table, .roi-date-table, .roi-country-tree-table) th {
+  font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
+  white-space: nowrap; padding-top: 12px; padding-bottom: 12px; vertical-align: bottom;
+}
+.app-content :is(.data-table, .report-table, .apps-table, .roi-date-table, .roi-country-tree-table) td {
+  font-size: 13.5px; padding-top: 12px; padding-bottom: 12px; vertical-align: middle;
+}
+.app-content :is(.data-table, .report-table, .apps-table) tbody tr:hover td { background: var(--row-hover, var(--bg-soft)); }
+.app-content :is(.data-table, .report-table, .apps-table) th.is-sortable { cursor: pointer; user-select: none; }
+.app-content :is(.data-table, .report-table, .apps-table) th.is-sortable:hover { color: var(--text); }
+.app-content :is(.data-table, .report-table, .apps-table) :is(th, td).num { text-align: right; }
+/* toolbar + pager: wrap instead of overflowing */
+.app-content .apps-toolbar, .app-content .apps-filter-row, .app-content .apps-pager { flex-wrap: wrap; gap: 10px; }
+.app-content .apps-pager { align-items: center; justify-content: space-between; padding-top: 10px; font-size: 13px; color: var(--muted); }
+.app-content .apps-pager-btns { display: flex; align-items: center; gap: 10px; }
+@media (max-width: 640px) {
+  .app-content .apps-pager { justify-content: center; }
+  .app-content :is(.data-table, .report-table, .apps-table) td { font-size: 13px; }
+}

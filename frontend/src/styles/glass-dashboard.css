@@ -1,0 +1,258 @@
+/* Glassmorphism — Dashboard, sidebar and header only.
+   Light: frosted white glass on soft grey-blue, blue gradient accent.  Dark: translucent navy glass with cyan/blue glow.
+   Presentation only; every selector below only restyles existing elements. */
+
+:root {
+  --gl-page: linear-gradient(135deg, #eef2f8 0%, #e7edf6 55%, #eaf1fb 100%);
+  --gl-blob-a: radial-gradient(520px 420px at 12% 8%, rgba(79, 156, 255, .22), transparent 70%);
+  --gl-blob-b: radial-gradient(560px 460px at 92% 30%, rgba(125, 211, 252, .20), transparent 70%);
+  --gl-card: rgba(255, 255, 255, .66);
+  --gl-card-soft: rgba(255, 255, 255, .5);
+  --gl-edge: rgba(255, 255, 255, .85);
+  --gl-line: rgba(15, 23, 42, .07);
+  --gl-shadow: 0 10px 34px rgba(31, 52, 98, .09), 0 1px 0 rgba(255, 255, 255, .9) inset;
+  --gl-shadow-hover: 0 16px 44px rgba(37, 99, 235, .16), 0 1px 0 rgba(255, 255, 255, .95) inset;
+  --gl-side: rgba(255, 255, 255, .62);
+  --gl-top: rgba(255, 255, 255, .6);
+  --gl-hero: linear-gradient(145deg, #2f7dff 0%, #4aa3ff 55%, #7cc8ff 100%);
+  --gl-hero-glow: 0 14px 34px rgba(47, 125, 255, .35);
+  --gl-blur: 18px;
+  --gl-radius: 22px;
+}
+html[data-theme="dark"] {
+  --gl-page: linear-gradient(160deg, #050b17 0%, #0a1628 50%, #08202a 100%);
+  --gl-blob-a: radial-gradient(620px 480px at 8% 4%, rgba(37, 99, 235, .30), transparent 70%);
+  --gl-blob-b: radial-gradient(620px 520px at 96% 38%, rgba(20, 184, 166, .22), transparent 70%);
+  --gl-card: rgba(20, 31, 52, .58);
+  --gl-card-soft: rgba(24, 38, 62, .45);
+  --gl-edge: rgba(255, 255, 255, .11);
+  --gl-line: rgba(255, 255, 255, .08);
+  --gl-shadow: 0 14px 44px rgba(0, 0, 0, .42), 0 1px 0 rgba(255, 255, 255, .07) inset;
+  --gl-shadow-hover: 0 18px 50px rgba(0, 0, 0, .5), 0 0 0 1px rgba(56, 189, 248, .35), 0 0 28px rgba(56, 189, 248, .18);
+  --gl-side: rgba(10, 19, 34, .62);
+  --gl-top: rgba(10, 19, 34, .55);
+  --gl-hero: linear-gradient(145deg, rgba(37, 99, 235, .85) 0%, rgba(14, 165, 233, .75) 55%, rgba(20, 184, 166, .7) 100%);
+  --gl-hero-glow: 0 14px 40px rgba(14, 165, 233, .3);
+}
+
+/* ---- page backdrop (gives the glass something to blur) ---- */
+.app-shell { background: var(--gl-page); background-attachment: fixed; }
+.app-shell::before {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: var(--gl-blob-a), var(--gl-blob-b);
+}
+.app-shell > * { position: relative; z-index: 1; }
+.app-shell-body, .app-content, .app-main { background: transparent; }
+
+/* ---- shared glass surface ---- */
+.app-sidebar, .app-topbar, .app-mobile-bar,
+.dashboard-page :is(.gam-overview-card, .chart-card, .insights-strip, .threshold-alert, .dash-empty-state, .filter-card, .warn-card, .error-box) {
+  background: var(--gl-card);
+  -webkit-backdrop-filter: blur(var(--gl-blur)) saturate(140%);
+  backdrop-filter: blur(var(--gl-blur)) saturate(140%);
+  border: 1px solid var(--gl-edge);
+  box-shadow: var(--gl-shadow);
+}
+
+/* ---- Sidebar ---- */
+.app-sidebar { background: var(--gl-side); border-right: 1px solid var(--gl-edge); border-radius: 0 var(--gl-radius) var(--gl-radius) 0; box-shadow: var(--gl-shadow); }
+.app-sidebar .network-label, .app-sidebar .user-btn, .app-sidebar .sidebar-focus-toggle {
+  background: var(--gl-card-soft); border: 1px solid var(--gl-edge);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.app-sidebar .nav-btn { border-radius: 12px; transition: background-color .2s, box-shadow .2s, transform .2s; }
+.app-sidebar .nav-btn:hover:not(.active) { background: var(--gl-card-soft); box-shadow: 0 0 0 1px var(--gl-edge) inset; }
+.app-sidebar .nav-btn.active {
+  background: var(--gl-hero); color: #fff; box-shadow: var(--gl-hero-glow); border: 1px solid rgba(255, 255, 255, .25);
+}
+html[data-theme="dark"] .app-sidebar .nav-btn.active { background: rgba(37, 99, 235, .28); box-shadow: 0 0 0 1px rgba(56, 189, 248, .45) inset, 0 0 22px rgba(56, 189, 248, .22); color: #e8f4ff; }
+.app-sidebar .nav-btn.active .nav-btn-icon { background: rgba(255, 255, 255, .2); color: #fff; }
+.app-sidebar .nav-section-label { color: var(--muted); }
+/* Fully rounded pill: kill the old square accent bar and any clipping */
+.app-sidebar .nav-btn, .app-sidebar .nav-btn.active, .app-sidebar .nav-btn:hover, .app-sidebar .nav-btn:focus-visible {
+  border-radius: 12px !important; overflow: hidden;
+}
+.app-sidebar .nav-btn.active::before, .app-sidebar .nav-btn.active::after { display: none !important; }
+.app-sidebar .nav-btn { box-sizing: border-box; max-width: 100%; }
+.app-sidebar .nav-btn.active { box-shadow: 0 6px 16px rgba(37, 99, 235, .28); }
+html[data-theme="dark"] .app-sidebar .nav-btn.active { box-shadow: 0 0 0 1px rgba(56, 189, 248, .45) inset, 0 4px 14px rgba(56, 189, 248, .18); }
+.app-sidebar nav, .app-sidebar .sidebar-nav, .app-sidebar .app-nav { padding-left: 10px; padding-right: 10px; }
+
+/* ---- Header (top bar) ---- */
+.app-topbar { border-radius: 0 0 var(--gl-radius) var(--gl-radius); border-top: 0; margin: 0 16px; }
+.app-topbar .topbar-search-trigger, .app-topbar .context-chip, .app-topbar .live-dot {
+  background: var(--gl-card-soft); border: 1px solid var(--gl-edge); border-radius: 999px;
+}
+.app-topbar .topbar-search-trigger:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+.app-topbar-product { font-weight: 600; }
+.app-topbar-page { font-weight: 700; }
+
+/* ---- Dashboard cards ---- */
+.dashboard-page { gap: 22px; }
+.dashboard-page :is(.gam-overview-card, .chart-card, .insights-strip, .threshold-alert, .dash-empty-state, .filter-card) { border-radius: var(--gl-radius); }
+.dashboard-page :is(.gam-overview-card, .chart-card) { transition: box-shadow .25s, transform .25s; }
+.dashboard-page .chart-card:hover { box-shadow: var(--gl-shadow-hover); transform: translateY(-2px); }
+/* KPI tiles sit on the card as softer inner glass */
+.dashboard-page .gam-overview-card { padding: 18px; }
+.dashboard-page .kpi-tile, .dashboard-page .gam-overview-metric {
+  background: var(--gl-card-soft); border: 1px solid var(--gl-edge); border-radius: 18px; box-shadow: none;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: box-shadow .25s, transform .25s, border-color .25s;
+}
+.dashboard-page .kpi-tile:hover { box-shadow: var(--gl-shadow-hover); transform: translateY(-2px); }
+/* hero KPI (first tile): gradient glass like the reference */
+.dashboard-page .dash-kpi-row--primary > :first-child {
+  background: var(--gl-hero); border-color: rgba(255, 255, 255, .3); box-shadow: var(--gl-hero-glow);
+}
+.dashboard-page .dash-kpi-row--primary > :first-child :is(.gam-overview-metric-value, .gam-overview-metric-label, .gam-overview-metric-hint, .gam-overview-delta, .gam-overview-delta-vs) { color: #fff; }
+.dashboard-page .dash-kpi-row--primary > :first-child .gam-overview-delta { background: rgba(255, 255, 255, .22); }
+.dashboard-page .dash-kpi-row--primary > :first-child .kpi-icon-badge { background: rgba(255, 255, 255, .22); color: #fff; }
+/* delta pills */
+.dashboard-page .gam-overview-delta { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; width: fit-content; }
+.dashboard-page .gam-overview-delta.up { background: rgba(34, 197, 94, .14); color: var(--success-text, #15803d); }
+.dashboard-page .gam-overview-delta.down { background: rgba(244, 63, 94, .14); color: var(--danger-text, #be123c); }
+.dashboard-page .gam-overview-delta.is-flat { background: var(--gl-line); color: var(--muted); }
+.dashboard-page .kpi-icon-badge { background: var(--gl-card); border: 1px solid var(--gl-edge); border-radius: 12px; }
+/* insights + alerts */
+.dashboard-page .insights-strip { background: var(--gl-card); }
+.dashboard-page .threshold-alert { border-left: 4px solid var(--danger, #e11d48); }
+/* charts: quiet grid, readable axes in both themes */
+.dashboard-page .recharts-cartesian-grid line { stroke: var(--gl-line); stroke-opacity: 1; stroke-dasharray: 3 4; }
+.dashboard-page .recharts-cartesian-axis-tick-value { fill: var(--muted); }
+html[data-theme="dark"] .dashboard-page .recharts-bar-rectangle path, html[data-theme="dark"] .dashboard-page .recharts-area-area { filter: drop-shadow(0 0 8px rgba(56, 189, 248, .25)); }
+/* top performers lists */
+.dashboard-page .dash-top-list-item { border-bottom: 1px solid var(--gl-line); transition: background-color .2s; }
+.dashboard-page .dash-top-list-item:hover { background: var(--gl-card-soft); }
+.dashboard-page .dash-top-list-rank { background: var(--gl-card-soft); border: 1px solid var(--gl-edge); border-radius: 10px; }
+/* controls on the dashboard (dropdowns, pills, buttons) */
+.dashboard-page :is(select, input[type="date"], input[type="text"]) { background: var(--gl-card-soft); border: 1px solid var(--gl-edge); border-radius: 12px; }
+.dashboard-page .btn-generate { background: var(--gl-hero); border: 1px solid rgba(255, 255, 255, .25); box-shadow: var(--gl-hero-glow); border-radius: 12px; }
+.dashboard-page .btn-reset { background: var(--gl-card-soft); border: 1px solid var(--gl-edge); border-radius: 12px; }
+.dashboard-page .dash-group-label { color: var(--muted); }
+
+/* ---- popovers from the header/sidebar ---- */
+.user-dropdown, .ms-menu, .product-switcher-menu {
+  background: var(--gl-card); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid var(--gl-edge); box-shadow: var(--gl-shadow);
+}
+
+/* ---- fallbacks and small screens ---- */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --gl-card: rgba(255, 255, 255, .96); --gl-side: rgba(255, 255, 255, .98); --gl-top: rgba(255, 255, 255, .98); }
+  html[data-theme="dark"] { --gl-card: rgba(17, 29, 51, .97); --gl-side: rgba(10, 19, 34, .98); --gl-top: rgba(10, 19, 34, .98); }
+}
+@media (max-width: 992px) {
+  :root { --gl-blur: 12px; --gl-radius: 18px; }
+  .app-sidebar { border-radius: 0 var(--gl-radius) var(--gl-radius) 0; background: color-mix(in srgb, var(--gl-side) 55%, var(--surface)); }
+  .app-topbar { margin: 0; border-radius: 0; }
+}
+@media (max-width: 640px) {
+  .dashboard-page { gap: 16px; }
+  .dashboard-page .gam-overview-card { padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-page .chart-card:hover, .dashboard-page .kpi-tile:hover { transform: none; }
+}
+
+/* Hide sidebar scrollbar (still scrollable) */
+.app-sidebar, .app-sidebar * { scrollbar-width: none; -ms-overflow-style: none; }
+.app-sidebar::-webkit-scrollbar, .app-sidebar *::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none; }
+
+/* ---- Business Overview redesign ---- */
+.app-shell .dashboard-page .dash-finance-kpis .dash-kpi-row--primary {
+  display: grid; grid-template-columns: 1.35fr 1fr 1fr 1fr; grid-template-rows: none; gap: 14px; align-items: stretch;
+}
+.app-shell .dashboard-page .dash-finance-kpis .dash-kpi-row--primary > * { grid-column: auto; grid-row: auto; }
+.app-shell .dashboard-page .dash-finance-kpis .kpi-tile {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 168px; padding: 16px 18px; border-radius: 18px; position: relative;
+}
+.app-shell .dashboard-page .dash-finance-kpis .kpi-tile-top { width: 100%; display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.app-shell .dashboard-page .dash-finance-kpis .kpi-icon-badge {
+  width: 36px; height: 36px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent-soft); color: var(--accent); border: 0;
+}
+.app-shell .dashboard-page .dash-finance-kpis .gam-overview-metric-value { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.app-shell .dashboard-page .dash-finance-kpis .gam-overview-metric-label { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+.app-shell .dashboard-page .dash-finance-kpis .gam-overview-metric-hint { font-size: 12.5px; color: var(--muted); }
+.app-shell .dashboard-page .dash-finance-kpis .gam-overview-delta { margin-top: auto; font-size: 12px; }
+/* Hero (Total revenue) — keep every line readable on the blue */
+.app-shell .dashboard-page .dash-finance-kpis .dash-kpi-row--primary > :first-child .gam-overview-metric-value { font-size: 34px; color: #fff; }
+.app-shell .dashboard-page .dash-finance-kpis .dash-kpi-row--primary > :first-child .gam-overview-metric-label { color: rgba(255, 255, 255, .92); }
+.app-shell .dashboard-page .dash-finance-kpis .dash-kpi-row--primary > :first-child .gam-overview-metric-hint { color: rgba(255, 255, 255, .82); }
+.app-shell .dashboard-page .dash-finance-kpis .dash-kpi-row--primary > :first-child .gam-overview-delta,
+.app-shell .dashboard-page .dash-finance-kpis .dash-kpi-row--primary > :first-child .gam-overview-delta-vs { color: #fff; }
+.app-shell .dashboard-page .dash-finance-kpis .dash-kpi-row--primary > :first-child .kpi-icon-badge { background: rgba(255, 255, 255, .22); color: #fff; }
+.app-shell .dashboard-page .dash-finance-kpis .dash-kpi-row--primary > :first-child .info-tip,
+.app-shell .dashboard-page .dash-finance-kpis .dash-kpi-row--primary > :first-child .info-tip * { color: rgba(255, 255, 255, .9); }
+.app-shell .dashboard-page .dash-finance-kpis .gam-overview-foot { margin-top: 14px; padding-top: 12px; display: flex; gap: 18px; }
+@media (max-width: 1100px) {
+  .app-shell .dashboard-page .dash-finance-kpis .dash-kpi-row--primary { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .app-shell .dashboard-page .dash-finance-kpis .dash-kpi-row--primary { grid-template-columns: 1fr; }
+  .app-shell .dashboard-page .dash-finance-kpis .kpi-tile { min-height: 0; }
+}
+
+/* Remove divider row under the KPI tiles; tighten gap; keep hero text readable */
+.app-shell .dashboard-page .dash-finance-kpis .gam-overview-foot {
+  border: 0 !important; border-top: 0 !important; box-shadow: none !important; background: none !important;
+  margin-top: 6px !important; padding: 6px 0 0 !important;
+}
+.app-shell .dashboard-page .dash-finance-kpis .gam-overview-foot::before,
+.app-shell .dashboard-page .dash-finance-kpis .gam-overview-foot::after { display: none !important; }
+.app-shell .dashboard-page .dash-finance-kpis .dash-kpi-row--primary { margin-bottom: 0 !important; padding-bottom: 0 !important; border: 0 !important; }
+.app-shell .dashboard-page .dash-finance-kpis .dash-kpi-row--primary > :first-child { box-shadow: 0 6px 14px rgba(37, 99, 235, .22); }
+.app-shell .dashboard-page .dash-finance-kpis .dash-kpi-row--primary > :first-child .gam-overview-metric-label { color: rgba(255, 255, 255, .95) !important; }
+.app-shell .dashboard-page .dash-finance-kpis .dash-kpi-row--primary > :first-child .gam-overview-metric-hint { color: rgba(255, 255, 255, .85) !important; }
+
+/* Header search button: clean pill with a tidy shortcut badge */
+.app-topbar .topbar-search-trigger {
+  height: 38px; padding: 0 8px 0 14px; gap: 10px; align-items: center; line-height: 1;
+  border: 1px solid var(--border-strong, var(--gl-edge)); background: var(--gl-card); color: var(--text-secondary, var(--muted));
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .06);
+}
+.app-topbar .topbar-search-trigger svg { flex: none; }
+.app-topbar .topbar-search-trigger-label { font-size: 13px; font-weight: 500; }
+.app-topbar .topbar-search-trigger-kbd {
+  display: inline-flex; align-items: center; justify-content: center; height: 24px; min-width: 34px; padding: 0 8px; margin-left: 4px;
+  border-radius: 999px; font-size: 11.5px; font-weight: 600; letter-spacing: 0; line-height: 1;
+  background: var(--bg-soft); border: 1px solid var(--border); color: var(--text-secondary, var(--muted));
+}
+.app-topbar .topbar-search-trigger:hover { border-color: var(--accent); color: var(--text); }
+
+/* Product switcher dropdown: every option clearly clickable (hover / selected) */
+.product-switcher-menu { padding: 8px; list-style: none; }
+.product-switcher-menu li { list-style: none; margin: 0; }
+.product-switcher-option {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid transparent; border-radius: 12px;
+  background: transparent; cursor: pointer; text-align: left; transition: background-color .15s, border-color .15s, transform .15s;
+}
+.product-switcher-menu [data-highlighted] .product-switcher-option,
+.product-switcher-option:hover { background: var(--accent-soft); border-color: var(--gl-edge); transform: translateX(2px); }
+.product-switcher-option.is-selected { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent) inset; }
+.product-switcher-option:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.product-switcher-option .product-switcher-label { color: var(--text); font-weight: 700; }
+.product-switcher-option .product-switcher-desc { color: var(--muted); }
+.product-switcher-option .product-switcher-badge { flex: none; }
+
+/* ---- Header search: proper search-field look ---- */
+.app-topbar .topbar-search-trigger {
+  min-width: 270px; height: 40px; padding: 0 6px 0 14px; gap: 10px; border-radius: 999px !important;
+  justify-content: flex-start; text-align: left;
+  background: var(--gl-card); border: 1px solid var(--gl-edge);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 4px 14px rgba(15, 23, 42, .05);
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.app-topbar .topbar-search-trigger svg { width: 16px; height: 16px; color: var(--accent); opacity: .9; }
+.app-topbar .topbar-search-trigger-label { flex: 1; text-align: left; font-size: 13px; font-weight: 400; color: var(--muted); white-space: nowrap; }
+.app-topbar .topbar-search-trigger-kbd {
+  margin-left: auto; height: 28px; min-width: 40px; padding: 0 10px; border-radius: 999px;
+  background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); color: var(--accent-text, var(--accent));
+  font-size: 12px; font-weight: 700;
+}
+.app-topbar .topbar-search-trigger:hover {
+  border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent), 0 4px 14px rgba(15, 23, 42, .06);
+}
+.app-topbar .topbar-search-trigger:hover .topbar-search-trigger-label { color: var(--text-secondary, var(--text)); }
+.app-topbar .topbar-search-trigger:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); }
+@media (max-width: 1280px) { .app-topbar .topbar-search-trigger { min-width: 190px; } }
+@media (max-width: 1100px) { .app-topbar .topbar-search-trigger { min-width: 0; padding: 0 12px; } .app-topbar .topbar-search-trigger-kbd { display: none; } }

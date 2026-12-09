@@ -342,15 +342,20 @@ export default function UserFormModal({
       onClose={onClose}
       title={isEdit ? 'Edit User & Permissions' : 'Add New User'}
       footer={footer}
-      width={560}
+      width={640}
       className="ui-modal--user-form"
     >
       <div className="user-form-modal-content">
       {displayError && <div ref={errorRef} className="login-error">{displayError}</div>}
 
+      <section className="uf-section">
+      <header className="uf-section-head"><span className="uf-step">1</span><div><h4>Account details</h4><p>Who is this person and how do they sign in?</p></div></header>
       <TextField label="Username" value={username} onChange={setUsername} placeholder="Enter username" autoFocus />
       <p className="form-note" style={{ marginTop: -8 }}>{USERNAME_RULES_HINT}</p>
       <TextField label="Email" type="email" value={email} onChange={setEmail} placeholder="user@example.com" />
+      </section>
+      <section className="uf-section">
+      <header className="uf-section-head"><span className="uf-step">2</span><div><h4>Access level</h4><p>Choose the role and which networks they can see.</p></div></header>
       {showNetworkPicker && (
         <div className="ui-field" style={{ marginBottom: 14 }}>
           <span className="ui-field-label">Network permissions</span>
@@ -373,6 +378,9 @@ export default function UserFormModal({
           </p>
         </div>
       )}
+      </section>
+      <section className="uf-section">
+      <header className="uf-section-head"><span className="uf-step">3</span><div><h4>Password</h4><p>{isEdit ? 'Leave blank to keep the current password.' : 'Set a password the user will sign in with.'}</p></div></header>
       <TextField
         label="Password"
         type="password"
@@ -390,6 +398,9 @@ export default function UserFormModal({
         autoComplete="new-password"
       />
       <p className="form-note" style={{ marginTop: -8 }}>{PASSWORD_RULES_HINT}</p>
+      </section>
+      <section className="uf-section">
+      <header className="uf-section-head"><span className="uf-step">4</span><div><h4>Role &amp; permissions</h4><p>Decide what this user is allowed to open.</p></div></header>
       {subAdmin ? null : editingAdmin ? (
         <>
           <TextField label="Role" value="Admin" readOnly />
@@ -457,6 +468,7 @@ export default function UserFormModal({
           </div>
         </>
       )}
+      </section>
       </div>
     </Modal>
   );

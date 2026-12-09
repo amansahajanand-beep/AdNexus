@@ -10,6 +10,7 @@ import { reportsAPI, roiAPI } from '../utils/api';
 import DashboardFinanceKpis from '../components/dashboard/DashboardFinanceKpis';
 import RevenueVsSpendChart from '../components/dashboard/RevenueVsSpendChart';
 import TopDomainsByRevenue from '../components/dashboard/TopDomainsByRevenue';
+import DashboardPerformanceKpis from '../components/dashboard/DashboardPerformanceKpis';
 import TopAppsByProfit from '../components/dashboard/TopAppsByProfit';
 import { useAuth } from '../store/useAuth';
 import TimezoneSwitcher from '../components/ui/TimezoneSwitcher';
@@ -55,7 +56,7 @@ import {
   resolveCompareRange,
   compareLabelFor,
 } from '../utils/periodCompare';
-import { evaluateRevenueDropThreshold, evaluateRoiThresholds } from '../utils/thresholdAlerts';
+import { evaluateRevenueDropThreshold, evaluateRoiThresholds, evaluateEcpmDropThreshold } from '../utils/thresholdAlerts';
 import { getLastPageFilters, saveLastPageFilters, clearLastPageFilters, LAST_FILTER_PAGES } from '../utils/lastPageFilters';
 import {
   loadComparePrefs,
@@ -2269,6 +2270,10 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
 
   const [thresholdBanners, setThresholdBanners] = useState([]);
   const [roiThresholdBanners, setRoiThresholdBanners] = useState([]);
+  const ecpmThresholdBanners = useMemo(
+    () => evaluateEcpmDropThreshold(overviewSummary?.ecpmChange, compareLabel),
+    [overviewSummary?.ecpmChange, compareLabel]
+  );
   const [dismissedAlerts, setDismissedAlerts] = useState(() => new Set());
 
   useEffect(() => {
@@ -2290,8 +2295,8 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
   }, [roiSummary, roiUnavailable]);
 
   const visibleThresholdBanners = useMemo(
-    () => [...thresholdBanners, ...roiThresholdBanners].filter((b) => !dismissedAlerts.has(b.id)),
-    [thresholdBanners, roiThresholdBanners, dismissedAlerts]
+    () => [...thresholdBanners, ...ecpmThresholdBanners, ...roiThresholdBanners].filter((b) => !dismissedAlerts.has(b.id)),
+    [thresholdBanners, ecpmThresholdBanners, roiThresholdBanners, dismissedAlerts]
   );
 
   const stickyKpis = useMemo(() => ([
@@ -2569,6 +2574,17 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
 
       {!(hasInventoryFilter && !detailLoading && !hasFilteredReportData) && (
         <>
+          {visibleThresholdBanners.length > 0 && (
+            <section className="dash-group dash-group--alerts" aria-label="Needs attention">
+              <h3 className="dash-group-label">Needs attention</h3>
+              <ThresholdAlertBanner
+                items={visibleThresholdBanners}
+                onDismiss={(id) => setDismissedAlerts((prev) => new Set([...prev, id]))}
+              />
+            </section>
+          )}
+          <section className="dash-group" aria-label="Overview">
+            <h3 className="dash-group-label">Overview</h3>
           <div className="dash-overview-row">
             <DashboardFinanceKpis
               summary={overviewSummary}
@@ -2582,15 +2598,18 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
               roiUnavailableReason={roiUnavailableReason}
             />
           </div>
+          <div className="dash-overview-row">
+            <DashboardPerformanceKpis
+              summary={overviewSummary}
+              currency={currency}
+              loading={overviewCardLoading}
+              compareLabel={compareLabel}
+            />
+          </div>
           {!overviewCardLoading && insightItems.length > 0 && (
             <InsightsStrip items={insightItems} compareLabel={compareLabel} />
           )}
-          {visibleThresholdBanners.length > 0 && (
-            <ThresholdAlertBanner
-              items={visibleThresholdBanners}
-              onDismiss={(id) => setDismissedAlerts((prev) => new Set([...prev, id]))}
-            />
-          )}
+          </section>
         </>
       )}
 
@@ -2709,14 +2728,17 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
 
 
       {!detailLoading && hasChartReportData && (
-        <RevenueVsSpendChart
-          data={revenueSpendSeries}
-          currency={currency}
-          isNarrow={isNarrow}
-          loading={revenueSpendLoading && !revenueSpendSeries.length}
-          unavailable={revenueSpendUnavailable}
-          unavailableReason={roiUnavailable ? roiUnavailableReason : 'Daily ad spend data is not available for this selection.'}
-        />
+        <section className="dash-group" aria-label="Trend">
+          <h3 className="dash-group-label">Trend</h3>
+          <RevenueVsSpendChart
+            data={revenueSpendSeries}
+            currency={currency}
+            isNarrow={isNarrow}
+            loading={revenueSpendLoading && !revenueSpendSeries.length}
+            unavailable={revenueSpendUnavailable}
+            unavailableReason={roiUnavailable ? roiUnavailableReason : 'Daily ad spend data is not available for this selection.'}
+          />
+        </section>
       )}
 
       {!detailLoading && !hasChartReportData && detailData && (
@@ -2743,12 +2765,23 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
       )}
 
       {!detailLoading && canGenerate && (hasChartReportData || roiAppRows.length > 0) && (
+        <section className="dash-group" aria-label="Top performers">
+        <h3 className="dash-group-label">Top performers</h3>
         <div className="dash-top-performers">
           <TopDomainsByRevenue
             rows={shareSeries.revenue}
             currency={currency}
             loading={detailLoading}
             limit={5}
+          />
+          <TopDomainsByRevenue
+            rows={shareSeries.country}
+            currency={currency}
+            loading={detailLoading}
+            limit={5}
+            title="Top Countries by Revenue"
+            hint="Where your revenue comes from"
+            emptyText="No country revenue recorded for this range."
           />
           <TopAppsByProfit
             rows={roiAppRows}
@@ -2759,6 +2792,7 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
             limit={5}
           />
         </div>
+        </section>
       )}
         </>
       )}

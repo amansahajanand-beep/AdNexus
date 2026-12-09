@@ -77,7 +77,7 @@
   body .filter-add-fab {
     top: auto; transform: none; right: 12px;
     bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-    padding: 8px 12px; border-radius: 999px; opacity: 0.94;
+    padding: 8px 12px; border-radius: var(--radius-control); opacity: 0.94;
     box-shadow: var(--shadow-md); font-size: 12px;
   }
 }

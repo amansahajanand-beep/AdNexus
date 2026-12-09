@@ -83,23 +83,51 @@ export default function PermissionsPanel({
     </details>
   );
 
-  const renderSection = (title, items) => (
-    <div className="ui-field perm-section">
-      <span className="ui-field-label">{title}</span>
-      <div className="perm-toggles">
-        {items.map((item) => (
-          <label key={item.key} className="perm-toggle" title={item.hint || ''}>
-            <input
-              type="checkbox"
-              checked={flags[item.key] !== false}
-              onChange={(e) => onFlagChange(item.key, e.target.checked)}
-            />
-            <span>{item.label}</span>
-          </label>
-        ))}
+  const SECTION_HELP = {
+    'Page access': 'Which pages this user can open.',
+    Actions: 'What this user is allowed to do.',
+    'Metrics & reports': 'Which numbers this user can see in reports.',
+  };
+
+  const renderSection = (title, items) => {
+    const onCount = items.filter((item) => flags[item.key] !== false).length;
+    const setAll = (value) => items.forEach((item) => {
+      if ((flags[item.key] !== false) !== value) onFlagChange(item.key, value);
+    });
+    return (
+      <div className="ui-field perm-section">
+        <div className="perm-section-head">
+          <div className="perm-section-titles">
+            <span className="ui-field-label perm-section-title">{title}</span>
+            {SECTION_HELP[title] ? <span className="perm-section-help">{SECTION_HELP[title]}</span> : null}
+          </div>
+          <div className="perm-section-tools">
+            <span className="perm-section-count">{onCount} of {items.length} on</span>
+            <button type="button" className="link-action perm-tool" onClick={() => setAll(true)} disabled={onCount === items.length}>All</button>
+            <button type="button" className="link-action perm-tool" onClick={() => setAll(false)} disabled={onCount === 0}>None</button>
+          </div>
+        </div>
+        <div className="perm-toggles">
+          {items.map((item) => {
+            const on = flags[item.key] !== false;
+            return (
+              <label key={item.key} className={`perm-toggle${on ? ' is-on' : ''}`} title={item.hint || ''}>
+                <input
+                  type="checkbox"
+                  checked={on}
+                  onChange={(e) => onFlagChange(item.key, e.target.checked)}
+                />
+                <span className="perm-toggle-text">
+                  <span className="perm-toggle-label">{item.label}</span>
+                  {item.hint ? <span className="perm-toggle-hint">{item.hint}</span> : null}
+                </span>
+              </label>
+            );
+          })}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="permissions-panel">

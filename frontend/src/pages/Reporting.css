@@ -33,10 +33,10 @@
   --rp-amber-text: #92400e;
   --rp-red: #dc2626;
   --rp-red-bg: #fef2f2;
-  --rp-radius: 12px;
-  --rp-radius-sm: 8px;
-  --rp-radius-lg: 16px;
-  --rp-radius-xl: 20px;
+  --rp-radius: var(--radius-card);
+  --rp-radius-sm: var(--radius-control);
+  --rp-radius-lg: var(--radius-card);
+  --rp-radius-xl: var(--radius-dialog);
   --rp-shadow-sm: 0 1px 2px rgba(23,27,38,0.04);
   --rp-shadow: 0 2px 6px rgba(23,27,38,0.06), 0 1px 2px rgba(23,27,38,0.04);
   --rp-shadow-md: 0 8px 20px rgba(23,27,38,0.08), 0 2px 6px rgba(23,27,38,0.04);
@@ -145,7 +145,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   background: var(--rp-surface);
   border: 1px solid var(--rp-border);
   padding: 4px 10px;
-  border-radius: var(--rp-radius-xl);
+  border-radius: var(--radius-badge);
 }
 .rp-freshness-dot {
   width: 6px;
@@ -170,7 +170,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   font-size: 0.8125rem;
   font-weight: 500;
   border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius-sm);
+  border-radius: var(--radius-control);
   background: var(--rp-surface);
   color: var(--rp-text);
   cursor: pointer;
@@ -269,7 +269,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   font-size: 0.8125rem;
   font-weight: 500;
   border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius-xl);
+  border-radius: var(--radius-control);
   background: var(--rp-surface);
   color: var(--rp-text-secondary);
   cursor: pointer;
@@ -296,7 +296,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 .rp-filter-panel {
   background: var(--rp-surface);
   border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius);
+  border-radius: var(--radius-card);
   margin-bottom: 20px;
   /* No overflow:hidden here — the Format and Saved-filters popovers are
      positioned absolutely inside this card and need to render outside its
@@ -314,7 +314,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   width: 100%;
   background: none;
   border: none;
-  border-radius: var(--rp-radius);
+  border-radius: var(--radius-control);
   cursor: pointer;
   font-size: 0.9375rem;
   font-weight: 600;
@@ -340,7 +340,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   font-weight: 700;
   background: var(--rp-accent-grad);
   color: var(--rp-accent-text);
-  border-radius: 10px;
+  border-radius: var(--radius-badge);
 }
 .rp-filter-toggle-icon {
   width: 20px;
@@ -445,7 +445,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   color: var(--rp-text-muted);
   background: var(--rp-surface-sunken);
   border: 1px solid var(--rp-border-light);
-  border-radius: var(--rp-radius-sm);
+  border-radius: var(--radius-card);
   padding: 8px 12px;
   margin: 10px 0 0;
   line-height: 1.5;
@@ -491,7 +491,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   font-size: 0.875rem;
   font-weight: 500;
   border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius-sm);
+  border-radius: var(--radius-control);
   background: var(--rp-surface);
   color: var(--rp-text);
   cursor: pointer;
@@ -537,7 +537,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   max-width: 420px;
   background: var(--rp-surface);
   border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius);
+  border-radius: var(--radius-card);
   box-shadow: var(--rp-shadow-lg);
   overflow: hidden;
   animation: rp-popover-in 0.15s ease-out;
@@ -572,7 +572,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   font-size: 0.8125rem;
   font-weight: 500;
   border: none;
-  border-radius: var(--rp-radius-sm);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--rp-text);
   cursor: pointer;
@@ -647,7 +647,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   padding: 8px 10px;
   font-size: 0.8125rem;
   border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius-sm);
+  border-radius: var(--radius-control);
   background: var(--rp-surface);
   color: var(--rp-text);
   transition: border-color var(--rp-transition);
@@ -677,7 +677,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 .rp-cfg {
   display: flex;
   align-items: stretch;
-  border-radius: var(--rp-radius-sm);
+  border-radius: var(--radius-card);
   background: var(--rp-surface);
   border: 1px solid var(--rp-border);
 }
@@ -698,7 +698,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   width: 100%;
   padding: 10px 14px;
   border: 2px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   background: transparent;
   cursor: pointer;
   transition: background var(--rp-transition), border-color var(--rp-transition);
@@ -777,7 +777,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   backdrop-filter: var(--rp-glass-blur);
   -webkit-backdrop-filter: var(--rp-glass-blur);
   border: 1px solid var(--rp-border);
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   box-shadow: var(--rp-shadow-lg);
   padding: 6px;
   animation: rp-popover-in 0.14s ease-out;
@@ -805,7 +805,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   width: 100%;
   padding: 8px 10px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--rp-text);
   cursor: pointer;
@@ -852,13 +852,13 @@ html[data-theme="dark"] .reporting-page-v2 {
 
 /* ── Filter Grid (for inventory/other dropdowns) ── */
 .rp-filter-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  display: flex;
+  flex-wrap: nowrap;
   gap: 14px;
+  overflow-x: auto;
 }
-/* The "More filters" (Ad Unit / App) grid nests inside its own disclosure, under a toggle
-   button, and needs a little extra breathing room that the top-level grid doesn't. */
-.rp-filter-grid--nested { margin-top: 10px; }
+.rp-filter-grid > .rp-filter-field { flex: 1 1 0; min-width: 180px; }
+.rp-filter-grid--nested { margin-top: 0; }
 
 /* A plain, non-bold trailing note appended after a bold/uppercase section title
    (e.g. "— Loading…", "— your last few applied combinations…"). */
@@ -894,7 +894,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   padding: 8px 12px;
   font-size: 0.8125rem;
   border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius-sm);
+  border-radius: var(--radius-control);
   background: var(--rp-surface);
   color: var(--rp-text);
   transition: border-color var(--rp-transition);
@@ -914,14 +914,14 @@ html[data-theme="dark"] .reporting-page-v2 {
 /* ── KPI Summary Cards ── */
 .rp-kpi-row {
   display: grid;
-  grid-template-columns: minmax(230px, 1.6fr) minmax(170px, 1fr) minmax(170px, 1fr) minmax(170px, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 14px;
   margin-bottom: 20px;
 }
 .rp-kpi-card {
   background: var(--rp-surface);
   border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius);
+  border-radius: var(--radius-card);
   padding: 18px 20px;
   display: flex;
   flex-direction: column;
@@ -968,7 +968,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   flex-shrink: 0;
   background: color-mix(in srgb, var(--rp-kpi-accent, var(--rp-accent)) 14%, transparent);
   color: var(--rp-kpi-accent, var(--rp-accent));
@@ -1030,7 +1030,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   align-items: flex-start;
   gap: 12px;
   padding: 14px 18px;
-  border-radius: var(--rp-radius);
+  border-radius: var(--radius-card);
   margin-bottom: 16px;
   font-size: 0.8125rem;
   line-height: 1.5;
@@ -1090,7 +1090,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   padding: 8px 14px;
   background: var(--rp-accent-light);
   border: 1px solid color-mix(in srgb, var(--rp-accent) 20%, transparent);
-  border-radius: var(--rp-radius-sm);
+  border-radius: var(--radius-card);
   margin-bottom: 12px;
   font-size: 0.8125rem;
   color: var(--rp-accent);
@@ -1146,7 +1146,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   font-size: 0.75rem;
   font-weight: 500;
   border: 1px dashed var(--rp-border);
-  border-radius: var(--rp-radius-xl);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--rp-text-secondary);
   cursor: pointer;
@@ -1171,7 +1171,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   min-width: 0;
 }
 .reporting-page-v2 .filter-card:has(.reporting-table) {
-  border-radius: var(--rp-radius-lg);
+  border-radius: var(--radius-card);
 }
 /* Containment: .filter-card must stay overflow:visible (the Columns dropdown
    needs to pop out past its edge), so it cannot clip an oversized child
@@ -1228,7 +1228,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 /* Search / tools row */
 .reporting-page-v2 .table-search {
   border: 1px solid var(--rp-border) !important;
-  border-radius: var(--rp-radius-xl) !important;
+  border-radius: var(--radius-control) !important;
   background: var(--rp-surface-sunken) !important;
   padding: 0 12px !important;
   min-width: 220px;
@@ -1251,7 +1251,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   font-weight: 600 !important;
   color: var(--rp-text-secondary) !important;
   border: 1px solid var(--rp-border) !important;
-  border-radius: var(--rp-radius-sm) !important;
+  border-radius: var(--radius-control) !important;
   padding: 7px 14px !important;
   background: var(--rp-surface) !important;
   transition: all var(--rp-transition) !important;
@@ -1264,7 +1264,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 .reporting-page-v2 .table-col-picker { position: relative; }
 .reporting-page-v2 .table-col-menu {
   border: 1px solid var(--rp-border) !important;
-  border-radius: var(--rp-radius-sm) !important;
+  border-radius: var(--radius-card) !important;
   box-shadow: var(--rp-shadow-lg) !important;
   background: var(--rp-surface-glass) !important;
   backdrop-filter: var(--rp-glass-blur) !important;
@@ -1275,7 +1275,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 }
 .reporting-page-v2 .table-col-item {
   font-size: 0.8125rem;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   padding: 7px 8px !important;
 }
 .reporting-page-v2 .table-col-item:hover {
@@ -1286,7 +1286,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 .rp-density-group {
   display: inline-flex;
   border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius-xl);
+  border-radius: var(--radius-card);
   overflow: hidden;
 }
 .rp-density-btn {
@@ -1312,7 +1312,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   font-variant-numeric: tabular-nums;
   background: var(--rp-surface-sunken);
   border: 1px solid var(--rp-border-light);
-  border-radius: var(--rp-radius-xl);
+  border-radius: var(--radius-control);
   padding: 7px 14px;
   display: inline-flex;
   align-items: center;
@@ -1340,7 +1340,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 }
 .reporting-page-v2 .table-wrap::-webkit-scrollbar-thumb {
   background: var(--rp-border);
-  border-radius: var(--rp-radius-xl);
+  border-radius: var(--radius-card);
   border: 2px solid var(--rp-surface);
 }
 .reporting-page-v2 .table-wrap::-webkit-scrollbar-thumb:hover {
@@ -1477,7 +1477,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 
 /* Mobile card list */
 .reporting-page-v2 .report-mobile-item {
-  border-radius: var(--rp-radius-sm);
+  border-radius: var(--radius-control);
   border-color: var(--rp-border);
   box-shadow: var(--rp-shadow-sm);
 }
@@ -1518,7 +1518,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 }
 .reporting-page-v2 .pag-btn {
   border: 1px solid var(--rp-border) !important;
-  border-radius: var(--rp-radius-sm) !important;
+  border-radius: var(--radius-control) !important;
   font-size: 0.75rem !important;
   font-weight: 500;
   color: var(--rp-text-secondary) !important;
@@ -1560,7 +1560,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   color: var(--rp-accent);
   background: var(--rp-accent-light);
   border: 1px solid transparent;
-  border-radius: var(--rp-radius-xl);
+  border-radius: var(--radius-control);
   padding: 5px 14px;
   cursor: pointer;
   transition: all var(--rp-transition);
@@ -1576,7 +1576,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   font-weight: 600;
   color: var(--rp-accent);
   background: var(--rp-accent-light);
-  border-radius: var(--rp-radius-xl);
+  border-radius: var(--radius-card);
   padding: 4px 10px 4px 8px;
   margin: 2px 0 8px;
 }
@@ -1587,7 +1587,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   padding: 56px 24px;
   background: var(--rp-surface);
   border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius-lg);
+  border-radius: var(--radius-card);
   margin-top: 20px;
   box-shadow: var(--rp-shadow-sm);
 }
@@ -1661,7 +1661,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   background: var(--rp-amber-bg);
   border: 1px solid color-mix(in srgb, var(--rp-amber) 35%, var(--rp-surface));
   padding: 8px 14px;
-  border-radius: var(--rp-radius-sm);
+  border-radius: var(--radius-card);
   margin-bottom: 12px;
 }
 
@@ -1714,7 +1714,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 .reporting-page-v2 .filter-card {
   background: var(--rp-surface);
   border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius);
+  border-radius: var(--radius-card);
   box-shadow: var(--rp-shadow-sm);
   padding: 0;
   margin-bottom: 20px;
@@ -1822,7 +1822,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   color: var(--rp-text-muted);
 }
 .reporting-page-v2 .quick-views-pills .preset-pill {
-  border-radius: var(--rp-radius-xl) !important;
+  border-radius: var(--radius-control) !important;
   padding: 6px 14px !important;
   font-size: 0.8125rem !important;
   font-weight: 500 !important;
@@ -1844,7 +1844,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 
 /* Date preset pills inside filter */
 .reporting-page-v2 .preset-pills .preset-pill {
-  border-radius: var(--rp-radius-sm) !important;
+  border-radius: var(--radius-control) !important;
   font-size: 0.8125rem !important;
   font-weight: 500 !important;
   transition: all var(--rp-transition) !important;
@@ -1867,7 +1867,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 .reporting-page-v2 .filter-field input,
 .reporting-page-v2 .filter-field select {
   border: 1px solid var(--rp-border) !important;
-  border-radius: var(--rp-radius-sm) !important;
+  border-radius: var(--radius-control) !important;
   font-size: 0.8125rem !important;
   transition: border-color var(--rp-transition) !important;
 }
@@ -1943,14 +1943,14 @@ html[data-theme="dark"] .reporting-page-v2 {
 .reporting-page-v2 .filter-chips-count {
   background: var(--rp-accent-grad) !important;
   color: var(--rp-accent-text) !important;
-  border-radius: 10px !important;
+  border-radius: var(--radius-badge) !important;
 }
 .reporting-page-v2 .filter-chips-list {
   width: 100%;
   box-sizing: border-box;
 }
 .reporting-page-v2 .filter-chip {
-  border-radius: var(--rp-radius-xl) !important;
+  border-radius: var(--radius-badge) !important;
   font-size: 0.75rem !important;
   padding: 4px 8px 4px 11px !important;
   background: var(--rp-surface) !important;
@@ -1972,7 +1972,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 .reporting-page-v2 .filter-add-btn {
   color: var(--rp-accent) !important;
   font-weight: 600 !important;
-  border-radius: var(--rp-radius-xl) !important;
+  border-radius: var(--radius-control) !important;
   flex-shrink: 0;
 }
 .reporting-page-v2 .filter-clear-all {
@@ -2005,7 +2005,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 .reporting-page-v2 .report-sum-card {
   background: var(--rp-surface);
   border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius);
+  border-radius: var(--radius-card);
   padding: 16px 20px;
   display: flex;
   align-items: flex-start;
@@ -2022,7 +2022,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   font-size: 1.125rem;
   flex-shrink: 0;
 }
@@ -2063,14 +2063,14 @@ html[data-theme="dark"] .reporting-page-v2 {
   padding: 8px 14px;
   background: var(--rp-green-bg);
   border: 1px solid rgba(5,150,105,0.15);
-  border-radius: var(--rp-radius);
+  border-radius: var(--radius-card);
   align-self: center;
   justify-self: end;
 }
 
 /* Warning and info cards */
 .reporting-page-v2 .warn-card {
-  border-radius: var(--rp-radius);
+  border-radius: var(--radius-card);
   border: 1px solid var(--rp-border);
   box-shadow: var(--rp-shadow-sm);
   margin-bottom: 16px;
@@ -2111,7 +2111,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   background: var(--rp-blue-bg);
   color: var(--rp-blue-text);
   border: 1px solid color-mix(in srgb, var(--rp-blue) 35%, var(--rp-surface));
-  border-radius: var(--rp-radius);
+  border-radius: var(--radius-card);
   padding: 14px 18px;
   font-size: 0.8125rem;
   margin-bottom: 16px;
@@ -2122,7 +2122,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 
 /* Error box */
 .reporting-page-v2 .error-box {
-  border-radius: var(--rp-radius);
+  border-radius: var(--radius-card);
   padding: 14px 18px;
   margin-bottom: 16px;
 }
@@ -2137,7 +2137,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 .reporting-page-v2 .segment-filter-bar {
   background: var(--rp-accent-light);
   border: 1px solid var(--rp-accent-ring);
-  border-radius: var(--rp-radius-sm);
+  border-radius: var(--radius-card);
   margin-bottom: 12px;
 }
 .reporting-page-v2 .segment-filter-chip {
@@ -2155,7 +2155,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 }
 .reporting-page-v2 .table-density-toggle {
   border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius-sm);
+  border-radius: var(--radius-card);
   overflow: hidden;
 }
 .reporting-page-v2 .table-density-btn {
@@ -2190,7 +2190,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 }
 .reporting-page-v2 .gam-filter-column-search {
   border: 1px solid var(--rp-border) !important;
-  border-radius: var(--rp-radius-sm) !important;
+  border-radius: var(--radius-control) !important;
   font-size: 0.8125rem !important;
 }
 .reporting-page-v2 .gam-filter-column-search:focus {
@@ -2213,7 +2213,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 .reporting-page-v2 .rpt-sel-chip {
   background: var(--rp-accent-light) !important;
   color: var(--rp-accent) !important;
-  border-radius: var(--rp-radius-xl) !important;
+  border-radius: var(--radius-badge) !important;
   font-size: 0.75rem !important;
 }
 .reporting-page-v2 .gam-expand-btn {
@@ -2224,7 +2224,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 /* Recently used filters */
 .reporting-page-v2 .dash-preset-row .preset-pill {
   border-style: dashed !important;
-  border-radius: var(--rp-radius-xl) !important;
+  border-radius: var(--radius-control) !important;
 }
 .reporting-page-v2 .dash-preset-row .preset-pill:hover {
   border-style: solid !important;
@@ -2268,7 +2268,7 @@ html[data-theme="dark"] .reporting-page-v2 {
 /* Chart section spacing */
 .reporting-page-v2 .chart-card {
   border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius);
+  border-radius: var(--radius-card);
   box-shadow: var(--rp-shadow-sm);
   transition: box-shadow var(--rp-transition-slow);
 }
@@ -2288,7 +2288,7 @@ html[data-theme="dark"] .reporting-page-v2 {
   border: 1px solid color-mix(in srgb, var(--rp-amber) 35%, var(--rp-surface));
   color: var(--rp-amber-text);
   padding: 8px 14px;
-  border-radius: var(--rp-radius-sm);
+  border-radius: var(--radius-card);
   margin: 0 0 12px;
 }
 
@@ -2429,7 +2429,7 @@ html[data-theme="dark"] .reporting-page-v2 .rp-header-title {
     background: var(--rp-accent-grad);
     color: var(--rp-accent-text);
     border: none;
-    border-radius: 24px;
+    border-radius: var(--radius-control);
     cursor: pointer;
     box-shadow: 0 4px 12px rgba(37,99,235,0.32);
   }
@@ -2500,7 +2500,7 @@ html[data-theme="dark"] .reporting-page-v2 .rp-table-section {
   padding: 0;
   background: var(--tc-card);
   border: 1px solid var(--tc-line-soft);
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   box-shadow: 0 6px 24px var(--tc-shadow), 0 1px 3px var(--tc-shadow);
   overflow: visible;
 }
@@ -2516,7 +2516,7 @@ html[data-theme="dark"] .reporting-page-v2 .rp-table-section {
   margin: 0;
   background: var(--tc-card);
   border: 0;
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
   z-index: 3;
 }
 .reporting-page-v2 .rp-table-section .filter-card-title {
@@ -2548,7 +2548,7 @@ html[data-theme="dark"] .reporting-page-v2 .rp-table-section {
   padding: 0 14px !important;
   background: var(--tc-fill) !important;
   border: 1px solid var(--tc-line) !important;
-  border-radius: 999px !important;
+  border-radius: var(--radius-control) !important;
 }
 .reporting-page-v2 .rp-table-section .rp-table-tools {
   display: flex;
@@ -2562,13 +2562,13 @@ html[data-theme="dark"] .reporting-page-v2 .rp-table-section {
   padding: 3px;
   background: var(--tc-card);
   border: 1px solid var(--tc-line);
-  border-radius: 999px;
+  border-radius: var(--radius-card);
 }
 .reporting-page-v2 .rp-table-section .rp-density-btn {
   height: 100%;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   font-size: 13px;
   font-weight: 600;
   background: transparent;
@@ -2587,7 +2587,7 @@ html[data-theme="dark"] .reporting-page-v2 .rp-table-section {
   color: var(--tc-text2);
   background: var(--tc-fill);
   border: 1px solid var(--tc-line);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   white-space: nowrap;
 }
 .reporting-page-v2 .rp-table-section .table-tool-btn {
@@ -2599,7 +2599,7 @@ html[data-theme="dark"] .reporting-page-v2 .rp-table-section {
   color: var(--tc-text) !important;
   background: var(--tc-card) !important;
   border: 1px solid var(--tc-line-strong) !important;
-  border-radius: 10px !important;
+  border-radius: var(--radius-control) !important;
   box-shadow: 0 1px 2px rgba(20, 30, 60, 0.06);
 }
 
@@ -2695,7 +2695,7 @@ html[data-theme="dark"] .reporting-page-v2 .rp-table-section {
   padding: 16px 24px;
   background: var(--tc-card);
   border: 0;
-  border-radius: 0 0 20px 20px;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
 }
 .reporting-page-v2 .rp-table-section .pag-info { font-size: 14px; color: var(--tc-text2); }
 .reporting-page-v2 .rp-table-section .pag-btns { display: flex; align-items: center; gap: 8px; }
@@ -2707,7 +2707,7 @@ html[data-theme="dark"] .reporting-page-v2 .rp-table-section {
   color: var(--tc-text2) !important;
   background: var(--tc-card) !important;
   border: 1px solid var(--tc-line) !important;
-  border-radius: 10px !important;
+  border-radius: var(--radius-control) !important;
 }
 .reporting-page-v2 .rp-table-section .pag-btn:disabled { opacity: 0.45; }
 .reporting-page-v2 .rp-table-section .pag-btn.active {

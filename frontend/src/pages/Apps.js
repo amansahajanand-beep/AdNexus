@@ -201,8 +201,13 @@ export default function Apps() {
       </div>
       </section>
 
-      <AppKpiStrip kpis={kpis} idPrefix="apps-all" compareLabel={rangeInfo.compareLabel} />
+      <section className="pg-group" aria-label="Summary">
+        <h3 className="pg-group-label">Summary</h3>
+        <AppKpiStrip kpis={kpis} idPrefix="apps-all" compareLabel={rangeInfo.compareLabel} />
+      </section>
 
+      <section className="pg-group" aria-label="All apps">
+      <h3 className="pg-group-label">All apps</h3>
       <div className="table-wrap apps-table-wrap">
         <table className={`data-table apps-table apps-table--${density}`} ref={tableRef}>
           <thead ref={theadRef}>
@@ -291,6 +296,7 @@ export default function Apps() {
           <Button variant="ghost" disabled={curPage >= pageCount} onClick={() => setPage(curPage + 1)}>Next</Button>
         </div>
       </div>
+      </section>
     </div>
   );
 }

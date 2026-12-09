@@ -9,7 +9,6 @@
   --gap: 14px;
   --pad-card: 18px 20px;
   --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-  --radius-dialog: 28px;
 }
 
 /* ── Type: one family, three weights ── */
@@ -42,7 +41,7 @@ html:not([data-theme="dark"]) .app, html:not([data-theme="dark"]) .app-shell { b
 
 /* M3 Navigation Drawer item: pill "active indicator" tonal container */
 .nav-btn {
-  padding: 10px 12px; border-radius: 12px; color: var(--text-secondary); font-weight: 500; border: 0;
+  padding: 10px 12px; border-radius: var(--radius-control); color: var(--text-secondary); font-weight: 500; border: 0;
   background: transparent; box-shadow: none;
   transition: background 120ms ease, color 120ms ease;
 }
@@ -69,13 +68,13 @@ html:not([data-theme="dark"]) .app, html:not([data-theme="dark"]) .app-shell { b
 .app-topbar-product { color: var(--muted); font-weight: 400; }
 .app-topbar-page { color: var(--text); font-weight: 600; }
 .app-topbar-hint { color: var(--muted); }
-.context-chip { background: var(--surface-2); color: var(--text-secondary); border: 0; border-radius: 999px; font-weight: 500; font-size: 11.5px; padding: 4px 10px; box-shadow: none; }
+.context-chip { background: var(--surface-2); color: var(--text-secondary); border: 0; border-radius: var(--radius-badge); font-weight: 500; font-size: 11.5px; padding: 4px 10px; box-shadow: none; }
 
 /* Power-user ergonomics: a visible, discoverable trigger for the keyboard-only
    Cmd/Ctrl+K command palette — most people never learn a shortcut they can't see. */
 .topbar-search-trigger {
   display: inline-flex; align-items: center; gap: 7px;
-  padding: 6px 10px; border-radius: var(--radius-input);
+  padding: 6px 10px; border-radius: var(--radius-control);
   border: 1px solid var(--border); background: var(--surface-2);
   color: var(--muted); cursor: pointer;
   transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
@@ -84,7 +83,7 @@ html:not([data-theme="dark"]) .app, html:not([data-theme="dark"]) .app-shell { b
 .topbar-search-trigger-label { font-size: 12.5px; font-weight: 500; }
 .topbar-search-trigger-kbd {
   font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em;
-  padding: 1px 5px; border-radius: 6px;
+  padding: 1px 5px; border-radius: var(--radius-badge);
   background: var(--surface); border: 1px solid var(--border-strong); color: var(--text-secondary);
 }
 @media (max-width: 1100px) { .topbar-search-trigger-label { display: none; } }
@@ -106,7 +105,7 @@ html:not([data-theme="dark"]) .app, html:not([data-theme="dark"]) .app-shell { b
 .app-main .page-head::after { display: none; }
 .app-main .page-title { position: relative; z-index: 1; font-size: var(--fs-page-title) !important; font-weight: 650 !important; line-height: 1.25; letter-spacing: -0.02em; color: var(--text) !important; }
 .app-main .page-sub { position: relative; z-index: 1; font-size: 13.5px !important; margin-top: 4px; color: var(--muted) !important; max-width: 78ch; }
-.app-main .page-filter-summary { position: relative; z-index: 1; margin-top: 8px; padding: 4px 11px; border-radius: 999px; background: var(--accent-soft); border: 0; color: var(--accent-text); font-weight: 600; font-size: 12px; }
+.app-main .page-filter-summary { position: relative; z-index: 1; margin-top: 8px; padding: 4px 11px; border-radius: var(--radius-badge); background: var(--accent-soft); border: 0; color: var(--accent-text); font-weight: 600; font-size: 12px; }
 @media (max-width: 640px) { .app-main .page-title { font-size: 20px !important; } .app-main .page-head { padding: 16px 18px 14px 22px; } }
 
 /* ── Cards: M3 Elevated Card — surface, thin outline, elevation 1 → 2 on hover ── */
@@ -153,19 +152,19 @@ html:not([data-theme="dark"]) .app, html:not([data-theme="dark"]) .app-shell { b
 }
 .gam-overview-metric.kpi-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: color-mix(in srgb, var(--accent) 22%, var(--border)); }
 .gam-overview-metric.kpi-tile::before { display: none; }
-.gam-overview-metric .kpi-icon-badge { border-radius: 12px; width: 32px; height: 32px; background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+.gam-overview-metric .kpi-icon-badge { border-radius: var(--radius-control); width: 32px; height: 32px; background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 .dash-card-value, .metric-value { font-size: var(--fs-kpi); font-weight: 700; letter-spacing: -0.02em; }
 .gam-overview-metric-value { font-weight: 700 !important; letter-spacing: -0.02em; }
 .dash-card-icon, .metric-icon, .dash-card-icon.blue, .dash-card-icon.cyan, .dash-card-icon.green, .dash-card-icon.purple, .dash-card-icon.amber, .dash-card-icon.red {
-  border-radius: 12px; box-shadow: none; background: var(--accent-soft);
+  border-radius: var(--radius-card); box-shadow: none; background: var(--accent-soft);
 }
 .ar-kpi--income .ar-kpi-icon, .ar-kpi--profit .ar-kpi-icon, .ar-kpi--expense .ar-kpi-icon { background: var(--accent-soft); color: var(--accent-text); }
-.dash-card-change, .dash-card-change.up, .dash-card-change.down { border-radius: 999px; font-weight: 600; padding: 2px 8px; box-shadow: none; }
+.dash-card-change, .dash-card-change.up, .dash-card-change.down { border-radius: var(--radius-badge); font-weight: 600; padding: 2px 8px; box-shadow: none; }
 
 /* ── Buttons: M3 Filled / Outlined / Text, pill shape ── */
 .btn-generate, .btn-connect, .ui-btn-primary, .btn-primary, .warn-btn-primary, .gam-control-apply, .gcb-btn {
   background: var(--accent-grad) !important; border: 0 !important; color: var(--on-accent) !important;
-  border-radius: var(--radius-btn); font-weight: 600; box-shadow: none; filter: none;
+  border-radius: var(--radius-control); font-weight: 600; box-shadow: none; filter: none;
   transition: background 120ms ease, box-shadow 120ms ease, filter 120ms ease, transform 120ms ease;
 }
 .btn-generate:hover:not(:disabled), .btn-connect:hover:not(:disabled), .ui-btn-primary:hover:not(:disabled), .btn-primary:hover:not(:disabled),
@@ -189,7 +188,7 @@ html:not([data-theme="dark"]) .app, html:not([data-theme="dark"]) .app-shell { b
   opacity: 1 !important; box-shadow: none !important; filter: none !important; transform: none !important; outline: none !important; cursor: not-allowed;
 }
 .btn-reset, .save-preset-trigger, .btn-outline-action, .ui-btn:not(.ui-btn-primary):not(.ui-btn-danger) {
-  background: transparent; border: 1px solid var(--border-strong); color: var(--text); border-radius: var(--radius-btn); font-weight: 500; box-shadow: none;
+  background: transparent; border: 1px solid var(--border-strong); color: var(--text); border-radius: var(--radius-control); font-weight: 500; box-shadow: none;
   transition: background 120ms ease, border-color 120ms ease;
 }
 .btn-reset:hover:not(:disabled), .save-preset-trigger:hover:not(:disabled), .btn-outline-action:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: var(--accent); color: var(--accent-text); }
@@ -201,15 +200,15 @@ html:not([data-theme="dark"]) .app, html:not([data-theme="dark"]) .app-shell { b
   background: var(--tab-active-bg) !important; color: var(--tab-active-text) !important; border: 0 !important;
   box-shadow: none !important; font-weight: 600;
 }
-.preset-pill, .apps-datebar-btn, .pag-btn { border-radius: 999px; }
+.preset-pill, .apps-datebar-btn, .pag-btn { border-radius: var(--radius-control); }
 .gam-overview-select, .page-filter-summary { background: var(--accent-soft); color: var(--accent-text); border: 0; box-shadow: none; }
 
 /* ── Tabs: M3 Secondary tabs rail — tonal selected segment ── */
 .app-main .admin-tabs, .app-main .presets-page-tabs {
-  background: var(--surface-2); border: 0; border-radius: 999px; padding: 4px; gap: 2px; box-shadow: none; margin-bottom: 14px;
+  background: var(--surface-2); border: 0; border-radius: var(--radius-card); padding: 4px; gap: 2px; box-shadow: none; margin-bottom: 14px;
 }
 .app-main .admin-tab, .app-main .presets-page-tab {
-  background: none; border-radius: 999px; padding: 9px 14px; color: var(--muted); font-weight: 500; box-shadow: none; border-bottom: 0; margin-bottom: 0;
+  background: none; border-radius: var(--radius-control); padding: 9px 14px; color: var(--muted); font-weight: 500; box-shadow: none; border-bottom: 0; margin-bottom: 0;
   transition: background 120ms ease, color 120ms ease;
 }
 .app-main .admin-tab:hover, .app-main .presets-page-tab:hover { color: var(--text); background: none; }
@@ -219,7 +218,7 @@ html:not([data-theme="dark"]) .app, html:not([data-theme="dark"]) .app-shell { b
 
 /* ── Inputs / menus / modals: M3 Outlined text field, M3 Dialog/Menu elevation ── */
 input[type="text"], input[type="search"], input[type="date"], input[type="password"], input[type="email"], input[type="number"], select, textarea {
-  border-radius: var(--radius-input); background: var(--surface); border: 1px solid var(--border-strong); box-shadow: none;
+  border-radius: var(--radius-control); background: var(--surface); border: 1px solid var(--border-strong); box-shadow: none;
 }
 input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--ring); }
 .saved-filters-popover { border-radius: var(--radius-card); box-shadow: var(--shadow-lg); border: 1px solid var(--border); }
@@ -234,8 +233,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 .data-table td, .report-table td, .admin-table td, .help-table td, .roi-date-table td, .roi-country-tree-table td { padding-top: 11px; padding-bottom: 11px; border-bottom: 1px solid var(--border); }
 .data-table tbody tr, .report-table tbody tr { transition: background 100ms; }
 .data-table tbody tr:hover td, .report-table tbody tr:hover td, .admin-table tbody tr:hover td { background: var(--row-hover); }
-.status-badge, .ads-badge, .perm-badge-scope, .perm-badge-off, .perm-badge-admin { border-radius: 999px; font-weight: 600; }
-.filter-chip { border-radius: 999px; }
+.status-badge, .ads-badge, .perm-badge-scope, .perm-badge-off, .perm-badge-admin { border-radius: var(--radius-badge); font-weight: 600; }
+.filter-chip { border-radius: var(--radius-badge); }
 
 /* ── Notices: M3 tonal container ── */
 .threshold-alert, .insights-strip { background: var(--warning-soft); border: 0; border-radius: var(--radius-card); box-shadow: none; }
@@ -269,8 +268,8 @@ html[data-theme="dark"] .dash-card-icon, html[data-theme="dark"] .gam-overview-m
 .filter-field-hint { display: block; min-height: 1.4em; margin: -2px 0 4px; font-size: 11.5px; font-weight: 400; line-height: 1.35; color: var(--muted); }
 .filter-field > label + .filter-field-hint, .filter-field > .filter-field-hint { margin-top: 0; }
 .roi-filter-row-label .filter-field-hint { margin: 2px 0 0; min-height: 0; }
-.filter-chips-count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-size: 11px; font-weight: 600; }
-.filter-clear-all { margin-left: auto; margin-right: 8px; padding: 4px 8px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 500; cursor: pointer; }
+.filter-chips-count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px; border-radius: var(--radius-badge); background: var(--accent-soft); color: var(--accent-text); font-size: 11px; font-weight: 600; }
+.filter-clear-all { margin-left: auto; margin-right: 8px; padding: 4px 8px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted); font-size: 12px; font-weight: 500; cursor: pointer; }
 .filter-clear-all:hover { background: var(--bg-soft); color: var(--danger-text); }
 .filter-chips-head { align-items: center; }
 
@@ -304,7 +303,7 @@ html[data-theme="dark"] .dash-card-icon, html[data-theme="dark"] .gam-overview-m
 .admin-table td:last-child, .admin-table th:last-child { text-align: right; }
 .admin-table .row-actions { flex-direction: row; flex-wrap: nowrap; justify-content: flex-end; gap: 6px; }
 .admin-table .link-action {
-  border: 1px solid var(--border); background: transparent; border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 500;
+  border: 1px solid var(--border); background: transparent; border-radius: var(--radius-control); padding: 5px 10px; font-size: 12px; font-weight: 500;
   color: var(--text-secondary); white-space: nowrap; text-decoration: none; box-shadow: none;
   transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
 }
@@ -356,7 +355,7 @@ html[data-theme="dark"] .dash-card-icon, html[data-theme="dark"] .gam-overview-m
 .context-chip--sidebar { display: none; }
 .sidebar-top { gap: 8px; }
 .network-label { display: block; width: 100%; background: none; border: 0; padding: 0 4px; font-size: 12px; color: var(--muted); text-align: left; border-radius: 0; }
-.network-switch { background: var(--surface-2); border: 0; border-radius: 999px; padding: 6px 8px; color: var(--text-secondary); box-shadow: none; }
+.network-switch { background: var(--surface-2); border: 0; border-radius: var(--radius-control); padding: 6px 8px; color: var(--text-secondary); box-shadow: none; }
 .app-sidebar { overflow-y: auto; }
 .nav-btn { min-height: 40px; }
 @media (max-width: 992px) { .nav-btn { min-height: 44px; } .app-main { overflow-x: clip; } }
@@ -515,7 +514,7 @@ html[data-theme="dark"] .dash-card-icon, html[data-theme="dark"] .gam-overview-m
   letter-spacing: -0.005em;
 }
 .filter-card-toggle {
-  border-radius: 999px;
+  border-radius: var(--radius-card);
 }
 
 /* Filter fields: clear labels, better spacing */
@@ -540,7 +539,7 @@ html[data-theme="dark"] .dash-card-icon, html[data-theme="dark"] .gam-overview-m
   font-size: 12px;
   padding: 4px 10px;
   gap: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-badge);
   box-shadow: none;
 }
 .filter-chip:hover {
@@ -653,7 +652,7 @@ input:focus, select:focus, textarea:focus {
 
 /* Status badges: refined pill */
 .status-badge, .ads-badge, .perm-badge-scope, .perm-badge-off, .perm-badge-admin, .role-badge {
-  border-radius: 999px;
+  border-radius: var(--radius-badge);
   font-weight: 600;
   font-size: 11.5px;
   padding: 3px 9px;
@@ -786,7 +785,7 @@ input:focus, select:focus, textarea:focus {
   font-size: 12px;
   line-height: 1.4;
   padding: 5px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-badge);
   max-width: 220px;
   animation: tooltip-in 0.12s ease-out;
   z-index: 9999;
@@ -845,13 +844,13 @@ html[data-theme="dark"] .ms-menu-portal {
    where a hero cell can't be made orphan-proof without knowing
    which page rendered it.
    ═══════════════════════════════════════════════════════════════ */
+/* .rp-kpi-row (Reporting summary) is deliberately NOT given hero emphasis: its four cards are
+   equal peers, so they share one size, shadow and value font-size. */
 .gam-overview-metrics > :first-child,
-.ar-kpis > :first-child,
-.rp-kpi-row > :first-child {
+.ar-kpis > :first-child {
   box-shadow: var(--shadow-md);
 }
-.gam-overview-metrics > :first-child .gam-overview-metric-value,
-.rp-kpi-row > :first-child .rp-kpi-value {
+.gam-overview-metrics > :first-child .gam-overview-metric-value {
   font-size: 1.15em;
 }
 /* .ar-kpi already has the largest base value size (28px) and an absolutely-positioned

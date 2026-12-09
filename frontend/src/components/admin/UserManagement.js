@@ -378,7 +378,14 @@ export default function UserManagement({
             ) : filteredUsers.map((u, i) => (
               <tr key={u.id}>
                 <td className="td-mono" data-label="ID No.">{String(i + 1).padStart(2, '0')}</td>
-                <td className="td-name" data-label="User Name">{u.username}</td>
+                <td className="td-name" data-label="User Name">
+                  <div className="um-user">
+                    <span className={`um-avatar${u.role === 'admin' ? ' um-avatar--admin' : ''}`} aria-hidden>
+                      {String(u.username || '?').trim().charAt(0).toUpperCase()}
+                    </span>
+                    <span className="um-user-name">{u.username}</span>
+                  </div>
+                </td>
                 <td data-label="Role">
                   <span className={`role-badge ${u.role === 'admin' ? 'admin' : 'child'}`}>
                     {u.role === 'admin' ? 'Admin' : u.permissions?.canManageUsers ? 'Sub-admin' : 'Domain User'}
@@ -412,14 +419,15 @@ export default function UserManagement({
                 <td data-label="Scope" className="td-domains">{formatUserScope(u)}</td>
                 <td data-label="Actions">
                   <div className="row-actions">
-                    <button className="link-action" onClick={() => openEdit(u)}><Pencil size={13} aria-hidden /> Edit User</button>
-                    <button className="link-action" onClick={() => openChannels(u)}><ListChecks size={13} aria-hidden /> Edit Channels</button>
+                    <button className="link-action um-act" onClick={() => openEdit(u)} title="Edit user" aria-label="Edit user"><Pencil size={15} aria-hidden /><span className="um-act-label">Edit User</span></button>
+                    <button className="link-action um-act" onClick={() => openChannels(u)} title="Edit channels" aria-label="Edit channels"><ListChecks size={15} aria-hidden /><span className="um-act-label">Edit Channels</span></button>
                     <button
-                      className="link-action danger"
+                      className="link-action um-act danger"
+                      aria-label="Delete user"
                       onClick={() => handleDelete(u)}
                       disabled={u.id === currentUserId}
                       title={u.id === currentUserId ? 'You cannot delete yourself' : 'Delete user'}
-                    ><Trash2 size={13} aria-hidden /> Delete</button>
+                    ><Trash2 size={15} aria-hidden /><span className="um-act-label">Delete</span></button>
                   </div>
                 </td>
               </tr>

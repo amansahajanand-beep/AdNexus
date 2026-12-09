@@ -37,8 +37,8 @@
   --rp-amber: #d97706;
   --rp-amber-bg: #fffbeb;
   --rp-amber-text: #92400e;
-  --rp-radius: 12px;
-  --rp-radius-sm: 8px;
+  --rp-radius: var(--radius-card);
+  --rp-radius-sm: var(--radius-control);
   --rp-shadow-sm: 0 1px 2px rgba(23,27,38,0.04);
   --rp-transition: 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -67,7 +67,7 @@ html[data-theme="dark"] .roi-page--gam.roi-page {
 /* ── Filter card shell ── */
 .roi-page--gam.roi-page .filter-card.gam-report-shell {
   border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius);
+  border-radius: var(--radius-card);
   background: var(--rp-surface);
   box-shadow: var(--rp-shadow-sm);
   transition: box-shadow var(--rp-transition), border-color var(--rp-transition);
@@ -190,7 +190,7 @@ html[data-theme="dark"] .roi-page--gam.roi-page {
   gap: 10px 14px;
 }
 .roi-page--gam.roi-page .preset-pills.roi-filter-date-pills .preset-pill {
-  border-radius: var(--rp-radius-sm);
+  border-radius: var(--radius-control);
   font-size: 0.75rem;
   font-weight: 500;
   padding: 7px 12px;
@@ -275,7 +275,7 @@ html[data-theme="dark"] .roi-page--gam.roi-page {
 /* ── Firebase detection hint banners ── */
 .roi-page--gam.roi-page .roi-filter-hint {
   padding: 10px 14px;
-  border-radius: var(--rp-radius-sm);
+  border-radius: var(--radius-card);
   background: var(--rp-surface-sunken);
   border: 1px solid var(--rp-border-light);
   color: var(--rp-text-muted);
