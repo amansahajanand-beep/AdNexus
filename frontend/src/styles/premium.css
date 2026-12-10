@@ -689,3 +689,121 @@ html[data-theme="dark"] .rp-date-popover { background: #0F1B38 !important; }
 .data-freshness, .data-freshness--compact {
   max-width: none !important; overflow: visible !important; text-overflow: clip !important; white-space: nowrap;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   17. DARK-MODE GLASS — translucent navy surfaces, hairline glass borders,
+   restrained cyan/blue glow. Data-heavy areas stay more opaque.
+   ═══════════════════════════════════════════════════════════════════════════ */
+html[data-theme="dark"] {
+  --gd-blur: blur(16px) saturate(150%);
+  --gd-blur-strong: blur(22px) saturate(160%);
+  --gd-glass: linear-gradient(150deg, rgba(30, 52, 104, .50), rgba(14, 26, 58, .56));
+  --gd-glass-panel: linear-gradient(155deg, rgba(26, 46, 94, .52), rgba(11, 22, 50, .62));
+  --gd-glass-data: rgba(10, 20, 44, .86);
+  --gd-glass-pop: linear-gradient(155deg, rgba(24, 42, 86, .94), rgba(11, 22, 50, .95));
+  --gd-border: rgba(140, 185, 255, .18);
+  --gd-border-top: rgba(190, 220, 255, .30);
+  --gd-shadow: 0 1px 0 rgba(200, 225, 255, .10) inset, 0 10px 30px rgba(0, 0, 0, .35);
+  --gd-shadow-hover: 0 1px 0 rgba(200, 225, 255, .14) inset, 0 16px 40px rgba(0, 0, 0, .45), 0 0 0 1px rgba(56, 189, 248, .22), 0 0 26px rgba(56, 189, 248, .10);
+  --px-card-solid: rgba(16, 30, 64, .60);
+}
+
+html[data-theme="dark"] :is(.gam-overview-metric, .kpi-tile, .rp-kpi-card, .roi-kpi-metric, .metric-card, .pai-kpi):not(.dash-kpi-row--primary > :first-child):not(.gam-overview-metrics > :first-child) {
+  background: var(--gd-glass) !important; border: 1px solid var(--gd-border) !important; border-top-color: var(--gd-border-top) !important;
+  box-shadow: var(--gd-shadow) !important;
+  -webkit-backdrop-filter: var(--gd-blur); backdrop-filter: var(--gd-blur);
+}
+html[data-theme="dark"] .gam-overview-card :is(.gam-overview-metric, .kpi-tile):not(.gam-overview-metrics > :first-child) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-theme="dark"] :is(.gam-overview-metric, .kpi-tile, .rp-kpi-card):hover { box-shadow: var(--gd-shadow-hover) !important; border-color: rgba(56, 189, 248, .38) !important; }
+html[data-theme="dark"] .dash-perf-kpis .gam-overview-metrics > :first-child,
+html[data-theme="dark"] .rp-kpi-row > :first-child {
+  background: var(--gd-glass) !important; border: 1px solid var(--gd-border) !important; box-shadow: var(--gd-shadow) !important;
+}
+
+html[data-theme="dark"] :is(.gam-overview-card, .chart-card, .rep-card, .dash-card, .roi-kpi-board, .insights-strip, .filter-card, .rp-filter-panel, .dash-empty-state, .help-section, .ar-card, .ar-sec) {
+  background: var(--gd-glass-panel) !important; border: 1px solid var(--gd-border) !important; border-top-color: var(--gd-border-top) !important;
+  box-shadow: var(--gd-shadow) !important;
+  -webkit-backdrop-filter: var(--gd-blur-strong); backdrop-filter: var(--gd-blur-strong);
+}
+html[data-theme="dark"] :is(.chart-card, .gam-overview-card):hover { box-shadow: var(--gd-shadow-hover) !important; }
+
+html[data-theme="dark"] .app-topbar, html[data-theme="dark"] .app-main .page-head {
+  background: linear-gradient(150deg, rgba(28, 50, 100, .55), rgba(12, 24, 54, .62)) !important;
+  border: 1px solid var(--gd-border) !important; border-top-color: var(--gd-border-top) !important; box-shadow: var(--gd-shadow) !important;
+  -webkit-backdrop-filter: var(--gd-blur-strong); backdrop-filter: var(--gd-blur-strong);
+}
+html[data-theme="dark"] .app-sidebar {
+  background: linear-gradient(180deg, rgba(20, 38, 82, .66), rgba(8, 17, 40, .74)) !important;
+  border: 1px solid var(--gd-border) !important; box-shadow: 0 1px 0 rgba(200,225,255,.08) inset, 12px 0 40px rgba(0, 0, 0, .35) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%);
+}
+html[data-theme="dark"] .app-sidebar .nav-btn:not(.active):hover { background: rgba(86, 160, 255, .12); }
+html[data-theme="dark"] .app-sidebar :is(.product-switcher-trigger, .theme-toggle, .sidebar-user, .sidebar-collapse-btn) {
+  background: rgba(40, 70, 130, .30) !important; border: 1px solid var(--gd-border) !important;
+}
+
+html[data-theme="dark"] :is(.table-wrap, .reporting-page-v2 .table-wrap, .ar-table-wrap) {
+  background: var(--gd-glass-data) !important; border: 1px solid var(--gd-border) !important; box-shadow: var(--gd-shadow) !important;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+html[data-theme="dark"] .table-wrap :is(thead th, th) { background: rgba(26, 46, 94, .92) !important; }
+html[data-theme="dark"] .table-wrap tbody tr:hover td { background: rgba(56, 189, 248, .07) !important; }
+
+html[data-theme="dark"] :is(.app-search, .topbar-search, .cmdk-trigger, .table-search, .rp-filter-panel :is(select, input, textarea, .ms-control), .filter-card :is(select, input), .ui-input, .ui-select) {
+  background: rgba(14, 28, 62, .62) !important; border: 1px solid var(--gd-border) !important;
+  box-shadow: 0 1px 0 rgba(200, 225, 255, .06) inset !important;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+html[data-theme="dark"] :is(.rp-filter-panel :is(select, input, textarea, .ms-control), .ui-input, .ui-select):focus,
+html[data-theme="dark"] .table-search:focus-within {
+  border-color: #38BDF8 !important; box-shadow: 0 0 0 3px rgba(56, 189, 248, .20) !important;
+}
+html[data-theme="dark"] .table-search .table-search-input, html[data-theme="dark"] .table-search input[type="search"] { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+
+html[data-theme="dark"] :is(.rp-btn:not(.rp-btn--primary), .ui-btn-secondary, .btn-secondary, .rp-pill, .rp-date-pill, .qv-chip) {
+  background: rgba(50, 84, 150, .26) !important; border: 1px solid var(--gd-border) !important;
+  -webkit-backdrop-filter: var(--gd-blur); backdrop-filter: var(--gd-blur);
+}
+html[data-theme="dark"] :is(.rp-btn:not(.rp-btn--primary), .ui-btn-secondary, .btn-secondary):hover:not(:disabled) { background: rgba(70, 120, 210, .34) !important; border-color: rgba(56, 189, 248, .40) !important; }
+
+html[data-theme="dark"] :is(.ms-menu, .filter-add-more-menu, .rp-date-menu, .user-dd, .product-switcher-menu, .ui-popover, .ui-menu, [role="menu"], [role="listbox"]) {
+  background: var(--gd-glass-pop) !important; border: 1px solid var(--gd-border) !important;
+  box-shadow: 0 1px 0 rgba(200,225,255,.10) inset, 0 24px 56px rgba(0, 0, 0, .55) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%);
+}
+html[data-theme="dark"] :is(.ui-modal, .ui-modal-card, [role="dialog"]) {
+  background: linear-gradient(155deg, rgba(24, 42, 88, .95), rgba(10, 20, 46, .96)) !important;
+  border: 1px solid var(--gd-border) !important; border-top-color: var(--gd-border-top) !important;
+  box-shadow: 0 1px 0 rgba(200,225,255,.10) inset, 0 32px 90px rgba(0, 0, 0, .65), 0 0 40px rgba(56, 189, 248, .06) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(160%); backdrop-filter: blur(28px) saturate(160%);
+}
+html[data-theme="dark"] .rp-date-popover { background: #0F1B38 !important; border: 1px solid var(--gd-border) !important; }
+
+/* ambient: faint cyan glow in the dark page canvas */
+html[data-theme="dark"] {
+  --px-page:
+    radial-gradient(900px 600px at 6% -8%, rgba(47, 107, 255, .32), transparent 62%),
+    radial-gradient(760px 540px at 100% 8%, rgba(34, 190, 240, .16), transparent 60%),
+    radial-gradient(900px 640px at 60% 112%, rgba(20, 150, 220, .18), transparent 62%),
+    linear-gradient(180deg, #050C1E 0%, #071127 55%, #060E20 100%);
+}
+/* performance: glass only where it pays off; drop blur on small screens */
+@media (max-width: 700px) {
+  html .gam-overview-metric, html .kpi-tile, html .rp-kpi-card, html .chart-card { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+
+/* Advanced: Dimensions & Metrics — always-open static heading */
+.rp-builder-toggle--static { cursor: default; pointer-events: none; opacity: 1; }
+.rp-builder-toggle--static:hover { opacity: 1; }
+
+/* Product switcher: one clean highlight box per row (no outer focus box around the hovered/focused row) */
+.product-switcher-menu li, .product-switcher-menu [role="option"] { outline: none !important; box-shadow: none !important; background: transparent !important; border: 0 !important; border-radius: 12px; list-style: none; }
+.product-switcher-menu { padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.product-switcher-option {
+  width: 100%; border: 1px solid transparent !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important;
+  transform: none !important; transition: background .15s, border-color .15s;
+}
+.product-switcher-menu [data-highlighted] .product-switcher-option,
+.product-switcher-option:hover { background: color-mix(in srgb, var(--accent) 9%, transparent) !important; border-color: color-mix(in srgb, var(--accent) 22%, transparent) !important; }
+.product-switcher-option.is-selected { background: color-mix(in srgb, var(--accent) 14%, transparent) !important; border-color: color-mix(in srgb, var(--accent) 38%, transparent) !important; }
+.product-switcher-option:focus, .product-switcher-option:focus-visible { outline: none !important; }

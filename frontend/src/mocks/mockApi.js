@@ -73,8 +73,6 @@ const MOCK_USERS = [
     allowedDomains: ['financespher.com'], allowedSites: ['finance11.financespher.com'], canAccessRoi: true,
   }),
   mockDomainUser(2, 'quizverse.ops', 'Qz@7710mn', { allowedDomains: ['quizverse.com'], canSeeECPM: false }),
-  mockDomainUser(3, 'puzzle.apps', 'Pz@2294kd', { allowedAppIds: ['com.adnexus.puzzlequestsaga', 'com.adnexus.blockblastmaster'] }),
-  mockDomainUser(4, 'regional.lead', 'Rl@9035xs', { canManageUsers: true, allowedDomains: ['dailynestly.com'], allowedSites: ['news24.dailynestly.com'] }),
 ];
 
 const b64 = (o) => btoa(JSON.stringify(o)).replace(/=+$/, '');

@@ -339,7 +339,6 @@ function ReportingView() {
   const progDataRef = useRef(null);
   // Set when the background report never finished — stops the endless hourglass.
   const [buildingTimedOut, setBuildingTimedOut] = useState(false);
-  const [builderOpen, setBuilderOpen] = useState(false);
   const [moreFiltersOpen, setMoreFiltersOpen] = useState(
     () => Boolean(domainName?.length || domainId?.length)
   );
@@ -1260,7 +1259,6 @@ function ReportingView() {
 
   const scrollToReportBuilder = () => {
     setFiltersOpen(true);
-    setBuilderOpen(true);
     window.setTimeout(() => {
       filterPanelRef.current
         ?.querySelector('.gam-report-builder-section')
@@ -2079,24 +2077,21 @@ function ReportingView() {
             {/* ── Step 3: Report Builder (Dimensions & Metrics) ── */}
             {canReportBuilder && (
               <div className="rp-builder-section">
-                <button type="button" className="rp-builder-toggle" onClick={() => setBuilderOpen(v => !v)}>
-                  <svg className={`rp-builder-toggle-arrow${builderOpen ? ' open' : ''}`} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                <div className="rp-builder-toggle rp-builder-toggle--static">
                   Advanced: Dimensions &amp; Metrics
                   <span style={{ fontWeight: 400, fontSize: '0.75rem', color: 'var(--rp-text-muted)', marginLeft: 4 }}>
                     {reportDimensions.length} dimensions, {reportMetrics.length} metrics selected
                   </span>
-                </button>
-                {builderOpen && (
-                  <div className="gam-report-builder-section">
-                    <ReportBuilderFilters
-                      dimensions={reportDimensions}
-                      metrics={reportMetrics}
-                      onDimensionsChange={setReportDimensions}
-                      onMetricsChange={setReportMetrics}
-                      disabled={!canFilter}
-                    />
-                  </div>
-                )}
+                </div>
+                <div className="gam-report-builder-section">
+                  <ReportBuilderFilters
+                    dimensions={reportDimensions}
+                    metrics={reportMetrics}
+                    onDimensionsChange={setReportDimensions}
+                    onMetricsChange={setReportMetrics}
+                    disabled={!canFilter}
+                  />
+                </div>
               </div>
             )}
 

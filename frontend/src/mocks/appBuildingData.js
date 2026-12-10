@@ -50,14 +50,12 @@ export const AB_HIGHLIGHTS = [
 ];
 
 const NICHE = [
-  ['Reader', 93, 558, 41], ['Tracker', 81, 486, 30], ['Camera', 67, 512, 20], ['Cleaner', 65, 295, 31],
-  ['Player', 61, 292, 26], ['Downloader', 58, 212, 28], ['Screen', 57, 336, 22], ['Scanner', 53, 395, 16],
-  ['Call', 48, 231, 20], ['Calculator', 46, 253, 10], ['Contacts', 44, 195, 24], ['Chat', 44, 183, 14],
-  ['Launcher', 40, 158, 21], ['Recovery', 40, 186, 13],
+  ['Reader', 93, 558, 41], ['Tracker', 81, 486, 30], ['Camera', 67, 512, 20],
+  ['Cleaner', 65, 295, 31], ['Player', 61, 292, 26],
 ];
 export const AB_NICHES = NICHE.map(([name, score, apps, fresh]) => ({ name, score, apps, fresh, crowded: true }));
 
-export const AB_NEW_APPS = [
+const AB_NEW_APPS_ALL = [
   ['Money Manager: Expense Tracker', 'FINANCE', 'Tripsoft Global Ltd.', 'High', '2026-11-28', 16, 3, 16, 4, '#f59e0b'],
   ['Phone Tracker & GPS Location', 'TOOLS', 'INFINITY TECHNOLOGY GLOBAL LIMITED', 'Very High', '2026-12-02', 13, 13, 13, 1, '#3b82f6'],
   ['GPS Tracker, Friends Locator', 'TOOLS', 'HKB Technology Limited', 'High', '2026-11-26', 12, 9, 12, 4, '#94a3b8'],
@@ -73,9 +71,6 @@ export const AB_NEW_APPS_TOTAL = 31;
 
 export const AB_VIDEOS = [
   { title: 'GPS Tracker - Location Sharing', app: 'GPS Tracker - Locatio…', adv: 'ABEEHA IT SERVICES', age: '17d', views: '90.1M', winner: false, tag: 'Installieren', cat: 'Travel & Tourism', cc: ['IN'], gain: '+7.9M 7d', used: 'Used in 4 ads', variants: 7, live: 'Live · 21 Nov 2026 → now', copy: 'Mobile Tracker App. Live Standort anzeigen, sicher & unkompliziert.', color: '#2f6fed' },
-  { title: 'ઝડપી અને વિશ્વસનીય GPS ✓ Google', app: 'GPS Tracker Cell Pho…', adv: 'ABEEHA IT SERVICES', age: '78d', views: '90.3M', winner: true, tag: 'ઇન્સ્ટોલ કરો', cat: '', cc: ['IN'], gain: '+2.5M 7d', used: 'Used in 77 ads', variants: 3, live: 'Live · 21 Sept 2026 → now', copy: '', color: '#64748b' },
-  { title: 'couples location sharing app', app: 'Family Tracker: Phon…', adv: 'ABEEHA IT SERVICES', age: '24d', views: '127M', winner: false, tag: 'Install', cat: 'Computers & Consumer Electronics', cc: ['CL', 'CO', 'CR', 'CZ'], gain: '+88.1K 7d', used: 'Used in 1280 ads', variants: 7, live: 'Live · 14 Nov 2026 → now', copy: 'How to know if my girlfriend is cheating', color: '#0f172a' },
-  { title: 'Budget Tracker', app: 'Budget Tracker - Mon…', adv: 'Tripsoft Global Ltd.', age: '6d', views: '681.5M', winner: false, tag: '', cat: '', cc: [], gain: '+3.8M 7d', used: '', variants: 0, live: 'Ended · 18 Mar 2026 → 23 Mar 2026', copy: '', color: '#92400e' },
   { title: 'gps ট্র্যাকার', app: 'GPS Tracker Cell Pho…', adv: 'ABEEHA IT SERVICES', age: '129d', views: '158.8M', winner: true, tag: 'ইনস্টল করুন', cat: 'Travel & Tourism', cc: ['BG', 'IN', 'NG'], gain: '+1.1M 7d', used: 'Used in 651 ads', variants: 3, live: 'Live · 1 Aug 2026 → now', copy: '', color: '#64748b' },
   { title: 'GPS Tracker Cell Phone Locator', app: 'GPS Tracker Cell Pho…', adv: 'ABEEHA IT SERVICES', age: '129d', views: '93.2M', winner: true, tag: 'INSTALL', cat: '', cc: [], gain: '+3.3M 7d', used: 'Used in 94 ads', variants: 2, live: 'Live · 1 Aug 2026 → now', copy: 'Real-time GPS tracker to locate phones, share live location & stay safe.', color: '#1e293b' },
 ];
@@ -98,14 +93,14 @@ export const AB_LAUNCHES = Array.from({ length: 30 }, (_, i) => {
   return { date: d, video: Math.round(base * 0.8), image: Math.round(base * 0.12), text: Math.round(base * 0.08), partial: i >= 28 };
 });
 
-export const AB_BURST = [
+const AB_BURST_ALL = [
   ['Top Edge Technologies', 'BMX Stunt Cycle Race Game', '1.3K', -48, '#334155'], ['Tripsoft Global Ltd.', 'AI Short Drama & Mini Reels', '998', -27.3, '#dc2626'],
   ['Sinointeractive Digital Marketing Co., Ltd.', 'PayPulDrama: Earn Real Rewards', '935', -27.4, '#111827'], ['S ONE N COMPANY LIMITED', '746 video', '754', -41.2, '#e5e7eb'],
   ['WHATECH MOBILE CO., LIMITED', 'PayPulDrama: Earn Real Rewards', '724', 9.5, '#111827'], ['Iplayable Limited', 'Pinjaman Aman Indonesia', '629', -53.4, '#38bdf8'],
   ['HongKong AdTiger Media Co., Limited', 'Phone Cleaner:File Organizer', '557', -12.4, '#4ade80'], ['湖北硒莱福食品股份有限公司', 'Graphite Lane', '530', -40.8, '#111827'],
 ].map(([name, sub, n, delta, color]) => ({ name, sub, n, delta, color }));
 
-export const AB_NEW_THIS_WEEK = [
+const AB_NEW_THIS_WEEK_ALL = [
   ['Graphite Lane', '湖北硒莱福食品股份有限公司', '2026-12-02', 20, '#111827'], ['Laughora', '湖北硒莱福食品股份有限公司', '2026-12-02', 19, '#c084fc'],
   ['Sleek - Minimal Focus Launcher', 'Mohammed Azhar', '2026-12-02', 16, '#0f172a'], ['Phone Tracker & GPS Location', 'INFINITY TECHNOLOGY GLOBAL LIMITED', '2026-12-02', 14, '#3b82f6'],
   ['All Recovery Photos & Videos', 'SOLARASOFT LIMITED', '2026-12-04', 13, '#6366f1'], ['StarGlide', 'LIGHTSAIL POWER TECHNOLOGY COMPANY LIMITED', '2026-12-04', 11, '#1e3a8a'],
@@ -121,29 +116,29 @@ export const AB_LAUNCH_FEED = [
   { title: 'Trade with fast execution, no-requote pricing', app: 'XM App - Trade with …', adv: '★ TP Global Marketing Se…', age: '1d', views: '142', winner: false, tag: '', cat: '', cc: [], gain: '', used: '', variants: 0, live: 'Live · 7 Dec 2026 → now', copy: '', color: '#6b7280' },
 ];
 
-export const AB_COUNTRIES = [
+const AB_COUNTRIES_ALL = [
   ['IN', 'India', 4900], ['DE', 'Germany', 3200], ['US', 'United States', 3100], ['ES', 'Spain', 2600], ['FR', 'France', 2500],
   ['BR', 'Brazil', 2300], ['IT', 'Italy', 2100], ['ID', 'Indonesia', 2000], ['RO', 'Romania', 1600], ['PL', 'Poland', 1500],
   ['MX', 'Mexico', 1500], ['VN', 'Vietnam', 1400],
 ];
-export const AB_TOPICS = [
+const AB_TOPICS_ALL = [
   ['Computers & Consumer Electronics', 37400, 37.8], ['Internet & Telecom', 11900, 12.1], ['Hobbies, Games & Leisure', 10800, 10.9],
   ['Arts & Entertainment', 9800, 9.9], ['Jobs & Education', 4700, 4.8], ['Mobile App Utilities', 4600, 4.7],
   ['Health', 3600, 3.6], ['Finance', 3100, 3.1], ['Business & Industrial', 2600, 2.6], ['Travel & Tourism', 2300, 2.3],
 ];
 
-export const AB_STORE_REMOVED = [
+const AB_STORE_REMOVED_ALL = [
   ['Zoom Camera: DSLR Focus & Blur', 'INFINITY TECHNOLOGY GLOBAL LIMITED', '#1f2937'], ['Unknown App (iOS 6744051336)', 'ARTS PLANET, Y.K.'],
   ['Unknown App (iOS 6759957664)', 'ARTS PLANET, Y.K.'], ['Unknown App (iOS 6756806759)', 'ARTS PLANET, Y.K.'], ['Unknown App', 'ARTS PLANET, Y.K.'],
   ['Unknown App (iOS 6743990559)', 'ARTS PLANET, Y.K.'], ['Unknown App (iOS 6756568329)', 'ARTS PLANET, Y.K.'], ['Unknown App (iOS 6758329197)', 'ARTS PLANET, Y.K.'],
 ].map(([name, adv, color]) => ({ name, sub: `last ad 8 Dec 2026 · ${adv}`, color: color || '#e5e7eb' }));
-export const AB_STORE_BACK = [
+const AB_STORE_BACK_ALL = [
   ['AI Bald Camera Photo Editor', '2026-11-28', '2026-12-08', '#a8a29e'], ['IPTV Player: M3U Xtream EPG', '2026-11-26', '2026-12-05', '#0f172a'],
   ['MiniPhone Launcher: Home 2026', '2026-11-28', '2026-12-05', '#14b8a6'], ['Time Warp Scan - Face Warp', '2026-11-26', '2026-12-05', '#7c3aed'],
   ['DramaFliks - Short Drama Reels', '2026-12-03', '2026-12-04', '#ef4444'], ['Any PDF Reader:Scan & Launcher', '2026-11-26', '2026-12-04', '#dc2626'],
   ['Phone Cleaner - Clean Launcher', '2026-11-26', '2026-12-04', '#6366f1'], ['Love Farmes AI Photo Editor', '2026-11-26', '2026-12-04', '#f472b6'],
 ].map(([name, from, to, color]) => ({ name, sub: `removed ${from} → back ${to}`, color }));
-export const AB_ADS_STOPPED = [
+const AB_ADS_STOPPED_ALL = [
   ['iOS app 6758007786', 409, '#e5e7eb'], ['CallerID: Spam Call Identifier', 170, '#7c3aed'], ['Photo Recover Finder & Restore', 143, '#3b82f6'],
   ['Wi-Fi Auto Connect WiFi Master', 128, '#facc15'], ['Contacts 2026', 127, '#f97316'], ['AI PDF Reader: All PDF Tools', 103, '#f8fafc'],
   ['Earth Map: Live Satellite View', 102, '#14532d'], ['AI Chat : Chatbot & Assistant', 88, '#f1f5f9'],
@@ -195,7 +190,7 @@ export const AV_ADS = [
 ];
 
 // Marketing Intel (short samples)
-export const MI_CLONE = [
+const MI_CLONE_ALL = [
   [100, 'PDF Reader: Ebook, PDF Viewer', 'TANKYO LIMITED', 'Computers & Consumer Electronics', '1.1K', 63, 7, '1M', '#dc2626'],
   [98.5, 'Human to Cat Translator', 'MerryBlue Trading Co., Limited', 'Hobbies, Games & Leisure', '388', 117, 7, '596K', '#f59e0b'],
   [95.1, 'Haircut Prank - Hair Clipper', 'Volio Technologies Group Ltd.', 'Hobbies, Games & Leisure', '121', 49, 7, '230K', '#7c3aed'],
@@ -217,11 +212,11 @@ export const MI_BEST = {
     ['AI Math Tutor: Solve & Learn', 'YAVIBER COMPANY LIMITED', 880, 6, '7.4M', '2.1K', '#2563eb'], ['Miracast : Cast Screen on TV', 'INFINITY TECHNOLOGIES GLOBAL LTD', 842, 11, '6.2M', '2.6K', '#0ea5e9'],
   ],
 };
-export const MI_COUNTRIES = [
+const MI_COUNTRIES_ALL = [
   ['IN', 'India', '4.9K', 410, '–'], ['DE', 'Germany', '3.2K', 360, '24.63M–29.37M'], ['US', 'United States', '3.1K', 402, '–'], ['ES', 'Spain', '2.6K', 296, '20.57M–24.41M'],
   ['FR', 'France', '2.5K', 312, '24.73M–30.01M'], ['BR', 'Brazil', '2.3K', 339, '–'], ['IT', 'Italy', '2.1K', 294, '11.22M–13.76M'], ['ID', 'Indonesia', '2K', 281, '–'],
 ];
-export const MI_TOPICS = [
+const MI_TOPICS_ALL = [
   ['Computers & Consumer Electronics', '37.4K', 884, 823, 37.8], ['Internet & Telecom', '11.9K', 533, 212, 12.1], ['Hobbies, Games & Leisure', '10.8K', 483, 345, 10.9],
   ['Arts & Entertainment', '9.8K', 439, 344, 9.9], ['Jobs & Education', '4.7K', 283, 135, 4.8], ['Mobile App Utilities', '4.6K', 372, 96, 4.7],
   ['Health', '3.6K', 205, 55, 3.6], ['Finance', '3.1K', 247, 92, 3.1],
@@ -238,7 +233,7 @@ export const TA_TABS = [
 ];
 export const TA_COUNTRIES = ['Germany', 'India', 'France', 'Spain', 'Italy', 'United States', 'Poland', 'Romania', 'Netherlands', 'Portugal', 'Brazil', 'Belgium', 'Greece', 'Indonesia', 'Mexico', 'Bulgaria', 'Czechia', 'Hungary', 'Austria'];
 const TA = (id, type, o) => ({ id: 100 + id, type, winner: false, tracked: true, views: 0, gain: 0, eu: 0, chips: [], cc: [], country: [], live: 'Live · now', color: '#111827', icon: '#94a3b8', ...o });
-export const TA_ADS = [
+const TA_ADS_ALL = [
   TA(1, 'video', { days: 13, views: 3.1e9, viewsLabel: '3.1B', gain: 25.8e6, eu: 0, app: 'Chatbot Task - Chat & Ask AI …', adv: 'MAXIMUM DEVELOP LIMITED', chips: ['Install', 'Computers & Consumer Electronics', 'BR', 'ID', '+25.8M 7d', 'Used in 3 ads'], country: ['Brazil', 'Indonesia'], live: 'Live · 26 Nov 2026 → now', color: '#3f3a36', icon: '#7c3aed', topic: 'Computers & Consumer Electronics' }),
   TA(2, 'video', { days: 8, views: 27.8e6, viewsLabel: '27.8M', gain: 23.5e6, eu: 30e6, app: 'CacheTrim: File Cleaner …', adv: '深圳无限米科技有限公司', title: 'CacheTrim: File Cleaner', verified: true, copy: 'फोन स्कैन करें और गैर-जरूरी फाइलें हटाएं।', chips: ['इंस्टॉल करें', 'Internet & Telecom', 'DE', 'IN', '+23.5M 7d', '7 variants'], country: ['Germany', 'India'], live: 'Live · 1 Dec 2026 → now', color: '#d9f99d', icon: '#7dd3fc', topic: 'Internet & Telecom' }),
   TA(3, 'video', { days: 11, views: 87e6, viewsLabel: '87M', gain: 21.9e6, eu: 0, app: 'SoundFlush', adv: 'Sinointeractive Digital Marketing Co., Ltd.', organic: true, paid: true, chips: ['Install', 'MM', '+21.9M 7d', 'Used in 5 ads', '3 variants'], country: [], live: 'Live · 28 Nov 2026 → now', color: '#7c2d12', icon: '#2563eb' }),
@@ -256,7 +251,7 @@ export const AT_TEXTS = [
   ['Headline', 'Upgrade Your Football Themes', 412], ['Headline', 'Track every family member live', 268], ['Description', 'Stop using basic default layouts! Rep your team with epic football themes.', 301],
   ['Description', 'Real-time GPS tracker to locate phones, share live location & stay safe.', 190], ['Headline', 'Lock all your social apps', 144],
 ].map(([kind, text, ads]) => ({ kind, text, ads }));
-export const CL_ROWS = [
+const CL_ROWS_ALL = [
   ['Install now', 'Button: INSTALL', '2.5K', 571, true], ['Descargar ahora', 'Button: Instalar', '686', 234, true], ['Instale agora', 'Button: Instalar', '361', 178, true],
   ['Installer', 'Button: Install', '217', 120, true], ['Collapsed ad on mobile', '', '4.6K', 104, true], ['Instal sekarang', 'Button: INSTALL', '146', 94, true],
   ['Hemen yükle', 'Button: INSTALL', '153', 79, true], ['PDF Reader', 'Button: PDF Reader', '2.4K', 67, true],
@@ -316,7 +311,7 @@ export const SC_KPIS = [
   { k: 'Advertising on Google', v: '8', s: 'of these apps, in our ad data' }, { k: 'Biggest climber · 7 d', v: '+41', s: 'Drawnames | Secret Santa' },
   { k: 'Released in 30 days', v: '0', s: '' },
 ];
-export const SC_ROWS = [
+const SC_ROWS_ALL = [
   ['frenzy - friends only', 'Fire Apps Ltd', 'Utilities', 2, 8, 1, 18, '~33.8K', 0, '2025-12-12', '#ec4899', false],
   ['TikTok Pro - Events', 'TikTok Ltd.', 'Entertainment', -1, -1, 1, 27, '~19K', 0, '2026-06-03', '#111827', false],
   ['Muse from Meta', 'Meta Platforms, Inc.', 'Productivity', -1, 0, 2, 27, '~13.6K', 0, '2026-09-08', '#e0f2fe', false],
@@ -330,9 +325,27 @@ export const SC_ROWS = [
 export const CR_KPIS = [
   { k: 'Matched countries', v: '230', s: '' }, { k: 'With ads', v: '230', s: '' }, { k: 'Total ads (these countries)', v: '4.2M', s: '' }, { k: 'Top opportunity', v: 'IN India', s: 'index 325.4K' },
 ];
-export const CR_ROWS = [
+const CR_ROWS_ALL = [
   ['IN', 'India', 'Asia', '1.43B', '78.3K', '1.6K', 478, '7.37%', 60, 325.4], ['US', 'United States', 'North America', '335M', '64.7K', '1.6K', 488, '2.62%', 63, 310.4],
   ['DE', 'Germany', 'Europe', '84M', '78.8K', '1.7K', 457, '2.64%', 67, 274.7], ['BR', 'Brazil', 'Latin America', '216M', '53.5K', '1.4K', 396, '3.2%', 68, 259.7],
   ['FR', 'France', 'Europe', '68M', '74.8K', '1.7K', 433, '2.67%', 68, 259.5], ['ID', 'Indonesia', 'Asia', '278M', '49.5K', '1.4K', 361, '3.41%', 69, 240.7],
   ['IT', 'Italy', 'Europe', '59M', '68.2K', '1.6K', 400, '2.87%', 69, 239.4], ['ES', 'Spain', 'Europe', '48M', '69K', '1.6K', 402, '3.1%', 68, 237.3],
 ].map(([cc, name, region, pop, ads, advs, launching, share, score, opp]) => ({ cc, name, region, pop, ads, advs, launching, share, score, opp }));
+
+
+// Keep every demo list short — a handful of rows is enough to show the layout.
+export const AB_ADS_STOPPED = AB_ADS_STOPPED_ALL.slice(0, 5);
+export const AB_BURST = AB_BURST_ALL.slice(0, 5);
+export const AB_NEW_APPS = AB_NEW_APPS_ALL.slice(0, 5);
+export const AB_NEW_THIS_WEEK = AB_NEW_THIS_WEEK_ALL.slice(0, 5);
+export const AB_STORE_BACK = AB_STORE_BACK_ALL.slice(0, 5);
+export const AB_STORE_REMOVED = AB_STORE_REMOVED_ALL.slice(0, 5);
+export const AB_TOPICS = AB_TOPICS_ALL.slice(0, 6);
+export const AB_COUNTRIES = AB_COUNTRIES_ALL.slice(0, 6);
+export const CL_ROWS = CL_ROWS_ALL.slice(0, 5);
+export const CR_ROWS = CR_ROWS_ALL.slice(0, 5);
+export const MI_CLONE = MI_CLONE_ALL.slice(0, 5);
+export const MI_COUNTRIES = MI_COUNTRIES_ALL.slice(0, 5);
+export const MI_TOPICS = MI_TOPICS_ALL.slice(0, 5);
+export const SC_ROWS = SC_ROWS_ALL.slice(0, 5);
+export const TA_ADS = TA_ADS_ALL.slice(0, 5);

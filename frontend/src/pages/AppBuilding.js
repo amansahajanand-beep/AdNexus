@@ -320,7 +320,7 @@ function WhatToBuild({ q, onIdea, ideas, onNav }) {
                 <button type="button" className="ab-idea" onClick={() => onNav('viewer')}>New this week</button>
                 <IdeaBtn label={n.name} onIdea={onIdea} ideas={ideas} />
               </div>
-              <button type="button" className="ab-primary ab-primary--sm" onClick={() => onIdea(`Campaign: ${n.name}`)}>Build campaign →</button>
+              <button type="button" className="ab-primary ab-primary--sm" onClick={() => onNav('campaign')}>Build campaign →</button>
             </article>
           ))}
         </div>

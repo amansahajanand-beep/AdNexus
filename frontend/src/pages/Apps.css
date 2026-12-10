@@ -56,17 +56,6 @@
 .apps-table--comfortable th, .apps-table--comfortable td { padding: 11px 14px; }
 .apps-table--compact th, .apps-table--compact td { padding: 6px 10px; font-size: 12px; }
 
-/* Visual data encoding: a faint fill behind the ROAS figure, sized relative to the
-   best-performing app in the full (unfiltered) list — lets you spot standouts
-   without reading every number. Text stays fully opaque/legible on top. */
-/* Visual data encoding: an inset "data bar" pill, not a full-cell-height fill —
-   a full-height gradient left adjacent rows' fills touching top-to-bottom with no
-   gap, so they visually fused into one continuous shape instead of reading as
-   discrete per-row bars. The pill's fixed height + vertical margin guarantees a
-   visible gap between every row regardless of row height or border contrast, and
-   z-index: -1 keeps it strictly behind this cell's own text (never covering it or
-   bleeding into neighboring cells — position: relative on the cell makes it the
-   containing block, so the bar is physically clipped to that one cell's box). */
 .apps-roas-cell { position: relative; background: none; }
 .apps-roas-cell::before {
   content: '';
