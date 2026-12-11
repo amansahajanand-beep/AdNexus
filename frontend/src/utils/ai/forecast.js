@@ -5,6 +5,13 @@ import { postEventStream, toError } from './eventStream';
  * explanation); the promise resolves with the same figures plus the written explanation.
  */
 export async function streamForecast(body, { signal, onFigures } = {}) {
+  // Local mock mode only (never in production builds): no backend, so serve a sample forecast.
+  if (process.env.REACT_APP_MOCK === 'true' && process.env.NODE_ENV !== 'production') {
+    const { mockForecast } = await import('../../mocks/forecastMock');
+    const done = mockForecast(body?.product);
+    onFigures?.(done.figures);
+    return done;
+  }
   let result = null;
   await postEventStream('/ai/forecast', body, {
     signal,

@@ -4,9 +4,9 @@ import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import { TextField, SelectField } from '../ui/Field';
 import MultiSelect from '../ui/MultiSelect';
-import PermissionsPanel, { DateRestrictionField } from './PermissionsPanel';
-import AdmobScopePanel, { EMPTY_ADMOB_SCOPE, admobScopeFromUser } from './AdmobScopePanel';
-import AdsenseScopePanel, { EMPTY_ADSENSE_SCOPE, adsenseScopeFromUser } from './AdsenseScopePanel';
+import PermissionsPanel from './PermissionsPanel';
+import { EMPTY_ADMOB_SCOPE, admobScopeFromUser } from './AdmobScopePanel';
+import { EMPTY_ADSENSE_SCOPE, adsenseScopeFromUser } from './AdsenseScopePanel';
 import { ADSENSE_ENABLED } from '../../utils/productWorkspace';
 import { validatePassword, PASSWORD_RULES_HINT } from '../../utils/passwordPolicy';
 import { validateUsername, USERNAME_RULES_HINT } from '../../utils/namePolicy';
@@ -17,6 +17,8 @@ import { reportsAPI, usersAPI } from '../../utils/api';
 import { useAuth } from '../../store/useAuth';
 import { catalogRowsToDomainOptions, catalogRowsToAppIdOptions } from '../../utils/domainCatalog';
 import { isLikelyAppPackage } from '../../utils/appPackage';
+import { usePartnerStore, addPartner, syncPartnerNames } from '../../utils/partnerStore';
+import { getAllApps, getPartnerNames } from '../../mocks/appsData';
 
 const ROLE_OPTIONS = [
   { value: 'admin', label: 'Admin' },
@@ -86,6 +88,11 @@ export default function UserFormModal({
   );
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [partnerIds, setPartnerIds] = useState([]);
+  const [newPartner, setNewPartner] = useState('');
+  const { partners, partnerIdsFor, nameFor } = usePartnerStore();
+  const partnerOptions = useMemo(() => partners.map((p) => ({ value: p.id, label: p.name })), [partners]);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [role, setRole] = useState('child');
@@ -139,10 +146,25 @@ export default function UserFormModal({
     };
   }, [scopeDomains, scopeCatalogLists, user, subAdmin, actor]);
 
+  // Apps come from the Apps page data; when partners are picked, only their apps are offered.
+  const appStackOptions = useMemo(() => {
+    const selectedNames = new Set(partnerIds.map((id) => (partners.find((p) => p.id === id)?.name || '').toLowerCase()));
+    const catalog = getAllApps().filter((a) => !selectedNames.size || selectedNames.has(String(a.partner || '').toLowerCase()));
+    const opts = new Map(catalog.map((a) => [a.packageName, { value: a.packageName, label: `${a.name} — ${a.packageName}` }]));
+    [...(effectiveLists.appIds || []), ...allowedAppIds].map(String).filter(Boolean).forEach((id) => {
+      if (!opts.has(id)) opts.set(id, { value: id, label: id });
+    });
+    return [...opts.values()].sort((a, b) => a.label.localeCompare(b.label));
+  }, [effectiveLists, allowedAppIds, partnerIds, partners]);
+
   useEffect(() => {
     if (!open) return;
     setUsername(user?.username || '');
     setEmail(user?.email || '');
+    setDisplayName(user ? nameFor(user.username) : '');
+    setPartnerIds(user ? partnerIdsFor(user.username) : []);
+    setNewPartner('');
+    syncPartnerNames(getPartnerNames());
     setPassword('');
     setConfirmPassword('');
     setLocalError(null);
@@ -323,7 +345,15 @@ export default function UserFormModal({
       });
     }
 
+    payload._local = { name: displayName, partnerIds };
     onSave(payload);
+  };
+
+  const handleAddPartner = () => {
+    const p = addPartner(newPartner);
+    if (!p) return;
+    setPartnerIds((prev) => (prev.includes(p.id) ? prev : [...prev, p.id]));
+    setNewPartner('');
   };
 
   const displayError = localError || error;
@@ -350,7 +380,8 @@ export default function UserFormModal({
 
       <section className="uf-section">
       <header className="uf-section-head"><span className="uf-step">1</span><div><h4>Account details</h4><p>Who is this person and how do they sign in?</p></div></header>
-      <TextField label="Username" value={username} onChange={setUsername} placeholder="Enter username" autoFocus />
+      <TextField label="Name" value={displayName} onChange={setDisplayName} placeholder="Full name" autoFocus />
+      <TextField label="Username" value={username} onChange={setUsername} placeholder="Enter username" />
       <p className="form-note" style={{ marginTop: -8 }}>{USERNAME_RULES_HINT}</p>
       <TextField label="Email" type="email" value={email} onChange={setEmail} placeholder="user@example.com" />
       </section>
@@ -376,6 +407,46 @@ export default function UserFormModal({
           <p className="form-note" style={{ marginTop: 6 }}>
             Domain user can open Dashboard / Reporting for the selected networks only.
           </p>
+        </div>
+      )}
+      {!subAdmin && !editingAdmin && role !== 'admin' && (
+        <div className="ui-field" style={{ marginBottom: 14 }}>
+          <span className="ui-field-label">Partners</span>
+          <MultiSelect
+            options={partnerOptions}
+            value={partnerIds}
+            onChange={(next) => setPartnerIds((Array.isArray(next) ? next : []).map(String).filter(Boolean))}
+            placeholder={partnerOptions.length ? 'Select partners…' : 'No partners yet — add one below'}
+            showSelectAll={partnerOptions.length > 1}
+            selectAllLabel="All partners"
+          />
+          <div className="uf-add-partner">
+            <input
+              className="ui-field-input"
+              value={newPartner}
+              onChange={(e) => setNewPartner(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddPartner(); } }}
+              placeholder="New partner name"
+              aria-label="New partner name"
+            />
+            <Button variant="secondary" onClick={handleAddPartner} disabled={!newPartner.trim()}>+ Add Partner</Button>
+          </div>
+          <p className="form-note" style={{ marginTop: 6 }}>
+            A user can belong to several partners. Preview only: partner scoping is stored in this browser and not enforced by the server.
+          </p>
+        </div>
+      )}
+      {!subAdmin && !editingAdmin && role !== 'admin' && (
+        <div className="ui-field" style={{ marginBottom: 14 }}>
+          <span className="ui-field-label">App Stack</span>
+          <MultiSelect
+            options={appStackOptions}
+            value={allowedAppIds}
+            onChange={(next) => setAllowedAppIds((Array.isArray(next) ? next : []).map(String).filter(Boolean))}
+            placeholder={scopeCatalogLoading ? 'Loading apps…' : 'Select apps / packages…'}
+            showSelectAll={appStackOptions.length > 1}
+            selectAllLabel="All apps"
+          />
         </div>
       )}
       </section>
@@ -440,6 +511,7 @@ export default function UserFormModal({
           allowedAdsAccountIds={allowedAdsAccountIds}
           onAdsAccountsChange={setAllowedAdsAccountIds}
           showDateRange={false}
+          scopeFilter="none"
           domains={effectiveDomains}
           domainsLoading={scopeDomainsLoading || domainsLoading}
           catalogLoading={scopeCatalogLoading || catalogLoading}
@@ -448,25 +520,6 @@ export default function UserFormModal({
           adsAccountOptions={adsAccountOptions}
           adsAccountsLoading={adsAccountsLoading}
         />
-      )}
-      {role !== 'admin' && (
-        <>
-          <div className="user-form-section">
-            <AdmobScopePanel value={admobScope} onChange={setAdmobScope} />
-          </div>
-          {ADSENSE_ENABLED ? (
-            <div className="user-form-section">
-              <AdsenseScopePanel value={adsenseScope} onChange={setAdsenseScope} />
-            </div>
-          ) : null}
-          <div className="user-form-section">
-            <DateRestrictionField
-              start={dateRestrictionStart}
-              end={dateRestrictionEnd}
-              onChange={handleDateRestrictionChange}
-            />
-          </div>
-        </>
       )}
       </section>
       </div>

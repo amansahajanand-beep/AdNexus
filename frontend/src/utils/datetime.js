@@ -65,6 +65,23 @@ export function presetRange(preset, opts = {}) {
     const end = shiftYMD(`${y}-${String(m).padStart(2, '0')}-01`, -1);
     return { startDate: start, endDate: end };
   }
+  if (preset === 'last15') return { startDate: shiftYMD(histEnd, -14), endDate: histEnd };
+  // thisWeek (Monday start) / thisYear: start of period through histEnd; if that is before the start
+  // (e.g. a Monday or 1 Jan), the range is just today.
+  if (preset === 'thisWeek') {
+    const [y, m, d] = today.split('-').map(Number);
+    const dow = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7; // Mon = 0
+    const start = shiftYMD(today, -dow);
+    return { startDate: start, endDate: histEnd < start ? today : histEnd };
+  }
+  if (preset === 'thisYear') {
+    const start = `${today.slice(0, 4)}-01-01`;
+    return { startDate: start, endDate: histEnd < start ? today : histEnd };
+  }
+  if (preset === 'lastYear') {
+    const y = Number(today.slice(0, 4)) - 1;
+    return { startDate: `${y}-01-01`, endDate: `${y}-12-31` };
+  }
   // thisMonth: month start through histEnd
   if (preset === 'thisMonth') {
     return { startDate: startOfMonth(today), endDate: histEnd };

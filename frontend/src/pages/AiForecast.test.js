@@ -75,11 +75,11 @@ afterEach(async () => {
   container.remove();
 });
 
-test('says so when AI is off and does not load anything', async () => {
+test('loads the forecast without checking AI status first', async () => {
   loadAiStatus.mockResolvedValue({ enabled: false });
   await mount();
-  expect(container.textContent).toContain('AI features are turned off');
-  expect(streamForecast).not.toHaveBeenCalled();
+  expect(streamForecast).toHaveBeenCalled();
+  expect(container.textContent).not.toContain('AI features are turned off');
 });
 
 test('opens on the stored product and shows the projection, range, status, tiles and explanation', async () => {

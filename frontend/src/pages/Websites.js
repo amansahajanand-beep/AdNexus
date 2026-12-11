@@ -55,7 +55,6 @@ export default function Websites() {
   const [page, setPage] = useState(1);
   const [density, setDensity] = useState('comfortable');
   const resetPage = () => setPage(1);
-  const maxRoas = useMemo(() => Math.max(1, ...all.map((s) => Number(s.roas) || 0)), [all]);
 
   const notInAppListCount = useMemo(() => all.filter((s) => !s.inAppList).length, [all]);
 
@@ -274,13 +273,7 @@ export default function Websites() {
                 <td className="num" data-label="Revenue ₹">{fmtInr(s.revenueInr)}</td>
                 <td className="num" data-label="Ad spend ₹">{fmtInr(s.adSpendInr)}</td>
                 <td className={`num ${s.profitInr < 0 ? 'apps-neg' : s.profitInr > 0 ? 'apps-pos' : ''}`} data-label="Profit ₹">{fmtSignedInr(s.profitInr)}</td>
-                <td
-                  className="num apps-roas-cell"
-                  data-label="ROAS"
-                  style={{ '--roas-pct': `${Math.min(100, Math.round(((Number(s.roas) || 0) / maxRoas) * 100))}%` }}
-                >
-                  {fmtRatio(s.roas)}
-                </td>
+                <td className="num" data-label="ROAS">{fmtRatio(s.roas)}</td>
                 <td className="left" data-label="Signal"><SiteSignalBadge signal={s.signal} /></td>
                 <td className="left" data-label="Last revenue">{s.lastRevenueDate}</td>
               </tr>

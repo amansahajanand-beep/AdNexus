@@ -189,7 +189,7 @@ function AppRoutes() {
         <Route path="/help" element={<Help />} />
         <Route path="/google-sheets" element={<GoogleSheets />} />
         <Route path="/ai-report" element={<AdminRoute><AiReport /></AdminRoute>} />
-        <Route path="/ai-forecast" element={<AdminRoute><AiForecast /></AdminRoute>} />
+        <Route path="/ai-forecast" element={<AiForecast />} />
 
         <Route path="/admob" element={<PermissionRoute page="admob-dashboard"><Navigate to="/admob/dashboard" replace /></PermissionRoute>} />
         <Route path="/admob/dashboard" element={<PermissionRoute page="admob-dashboard"><AdMobDashboard /></PermissionRoute>} />

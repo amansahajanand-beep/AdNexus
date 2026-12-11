@@ -91,6 +91,21 @@ export const DATE_PRESETS = [
   { id: 'custom',    label: 'Custom range' },
 ];
 
+/** Dashboard date-range dropdown (the shared DATE_PRESETS above is left as-is for other pages). */
+export const DASHBOARD_DATE_PRESETS = [
+  { id: 'today',     label: 'Today' },
+  { id: 'yesterday', label: 'Yesterday' },
+  { id: 'thisWeek',  label: 'This Week' },
+  { id: 'last7',     label: 'Last 7 Days' },
+  { id: 'last15',    label: 'Last 15 Days' },
+  { id: 'thisMonth', label: 'This Month' },
+  { id: 'last30',    label: 'Last 30 Days' },
+  { id: 'lastMonth', label: 'Last Month' },
+  { id: 'thisYear',  label: 'This Year' },
+  { id: 'lastYear',  label: 'Last Year' },
+  { id: 'custom',    label: 'Custom Date Range' },
+];
+
 function findInCategories(categories, id) {
   for (const cat of categories) {
     const hit = cat.items.find(i => i.id === id);

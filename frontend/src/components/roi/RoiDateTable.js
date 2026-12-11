@@ -77,6 +77,13 @@ export default function RoiDateTable({
     : (GROUP_LABELS[groupBy] || GROUP_LABELS.day);
   useRoiDisplayCurrency();
   const [dir, setDir] = useState('desc');
+  // Per-row site/app earnings breakdown: collapsed by default so rows stay one line tall.
+  const [openRows, setOpenRows] = useState(() => new Set());
+  const toggleRow = (key) => setOpenRows((prev) => {
+    const next = new Set(prev);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
   // GST on the Ads spend: 3% unless changed here (remembered in this browser).
   const [gstText, setGstText] = useState(() => String(readGst()));
   const gstPct = (() => { const v = parseFloat(gstText); return Number.isFinite(v) && v >= 0 && v <= 100 ? v : readGst(); })();
@@ -218,8 +225,13 @@ export default function RoiDateTable({
               Array.from({ length: 6 }).map((_, i) => (
                 <tr key={i}>{cols.map((c) => <td key={c.id}><div className="skeleton" style={{ height: 16 }} /></td>)}</tr>
               ))
-            ) : sorted.map((r) => (
-              <tr key={r.id || r.date}>
+            ) : sorted.map((r) => {
+              const rowKey = String(r.id || r.date);
+              const isOpen = openRows.has(rowKey);
+              const hasParts = r.parts?.length > 0;
+              return (
+              <React.Fragment key={rowKey}>
+              <tr className={isOpen ? 'roi-row-open' : undefined}>
                 {cols.map((c) => {
                   const barMax = c.fmt === 'pct' ? pctMax[c.id] : null;
                   const n = Number(r[c.id]);
@@ -235,25 +247,43 @@ export default function RoiDateTable({
                     style={barMax && Number.isFinite(n) ? { '--rpt-bar-pct': `${Math.min(100, Math.max(0, (n / barMax) * 100))}%` } : undefined}
                   >
                     {c.id === 'earn' ? (
-                      <>
-                        <div className="roi-earn-main">{render(r, c, currency)}</div>
-                        {r.parts?.length > 0 && (
-                          <div className="roi-earn-parts">
-                            {r.parts.map((p) => (
-                              <span key={`${p.type}|${p.name}`} className={`roi-earn-part roi-earn-part-${p.type}`} title={`${p.type === 'site' ? 'Site' : 'App'}: ${p.name}`}>
-                                <span className="roi-earn-part-name">{p.name}</span>
-                                <span className="roi-earn-part-amt">{formatRoiMoney(p.earn, currency)}</span>
-                              </span>
-                            ))}
-                          </div>
+                      <div className="roi-earn-line">
+                        <span className="roi-earn-main">{render(r, c, currency)}</span>
+                        {hasParts && (
+                          <button
+                            type="button"
+                            className={`roi-earn-toggle${isOpen ? ' is-open' : ''}`}
+                            aria-expanded={isOpen}
+                            aria-label={`${isOpen ? 'Hide' : 'Show'} earnings by site / app for ${r.date}`}
+                            onClick={() => toggleRow(rowKey)}
+                          >
+                            {r.parts.length} {r.parts.length === 1 ? 'source' : 'sources'}
+                            <span className="roi-earn-caret" aria-hidden>▾</span>
+                          </button>
                         )}
-                      </>
+                      </div>
                     ) : render(r, c, currency)}
                   </td>
                   );
                 })}
               </tr>
-            ))}
+              {hasParts && isOpen && (
+                <tr className="roi-parts-row">
+                  <td colSpan={cols.length}>
+                    <div className="roi-earn-parts">
+                      {r.parts.map((p) => (
+                        <span key={`${p.type}|${p.name}`} className={`roi-earn-part roi-earn-part-${p.type}`} title={`${p.type === 'site' ? 'Site' : 'App'}: ${p.name}`}>
+                          <span className="roi-earn-part-name">{p.name}</span>
+                          <span className="roi-earn-part-amt">{formatRoiMoney(p.earn, currency)}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </td>
+                </tr>
+              )}
+              </React.Fragment>
+              );
+            })}
           </tbody>
           {rows.length > 0 && (
             <tfoot>

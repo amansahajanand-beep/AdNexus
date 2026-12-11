@@ -18,7 +18,8 @@ import {
   mergeDashboardResponses,
   mergeOverviewResponses,
 } from '../utils/report/mergeNetworkReports';
-import { APP_TIMEZONE, nowTimeInTZ, todayInTZ } from '../utils/datetime';
+import { APP_TIMEZONE, nowTimeInTZ, todayInTZ, getActiveTimezone } from '../utils/datetime';
+import DashboardDateFilter from '../components/dashboard/DashboardDateFilter';
 import useReportTimezone from '../hooks/useReportTimezone';
 import {
   getDateRestriction,
@@ -44,7 +45,6 @@ import { EmptyIcon, FilterFieldIcon } from '../components/ui/Icon';
 import ChartHeader from '../components/ui/ChartHeader';
 import ChartExportButton from '../components/ui/ChartExportButton';
 import DataFreshness from '../components/ui/DataFreshness';
-import ThresholdAlertBanner from '../components/ui/ThresholdAlertBanner';
 import { useReportHotkeys } from '../hooks/useReportHotkeys';
 import { showToast } from '../hooks/useToast';
 import {
@@ -56,7 +56,6 @@ import {
   resolveCompareRange,
   compareLabelFor,
 } from '../utils/periodCompare';
-import { evaluateRevenueDropThreshold, evaluateRoiThresholds, evaluateEcpmDropThreshold } from '../utils/thresholdAlerts';
 import { getLastPageFilters, saveLastPageFilters, clearLastPageFilters, LAST_FILTER_PAGES } from '../utils/lastPageFilters';
 import {
   loadComparePrefs,
@@ -64,7 +63,7 @@ import {
 } from '../utils/dashCharts';
 import CompareRangeBar from '../components/ui/CompareRangeBar';
 import { encodeReportShare, parseReportShare, copyReportLink } from '../utils/reportShare';
-import { DATE_PRESETS } from '../utils/gamReportCatalog';
+import { DASHBOARD_DATE_PRESETS as DATE_PRESETS } from '../utils/gamReportCatalog';
 import { buildFilterDropdownOptions } from '../utils/catalogOptions';
 import { buildAppliedFilterChips, removeFilterChip } from '../utils/filterChips';
 import { normalizeInventorySelections, slimFiltersForPersist, isAllSelection, ALL_SENTINEL } from '../utils/inventorySelection';
@@ -528,6 +527,9 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
   const cacheFresh = isReportCacheFresh(saved, POLL_MS, { clientId: user?.clientId });
 
   const [preset, setPreset] = useState(() => saved?.preset ?? 'today');
+  // Dropdown choice before Apply Filter; the data only changes once it is applied.
+  const [draftPreset, setDraftPreset] = useState(() => saved?.preset ?? 'today');
+  useEffect(() => { setDraftPreset(preset); }, [preset]);
   const [startDate, setStartDate] = useState(() => initDates.startDate);
   const [endDate, setEndDate] = useState(() => initDates.endDate);
   const [domainName, setDomainName] = useState(() => (
@@ -2268,37 +2270,6 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
     priorSiteShareSeries,
   ]);
 
-  const [thresholdBanners, setThresholdBanners] = useState([]);
-  const [roiThresholdBanners, setRoiThresholdBanners] = useState([]);
-  const ecpmThresholdBanners = useMemo(
-    () => evaluateEcpmDropThreshold(overviewSummary?.ecpmChange, compareLabel),
-    [overviewSummary?.ecpmChange, compareLabel]
-  );
-  const [dismissedAlerts, setDismissedAlerts] = useState(() => new Set());
-
-  useEffect(() => {
-    const items = evaluateRevenueDropThreshold(
-      overviewSummary?.revenueChange,
-      compareLabel
-    );
-    setThresholdBanners(items);
-  }, [overviewSummary?.revenueChange, compareLabel]);
-
-  // Reuse the same ROI threshold check Roi.js already runs (roiSpendPercent/roiExpensePercent
-  // below 0%) — not a separate implementation, just the existing function called a second time.
-  useEffect(() => {
-    if (!roiSummary || roiUnavailable) {
-      setRoiThresholdBanners([]);
-      return;
-    }
-    setRoiThresholdBanners(evaluateRoiThresholds(roiSummary));
-  }, [roiSummary, roiUnavailable]);
-
-  const visibleThresholdBanners = useMemo(
-    () => [...thresholdBanners, ...ecpmThresholdBanners, ...roiThresholdBanners].filter((b) => !dismissedAlerts.has(b.id)),
-    [thresholdBanners, ecpmThresholdBanners, roiThresholdBanners, dismissedAlerts]
-  );
-
   const stickyKpis = useMemo(() => ([
     { key: 'imps', label: 'Imps', value: overviewSummary?.impressions, change: overviewSummary?.impressionsChange },
     { key: 'rev', label: 'Rev', value: overviewSummary?.revenue ?? overviewSummary?.selectRange, change: overviewSummary?.revenueChange, money: true },
@@ -2554,6 +2525,38 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
           className="dash-freshness"
         />
       </PageHeader>
+      {!dateFilterLocked && canGenerate && (
+        <DashboardDateFilter
+          presets={visiblePresets}
+          draftPreset={draftPreset}
+          onDraftPresetChange={(p) => {
+            setDraftPreset(p);
+            // Custom range: open the From/To pickers (clears the draft dates; applied data is untouched).
+            if (p === 'custom' && preset !== 'custom') applyPreset('custom');
+          }}
+          startDate={startDate}
+          endDate={endDate}
+          onStartDateChange={setStartDate}
+          onEndDateChange={setEndDate}
+          minDate={dateRestriction?.startDate}
+          maxDate={dateRestriction?.endDate}
+          onApply={() => {
+            if (draftPreset === 'custom') {
+              if (preset !== 'custom') applyPreset('custom');
+              else applyFilter();
+            } else {
+              applyPreset(draftPreset);
+            }
+          }}
+          appliedLabel={DATE_PRESETS.find((x) => x.id === preset)?.label || 'Custom Date Range'}
+          appliedRange={applied?.startDate && applied?.endDate
+            ? (applied.startDate === applied.endDate ? applied.startDate : `${applied.startDate} → ${applied.endDate}`)
+            : ''}
+          timezone={getActiveTimezone()}
+          disabled={!canFilter}
+          loading={detailLoading}
+        />
+      )}
       {dateRestriction && (
         <p className="form-note page-restriction-note">
           {dateFilterLocked
@@ -2574,15 +2577,6 @@ function DashboardSingle({ networks = [], viewClientId = null, mergeNetworkIds =
 
       {!(hasInventoryFilter && !detailLoading && !hasFilteredReportData) && (
         <>
-          {visibleThresholdBanners.length > 0 && (
-            <section className="dash-group dash-group--alerts" aria-label="Needs attention">
-              <h3 className="dash-group-label">Needs attention</h3>
-              <ThresholdAlertBanner
-                items={visibleThresholdBanners}
-                onDismiss={(id) => setDismissedAlerts((prev) => new Set([...prev, id]))}
-              />
-            </section>
-          )}
           <section className="dash-group" aria-label="Overview">
             <h3 className="dash-group-label">Overview</h3>
           <div className="dash-overview-row">

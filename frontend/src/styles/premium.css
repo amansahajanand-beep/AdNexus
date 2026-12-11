@@ -807,3 +807,216 @@ html[data-theme="dark"] {
 .product-switcher-option:hover { background: color-mix(in srgb, var(--accent) 9%, transparent) !important; border-color: color-mix(in srgb, var(--accent) 22%, transparent) !important; }
 .product-switcher-option.is-selected { background: color-mix(in srgb, var(--accent) 14%, transparent) !important; border-color: color-mix(in srgb, var(--accent) 38%, transparent) !important; }
 .product-switcher-option:focus, .product-switcher-option:focus-visible { outline: none !important; }
+
+/* ═══ Forecast page — glass cards, KPI row, chart, insights, target ═══════ */
+.fc-page .fc-doc { gap: 16px; }
+
+/* tiles: four in one row on desktop, two on tablet, one on phones */
+.fc-page .fc-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1100px) { .fc-page .fc-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px)  { .fc-page .fc-tiles { grid-template-columns: 1fr; } }
+@media (max-width: 860px)  { .fc-page .fc-hero { grid-template-columns: 1fr; gap: 20px; padding: 20px; } .fc-page .fc-big-v { font-size: 34px; } }
+
+.fc-page .fc-hero, .fc-page .fc-tiles li, .fc-page .fc-chart, .fc-page .fc-explain, .fc-page .fc-target {
+  border-radius: 16px;
+  transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease;
+}
+.fc-page .fc-tiles li { padding: 16px 18px; }
+.fc-page .fc-tiles .l { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.fc-page .fc-tiles .v { font-size: 24px; font-weight: 800; }
+.fc-page .fc-hero { padding: 28px 30px; }
+
+/* light glass */
+html:not([data-theme="dark"]) .fc-page .fc-hero,
+html:not([data-theme="dark"]) .fc-page .fc-tiles li,
+html:not([data-theme="dark"]) .fc-page .fc-chart,
+html:not([data-theme="dark"]) .fc-page .fc-explain,
+html:not([data-theme="dark"]) .fc-page .fc-target {
+  background: var(--gx-glass-panel);
+  -webkit-backdrop-filter: var(--gx-blur); backdrop-filter: var(--gx-blur);
+  border: 1px solid var(--gx-border-blue);
+  box-shadow: var(--gx-shadow);
+}
+html:not([data-theme="dark"]) .fc-page .fc-hero {
+  background: linear-gradient(135deg, rgba(79, 141, 255, .10) 0%, rgba(255, 255, 255, .78) 48%, rgba(244, 249, 255, .62) 100%);
+}
+html:not([data-theme="dark"]) .fc-page .fc-tiles li:hover { box-shadow: var(--gx-shadow-hover); transform: translateY(-2px); }
+/* data-heavy chart + text stay more opaque */
+html:not([data-theme="dark"]) .fc-page .fc-chart,
+html:not([data-theme="dark"]) .fc-page .fc-explain { background: var(--gx-glass-data); }
+
+/* dark glass */
+html[data-theme="dark"] .fc-page .fc-hero,
+html[data-theme="dark"] .fc-page .fc-tiles li,
+html[data-theme="dark"] .fc-page .fc-chart,
+html[data-theme="dark"] .fc-page .fc-explain,
+html[data-theme="dark"] .fc-page .fc-target {
+  background: var(--gd-glass-panel);
+  -webkit-backdrop-filter: var(--gd-blur); backdrop-filter: var(--gd-blur);
+  border: 1px solid var(--gd-border); border-top-color: var(--gd-border-top);
+  box-shadow: var(--gd-shadow);
+}
+html[data-theme="dark"] .fc-page .fc-hero {
+  background: linear-gradient(135deg, rgba(56, 189, 248, .12) 0%, rgba(26, 46, 94, .55) 50%, rgba(11, 22, 50, .62) 100%);
+}
+html[data-theme="dark"] .fc-page .fc-tiles li:hover { box-shadow: var(--gd-shadow-hover); transform: translateY(-2px); }
+html[data-theme="dark"] .fc-page .fc-chart,
+html[data-theme="dark"] .fc-page .fc-explain { background: var(--gd-glass-data); }
+
+/* chart polish */
+.fc-page .fc-chart { padding: 18px 20px 14px; }
+.fc-page .aic-line { stroke-width: 2.8; }
+.fc-page .aic-grid { stroke-dasharray: 4 5; opacity: .7; }
+.fc-page .fc-band { fill: color-mix(in srgb, var(--fc-proj) 20%, transparent); }
+.fc-page .aia-range-btn.is-active { background: var(--accent); color: #fff; box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* insights */
+.fc-page .fc-headline { font-size: 18px; }
+.fc-page .fc-points li { padding: 12px 0; }
+
+/* monthly target: rounded field + tidy row */
+.fc-page .fc-target-row .ui-input { border-radius: var(--radius-control, 10px); padding: 0 12px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); }
+.fc-page .fc-target-row .ui-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+.fc-page .fc-target .form-note { background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: 10px; padding: 10px 14px; margin: 0; }
+@media (max-width: 560px) { .fc-page .fc-target-row .ui-input { width: 100%; flex: 1 1 100%; } }
+
+/* footer notes */
+.fc-page .tz-report-note, .fc-page .rep-foot { border-radius: 10px; }
+@media (max-width: 700px) {
+  .fc-page .fc-hero, .fc-page .fc-tiles li, .fc-page .fc-chart, .fc-page .fc-explain, .fc-page .fc-target { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+.fc-page { --fc-proj: #8B5CF6; }
+html[data-theme="dark"] .fc-page { --fc-proj: #A78BFA; }
+
+/* KPI groups site-wide: no outer wrapper card; only the inner KPI cards show. */
+html .gam-overview-card,
+html .dashboard-page .gam-overview-card,
+html[data-theme="dark"] .gam-overview-card,
+html[data-theme="dark"] .dashboard-page .gam-overview-card {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  padding: 0 !important;
+  transform: none !important;
+}
+
+/* KPI strips (Sites, Apps, product pages): clear gap + visible tile edge so cards never merge together. */
+html .product-kpi-overview .gam-overview-metrics,
+html .apps-kpi-strip .gam-overview-metrics { gap: 20px !important; }
+html .product-kpi-overview .gam-overview-metrics > :not(:first-child),
+html .apps-kpi-strip .gam-overview-metrics > :not(:first-child) {
+  border: 1px solid rgba(15, 23, 42, .10) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 8px 18px rgba(15, 23, 42, .08) !important;
+}
+html[data-theme="dark"] .product-kpi-overview .gam-overview-metrics > :not(:first-child),
+html[data-theme="dark"] .apps-kpi-strip .gam-overview-metrics > :not(:first-child) {
+  border-color: rgba(148, 163, 184, .22) !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .35) !important;
+}
+
+/* No wrapper card on hover either: only the inner KPI tiles react. */
+html:not([data-theme="dark"]) .gam-overview-card.gam-overview-card:is(:hover, :focus-within, :active),
+html[data-theme="dark"] .gam-overview-card.gam-overview-card:is(:hover, :focus-within, :active),
+html .dashboard-page .gam-overview-card.gam-overview-card:is(:hover, :focus-within, :active) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* KPI tile hint: floats below the tile on hover/focus and takes no layout space, so no card ever moves or resizes. */
+@media (hover: hover) {
+  html .gam-overview-metrics > .gam-overview-metric { position: relative; }
+  html .gam-overview-metrics > .gam-overview-metric .gam-overview-metric-hint {
+    position: absolute !important; left: 0; right: 0; top: calc(100% + 6px); z-index: 20;
+    max-height: none !important; margin: 0 !important; padding: 8px 12px; border-radius: 10px;
+    background: var(--px-card-solid, #fff) !important; color: #334155 !important;
+    border: 1px solid rgba(15, 23, 42, .10); box-shadow: 0 8px 22px rgba(15, 23, 42, .14);
+    opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 140ms ease;
+  }
+  html .gam-overview-metrics > .gam-overview-metric:is(:hover, :focus-within) .gam-overview-metric-hint { opacity: 1; visibility: visible; }
+  html[data-theme="dark"] .gam-overview-metrics > .gam-overview-metric .gam-overview-metric-hint { color: #e2e8f0 !important; border-color: rgba(148, 163, 184, .25); }
+}
+
+/* Make the wrapper reset win over every older card rule (gradient, inset highlight, glow), and drop the empty sparkline slot. */
+html:not([data-theme="dark"]) .gam-overview-card.gam-overview-card,
+html[data-theme="dark"] .gam-overview-card.gam-overview-card,
+html .dashboard-page .gam-overview-card.gam-overview-card {
+  background: none !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+}
+.gam-overview-card::before, .gam-overview-card::after { content: none !important; display: none !important; }
+.gam-overview-metric .gam-overview-spark-empty { display: none !important; }
+
+/* ROI boards: no outer wrapper card (heading stays); only the inner metric cards show, and hover never moves the board. */
+html:not([data-theme="dark"]) .roi-kpi-board.roi-kpi-board,
+html[data-theme="dark"] .roi-kpi-board.roi-kpi-board,
+html .roi-page .roi-kpi-board.roi-kpi-board {
+  background: none !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  transform: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.roi-kpi-board.roi-kpi-board::before, .roi-kpi-board.roi-kpi-board::after { content: none !important; display: none !important; }
+html .roi-kpi-board .roi-kpi-board-head { padding: 0 2px; margin-bottom: 12px; }
+html .roi-kpi-board .roi-kpi-metrics { gap: 16px; }
+
+/* Table percent cells: no blue data bar behind the number. */
+.rpt-bar-cell::before, .rpt-bar-cell::after { content: none !important; display: none !important; }
+
+/* No decorative blue glow blobs: page background glow and the page-header corner glow. */
+.app-shell::before, .app-shell::after { background: none !important; content: none !important; display: none !important; }
+.app-main .page-head::before, .app-main .page-head::after { background: none !important; content: none !important; display: none !important; }
+
+/* Remove the Compact / Comfortable table-density toggle everywhere (tables keep their default density). */
+[role="group"][aria-label="Table density"] { display: none !important; }
+
+/* Hide the "No change vs prior period" pill (shown when there is no real comparison); real ▲/▼ changes still show. */
+.gam-overview-delta.is-flat { display: none !important; }
+
+/* ROI day-by-day table: one consistent type scale so rows read cleanly (body 13px, chips 12px, headers 12px). */
+html .roi-page .roi-date-table :is(td, th, .roi-earn-main) { font-size: 13px; line-height: 1.4; }
+html .roi-page .roi-date-table th { font-size: 12px; letter-spacing: .04em; }
+html .roi-page .roi-date-table .roi-earn-main { font-weight: 600; color: var(--text); }
+html .roi-page .roi-date-table .roi-earn-parts { width: auto; max-width: 340px; gap: 6px; margin-top: 8px; }
+html .roi-page .roi-date-table .roi-earn-part { font-size: 12px; line-height: 1.4; padding: 3px 9px; font-weight: 500; }
+html .roi-page .roi-date-table .roi-earn-part-amt { font-weight: 600; font-size: 12px; }
+html .roi-page .roi-date-table .roi-earn-part-name { max-width: 120px; font-size: 12px; }
+html .roi-page .roi-date-table td { padding-top: 14px; padding-bottom: 14px; }
+
+/* ROI day-by-day table: one-line rows. Site/app earnings breakdown opens on demand in a full-width sub-row. */
+.roi-date-table td { vertical-align: middle !important; }
+.roi-date-table td.roi-earn-cell { min-width: 170px; max-width: none; text-align: right; vertical-align: middle !important; }
+.roi-date-table .roi-earn-line { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; white-space: nowrap; }
+.roi-date-table .roi-earn-toggle {
+  display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface-2, #F4F5F7); color: var(--muted);
+  font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.roi-date-table .roi-earn-toggle:hover, .roi-date-table .roi-earn-toggle.is-open { color: var(--accent-text, #1D4ED8); border-color: color-mix(in srgb, var(--accent, #3978F6) 40%, var(--border)); }
+.roi-date-table .roi-earn-caret { display: inline-block; transition: transform .15s ease; }
+.roi-date-table .roi-earn-toggle.is-open .roi-earn-caret { transform: rotate(180deg); }
+.roi-date-table tr.roi-parts-row > td { padding: 0 16px 12px !important; border-top: 0 !important; background: color-mix(in srgb, var(--accent, #3978F6) 4%, transparent); text-align: left; }
+.roi-date-table tr.roi-row-open > td { border-bottom-color: transparent !important; }
+html .roi-page .roi-date-table .roi-parts-row .roi-earn-parts { width: auto; max-width: none; margin: 8px 0 0; justify-content: flex-start; }
+html .roi-page .roi-date-table .roi-parts-row .roi-earn-part { font-size: 12px; padding: 3px 10px; }
+html .roi-page .roi-date-table .roi-parts-row .roi-earn-part-name { max-width: 260px; }
+
+/* ROI day-by-day table: even spacing, one line per row, numbers aligned right under their headers. */
+.roi-date-table th, .roi-date-table td { padding: 12px 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.roi-date-table th { text-align: right; }
+.roi-date-table th:first-child, .roi-date-table td:first-child { text-align: left; min-width: 118px; }
+.roi-date-table td { text-align: right; }
+.roi-date-table td.roi-earn-cell { min-width: 190px; }
+.roi-date-table tfoot td:first-child { text-align: left; }
+/* Earnings: amount sits at the right edge under its header; the "N sources" button is to its left. */
+.roi-date-table .roi-earn-line { flex-direction: row-reverse; }

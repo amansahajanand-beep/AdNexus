@@ -3,7 +3,6 @@ import PageHeader from '../components/ui/PageHeader';
 import ForecastChart from '../components/ai/ForecastChart';
 import { Change, formatValue } from '../components/ai/AiCharts';
 import { aiAPI } from '../utils/api';
-import { loadAiStatus } from '../utils/ai/presetAnalysis';
 import { streamForecast } from '../utils/ai/forecast';
 import { getUserFacingMessage } from '../utils/userFacingError';
 import { readStoredProduct } from '../utils/productWorkspace';
@@ -104,7 +103,6 @@ function TargetEditor({ figures, onSaved }) {
 
 /** Month-end earnings forecast for each product (admins). */
 export default function AiForecast() {
-  const [enabled, setEnabled] = useState(null);
   const [product, setProduct] = useState(() => {
     const stored = readStoredProduct();
     return PRODUCTS.some((p) => p.id === stored) ? stored : 'gam';
@@ -140,26 +138,9 @@ export default function AiForecast() {
   }, []);
 
   useEffect(() => {
-    let alive = true;
-    loadAiStatus().then((s) => { if (alive) setEnabled(Boolean(s?.enabled)); });
-    return () => { alive = false; controller.current?.abort(); };
-  }, []);
-
-  useEffect(() => {
-    if (enabled) load(product);
-  }, [enabled, product, load]);
-
-  if (enabled === false) {
-    return (
-      <div className="dashboard-page">
-        <PageHeader title="Forecast" subtitle="AI features are turned off for this account." />
-        <div className="ai-off-card">
-          <p className="ai-off-title">AI forecast is not available</p>
-          <p className="ai-off-text">An administrator can switch AI on under <strong>Admin &rarr; AI</strong>. Until then you can keep using Dashboard, Reporting and ROI as usual.</p>
-        </div>
-      </div>
-    );
-  }
+    load(product);
+    return () => { controller.current?.abort(); };
+  }, [product, load]);
 
   const money = (v) => formatValue('money', v, figures?.currency || 'USD');
   const narration = result || figures?.rules || null;

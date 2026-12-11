@@ -61,16 +61,12 @@ async function mount(onSave = jest.fn()) {
 
 const text = () => document.body.textContent;
 
-test('AdMob and AdSense scopes come after the data scopes, and the date range is last', async () => {
+test('the form shows no data scope sections', async () => {
   await mount();
   const labels = [...document.body.querySelectorAll('.ui-field-label')].map((e) => e.textContent);
-  const at = (s) => labels.findIndex((l) => l.startsWith(s));
-  expect(at('Data scope — assigned Google Ads accounts')).toBeGreaterThan(-1);
-  expect(at('AdMob — publisher accounts')).toBeGreaterThan(at('Data scope — assigned Google Ads accounts'));
-  expect(at('AdSense — publisher accounts')).toBeGreaterThan(at('AdMob — publisher accounts'));
-  expect(at('Allowed date range')).toBeGreaterThan(at('AdSense — publisher accounts'));
-  expect(labels[labels.length - 1]).toBe('Allowed date range (optional)');
-  expect(labels.filter((l) => l.startsWith('Allowed date range'))).toHaveLength(1);
+  ['assigned app IDs', 'assigned domain names', 'assigned sites', 'assigned ad units', 'assigned Google Ads accounts',
+    'AdMob — publisher accounts', 'AdSense — publisher accounts', 'Allowed date range']
+    .forEach((s) => expect(labels.some((l) => l.includes(s))).toBe(false));
 });
 
 test('the old "AdMob access" heading and its note are gone', async () => {

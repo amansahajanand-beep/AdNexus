@@ -362,6 +362,7 @@ function summarize(base, info) {
     slug: base.id.toLowerCase(),
     name: base.name,
     packageName: `com.adnexus.${base.pkgSlug}`,
+    partner: base.partner,
     category: base.category,
     status: base.status,
     expense: round(cur.expense),

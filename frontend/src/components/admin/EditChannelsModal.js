@@ -99,6 +99,8 @@ export default function EditChannelsModal({
           onAdUnitsChange={setAllowedAdUnits}
           allowedAdsAccountIds={allowedAdsAccountIds}
           onAdsAccountsChange={setAllowedAdsAccountIds}
+          scopeFilter="none"
+          showDateRange={false}
           dateRestrictionStart={dateRestrictionStart}
           dateRestrictionEnd={dateRestrictionEnd}
           onDateRestrictionChange={(start, end) => {

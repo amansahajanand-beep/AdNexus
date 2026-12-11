@@ -6,7 +6,7 @@ import Button from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
 import { EmptyIcon } from '../components/ui/Icon';
 import {
-  AppKpiStrip, StatusBadge, SignalBadge, ChangeText,
+  AppKpiStrip, StatusBadge, SignalBadge,
   fmtInr, fmtUsd, fmtPct, fmtRatio,
 } from '../components/apps/AppsShared';
 import AppsDateBar, { useAppsRange, appDetailPath } from '../components/apps/AppsDateBar';
@@ -21,13 +21,13 @@ const PAGE_SIZE = 10;
 const COLUMNS = [
   { id: 'name', label: 'App', hint: 'App name, its ID, category and store package name.', left: true },
   { id: 'status', label: 'Status', hint: 'Whether the app is Active, Paused or Inactive.', left: true },
-  { id: 'expense', label: 'Ad spend', hint: 'Money spent on ads to get new users, in rupees (₹).', num: true },
-  { id: 'revenueInr', label: 'Earnings', hint: 'Ad revenue the app earned, in rupees (₹). The US dollar amount is shown underneath.', num: true },
-  { id: 'profit', label: 'Profit', hint: 'Earnings minus ad spend. Red means you lost money.', num: true },
-  { id: 'margin', label: 'Margin', hint: 'Profit as a percentage of earnings.', num: true },
-  { id: 'roas', label: 'Return (ROAS)', hint: 'Earnings divided by ad spend. 1.00x means break-even; above 1x means you made money.', num: true },
-  { id: 'signal', label: 'Suggested action', hint: 'Scale = spend more, Optimize = improve, Watch = keep an eye, Pause = stop spending.', left: true },
-  { id: 'profitVsPrev', label: 'Profit change', hint: 'How profit changed compared with the previous period.', num: true },
+  { id: 'expense', label: 'Expense ₹', hint: 'Money spent on ads to get new users, in rupees (₹).', num: true },
+  { id: 'revenueInr', label: 'Revenue ₹', hint: 'Ad revenue the app earned, in rupees (₹).', num: true },
+  { id: 'revenueUsd', label: 'Revenue $', hint: 'Ad revenue the app earned, in US dollars.', num: true },
+  { id: 'profit', label: 'Net profit ₹', hint: 'Revenue minus expense. Red means you lost money.', num: true },
+  { id: 'margin', label: 'Margin', hint: 'Net profit as a percentage of revenue.', num: true },
+  { id: 'roas', label: 'ROAS', hint: 'Revenue divided by expense. 1.00x means break-even; above 1x means you made money.', num: true },
+  { id: 'signal', label: 'Signal', hint: 'Scale = spend more, Optimize = improve, Watch = keep an eye, Pause = stop spending.', left: true },
 ];
 
 const ROAS_BANDS = {
@@ -70,7 +70,6 @@ export default function Apps() {
   const [density, setDensity] = useState('comfortable');
   const theadRef = useRef(null);
   const tableRef = useRef(null);
-  const maxRoas = useMemo(() => Math.max(1, ...all.map((a) => Number(a.roas) || 0)), [all]);
 
   const filtersActive = search || status !== 'all' || signal !== 'all'
     || profitFilter !== 'all' || roasBand !== 'all' || category !== 'all';
@@ -235,7 +234,6 @@ export default function Apps() {
           {categories.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
         {filtersActive ? <Button variant="ghost" onClick={clearFilters}>Clear filters</Button> : null}
-        <span className="apps-count">{rows.length} of {all.length} apps</span>
         <div className="table-density-toggle" role="group" aria-label="Table density">
           <button
             type="button"
@@ -285,13 +283,13 @@ export default function Apps() {
             <tr className="apps-total-row">
               <td className="left" data-label="All apps"><strong>Total</strong> <span className="apps-sub apps-sub--inline">{rows.length} {rows.length === 1 ? 'app' : 'apps'}</span></td>
               <td className="left apps-total-blank" />
-              <td className="num" data-label="Ad spend">{fmtInr(totals.expense)}</td>
-              <td className="num" data-label="Earnings">{fmtInr(totals.revenueInr)}<span className="apps-sub">{fmtUsd(totals.revenueUsd)}</span></td>
-              <td className={`num ${totals.profit < 0 ? 'apps-neg' : 'apps-pos'}`} data-label="Profit">{fmtInr(totals.profit)}</td>
+              <td className="num" data-label="Expense ₹">{fmtInr(totals.expense)}</td>
+              <td className="num" data-label="Revenue ₹">{fmtInr(totals.revenueInr)}</td>
+              <td className="num" data-label="Revenue $">{fmtUsd(totals.revenueUsd)}</td>
+              <td className={`num ${totals.profit < 0 ? 'apps-neg' : 'apps-pos'}`} data-label="Net profit ₹">{fmtInr(totals.profit)}</td>
               <td className={`num ${totals.margin < 0 ? 'apps-neg' : ''}`} data-label="Margin">{fmtPct(totals.margin)}</td>
-              <td className="num" data-label="Return (ROAS)">{fmtRatio(totals.roas)}</td>
+              <td className="num" data-label="ROAS">{fmtRatio(totals.roas)}</td>
               <td className="left apps-total-blank" />
-              <td className="num" data-label="Profit change"><ChangeText value={totals.dProfit} /></td>
             </tr>
             {pageRows.length === 0 ? (
               <tr>
@@ -318,23 +316,16 @@ export default function Apps() {
               >
                 <td className="left apps-cell-app">
                   <span className="apps-name">{r.name}</span>
-                  <span className="apps-sub">{r.id} · {r.category}</span>
                   <span className="apps-sub apps-pkg">{r.packageName}</span>
                 </td>
                 <td className="left" data-label="Status"><StatusBadge status={r.status} /></td>
-                <td className="num" data-label="Ad spend">{fmtInr(r.expense)}</td>
-                <td className="num" data-label="Earnings">{fmtInr(r.revenueInr)}<span className="apps-sub">{fmtUsd(r.revenueUsd)}</span></td>
-                <td className={`num ${r.profit < 0 ? 'apps-neg' : 'apps-pos'}`} data-label="Profit">{fmtInr(r.profit)}</td>
+                <td className="num" data-label="Expense ₹">{fmtInr(r.expense)}</td>
+                <td className="num" data-label="Revenue ₹">{fmtInr(r.revenueInr)}</td>
+                <td className="num" data-label="Revenue $">{fmtUsd(r.revenueUsd)}</td>
+                <td className={`num ${r.profit < 0 ? 'apps-neg' : 'apps-pos'}`} data-label="Net profit ₹">{fmtInr(r.profit)}</td>
                 <td className={`num ${r.margin < 0 ? 'apps-neg' : ''}`} data-label="Margin">{fmtPct(r.margin)}</td>
-                <td
-                  className="num apps-roas-cell"
-                  data-label="Return (ROAS)"
-                  style={{ '--roas-pct': `${Math.min(100, Math.round(((Number(r.roas) || 0) / maxRoas) * 100))}%` }}
-                >
-                  {fmtRatio(r.roas)}
-                </td>
-                <td className="left" data-label="Suggested action"><SignalBadge signal={r.signal} /></td>
-                <td className="num" data-label="Profit change"><ChangeText value={r.profitVsPrev} /></td>
+                <td className="num" data-label="ROAS">{fmtRatio(r.roas)}</td>
+                <td className="left" data-label="Signal"><SignalBadge signal={r.signal} /></td>
               </tr>
             ))}
           </tbody>

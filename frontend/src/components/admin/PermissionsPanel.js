@@ -37,6 +37,7 @@ export default function PermissionsPanel({
   adsAccountOptions = [],
   adsAccountsLoading = false,
   showDateRange = true,
+  scopeFilter = '',
 }) {
   const siteOptions = useMemo(
     () => buildAdminSitePickerOptions({
@@ -66,7 +67,7 @@ export default function PermissionsPanel({
 
   /** Collapsed-by-default wrapper for a "Data scope — …" picker field. */
   const ScopeSection = ({ title, note, selectedCount = 0, children }) => (
-    <details className="admin-collapse">
+    scopeFilter && (scopeFilter === 'none' || !title.includes(scopeFilter)) ? null : <details className="admin-collapse">
       <summary className="admin-collapse-summary">
         <span className="admin-collapse-summary-main">
           <span className="admin-collapse-chevron" aria-hidden>▸</span>

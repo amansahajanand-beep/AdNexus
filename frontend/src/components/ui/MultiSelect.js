@@ -50,12 +50,13 @@ export default function MultiSelect({
     // Keep Apply Filter / sticky foot visible on mobile — short scrollable menu.
     const footReserve = isNarrow ? 72 : 0;
     const hardCap = isNarrow ? Math.min(150, Math.round(window.innerHeight * 0.26)) : 360;
-    const softMin = isNarrow ? 96 : 160;
     const spaceBelow = window.innerHeight - rect.bottom - viewportPad - footReserve;
     const spaceAbove = rect.top - viewportPad;
-    const openUp = spaceBelow < (isNarrow ? 120 : 180) && spaceAbove > spaceBelow;
+    // Open on whichever side can show the whole menu; if below is cramped, flip up when above has more room.
+    const wanted = isNarrow ? 120 : Math.min(hardCap, 300);
+    const openUp = spaceBelow < wanted && spaceAbove > spaceBelow;
     const available = openUp ? spaceAbove - gap : spaceBelow - gap;
-    const maxMenuHeight = Math.min(hardCap, Math.max(softMin, available));
+    const maxMenuHeight = Math.min(hardCap, Math.max(100, available)); // never taller than the room on the chosen side, so it is not cut off by the screen
 
     setMenuStyle({
       position: 'fixed',

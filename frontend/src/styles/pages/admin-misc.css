@@ -225,3 +225,25 @@
 .perm-toggle-label { font-size: 13.5px; font-weight: 600; color: var(--text); }
 .perm-toggle-hint { font-size: 11.5px; color: var(--muted); }
 .permissions-panel .perm-toggle:not(.is-on) .perm-toggle-label { color: var(--text-secondary); font-weight: 500; }
+
+/* Partner assignment (Add/Edit user) + user-table filters */
+.uf-add-partner { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+.uf-add-partner .ui-field-input { flex: 1; min-width: 0; }
+.um-filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; align-items: flex-end; }
+.um-filters .ui-field { min-width: 160px; flex: 1 1 160px; max-width: 240px; margin: 0; }
+.um-chip-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.um-chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2, rgba(37,99,235,.1)); border: 1px solid var(--border); white-space: nowrap; }
+@media (max-width: 640px) { .uf-add-partner { flex-direction: column; align-items: stretch; } }
+.um-chip--btn { cursor: pointer; font: inherit; font-size: 12px; color: inherit; }
+.um-chip--btn:hover { border-color: var(--primary, #2563eb); color: var(--primary, #2563eb); }
+.admin-table .um-user-name { white-space: nowrap; }
+.um-partner-apps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.um-partner-apps li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; word-break: break-all; }
+.um-apps-btn { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.um-apps-btn:hover .um-chip { border-color: var(--primary, #2563eb); }
+.um-apps-table th, .um-apps-table td { white-space: nowrap; }
+.um-apps-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.um-apps-table .pos { color: #059669; }
+.um-apps-table .neg { color: #dc2626; }
+.um-apps-total td { font-weight: 700; background: var(--surface-2, rgba(37,99,235,.06)); }
+.um-app-name { font-weight: 600; }
