@@ -15,7 +15,8 @@
  *
  * Scheduling lives in marketIntelCron.js. Env (all optional):
  *   MARKET_INTEL_REQUESTS_PER_RUN=50, MARKET_INTEL_PAGES_PER_VISIT=2, MARKET_INTEL_DELAY_MS=4000,
- *   MARKET_INTEL_BACKFILL_DAYS=90, MARKET_INTEL_REFRESH_HOURS=6, MARKET_INTEL_CURL=<path to curl>
+ *   MARKET_INTEL_BACKFILL_DAYS=90, MARKET_INTEL_REFRESH_HOURS=6, MARKET_INTEL_REFRESH_PAGES=3,
+ *   MARKET_INTEL_DAILY_REQUESTS=3000 (rolling 24 h cap), MARKET_INTEL_CURL=<path to curl>
  */
 const { execFile } = require('child_process');
 const { query } = require('../db');
@@ -32,12 +33,21 @@ const cfg = () => ({
   baseDelay: num('MARKET_INTEL_DELAY_MS', 4000, 1000, 60000),
   backfillDays: num('MARKET_INTEL_BACKFILL_DAYS', 90, 1, 3650),
   refreshHours: num('MARKET_INTEL_REFRESH_HOURS', 6, 1, 720),
+  refreshPages: num('MARKET_INTEL_REFRESH_PAGES', 3, 1, 20),
+  // Hard ceiling on search requests in any rolling 24 h. Runs are small and frequent, so the work spreads over the day.
+  dailyCap: num('MARKET_INTEL_DAILY_REQUESTS', 3000, 50, 50000),
 });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 class BlockedError extends Error {}
 
 /* ---------------- adaptive rate governor ---------------- */
+const usage = []; // timestamps of search requests in the last 24 h
+function usedToday() {
+  const cut = Date.now() - 86400000;
+  while (usage.length && usage[0] < cut) usage.shift();
+  return usage.length;
+}
 const gov = { delay: 0, cooldownUntil: 0, strikes: 0, okStreak: 0, lastAt: 0 };
 const MIN = 60 * 1000;
 
@@ -95,7 +105,9 @@ function post(method, body) {
 }
 
 async function rpc(method, body) {
+  if (usedToday() >= cfg().dailyCap) throw new BlockedError(`daily request cap (${cfg().dailyCap}) reached`);
   await gate();
+  usage.push(Date.now());
   const res = await post(method, body);
   // 302 = Google redirecting to its "unusual traffic"/consent page: treat it as a block, not a per-advertiser error.
   if (res.status === 429 || res.status === 403 || res.status === 302 || res.status === 303) {
@@ -195,9 +207,14 @@ async function advance(adv, budget) {
   let saved = 0;
   try {
     if (adv.backfill_done) {
-      const page = await fetchCreatives({ advertiserId: adv.advertiser_id });
-      calls += 1;
-      saved += await upsert(page.creatives);
+      let tok = null;
+      for (let i = 0; i < Math.min(budget, cfg().refreshPages); i += 1) {
+        const page = await fetchCreatives({ advertiserId: adv.advertiser_id, token: tok });
+        calls += 1;
+        saved += await upsert(page.creatives);
+        tok = page.next;
+        if (!tok || !page.creatives.length) break;
+      }
       await query('UPDATE market_advertisers SET last_synced_at = now(), last_error = NULL WHERE advertiser_id = $1', [adv.advertiser_id]);
       return { calls, saved, finished: false };
     }
@@ -338,7 +355,9 @@ let running = false;
 async function syncTracked({ requestBudget } = {}) {
   if (running) return { calls: 0, saved: 0, skipped: 'a sync is already running', ...(await progress()) };
   running = true;
-  const budget = requestBudget || cfg().budget;
+  const left = cfg().dailyCap - usedToday();
+  if (left <= 0) return { calls: 0, saved: 0, skipped: `daily request cap (${cfg().dailyCap}) reached`, ...(await progress()) };
+  const budget = Math.min(requestBudget || cfg().budget, left);
   let calls = 0; let saved = 0; let failed = 0; let advertisers = 0; let completed = 0; let blocked = null;
   try {
     const { rows } = await query(
@@ -374,7 +393,9 @@ async function progress() {
             count(*) FILTER (WHERE tracked AND backfill_done)::int AS backfilled
        FROM market_advertisers`
   );
-  return { ...rows[0], pending: rows[0].tracked - rows[0].backfilled, ...collectorStatus() };
+  const pending = rows[0].tracked - rows[0].backfilled;
+  const used = usedToday();
+  return { ...rows[0], pending, requestsLast24h: used, dailyCap: cfg().dailyCap, ...collectorStatus() };
 }
 
 /**

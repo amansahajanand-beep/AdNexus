@@ -2,7 +2,7 @@
  * Market Intel cron — keeps competitor ads up to date without anyone pressing "Sync now".
  *
  *   MARKET_INTEL_SYNC=true            master switch (off by default)
- *   MARKET_INTEL_CRON                 collection chunk, default every 30 minutes (:00 and :30). Each run spends a small request
+ *   MARKET_INTEL_CRON                 collection chunk, default every 10 minutes. Each run spends a small request
  *                                     budget (see marketScraper.js): backfill history, refresh stale advertisers,
  *                                     then look up video ids / app icons. Overlapping runs are skipped.
  *   MARKET_INTEL_ENRICH_CRON          video lookup (YouTube id, app icon, app name), default every 30 minutes at :15 and :45, so
@@ -54,7 +54,7 @@ async function discoverOnce() {
 
 function startMarketIntelCron() {
   if (String(process.env.MARKET_INTEL_SYNC).toLowerCase() !== 'true') return;
-  const collectExpr = process.env.MARKET_INTEL_CRON || '0,30 * * * *';
+  const collectExpr = process.env.MARKET_INTEL_CRON || '*/10 * * * *';
   const discoverExpr = process.env.MARKET_INTEL_DISCOVER_CRON || '20 4 * * *';
   const enrichExpr = process.env.MARKET_INTEL_ENRICH_CRON || '15,45 * * * *';
   for (const expr of [collectExpr, discoverExpr, enrichExpr]) {

@@ -55,13 +55,17 @@ function MoneyCell({ v, currency, tone }) {
   return <span className={tone ? roiToneClass(v) : undefined}>{formatRoiMoney(v, currency)}</span>;
 }
 
-function PeriodTable({ title, first, rows, total, currency, totalLabel, headRight, emptyNote }) {
+function PeriodTable({ title, first, rows, total, currency, totalLabel, headRight, emptyNote, siteCols = [] }) {
+  const siteCell = (r, h) => (
+    <td key={h} className="rs-site-cell"><MoneyCell v={r.empty ? null : r.siteEarn?.[h]} currency={currency} /></td>
+  );
   const body = (r, strong) => (
     <tr key={r.key || r.date} className={strong ? 'rs-total-row' : (r.empty ? 'rs-empty-row' : undefined)}>
       <td className="rs-mono">{r.label}</td>
       <td><MoneyCell v={r.empty ? null : r.adsSpend} currency={currency} /></td>
       <td><MoneyCell v={r.empty ? null : r.gst} currency={currency} /></td>
       <td><MoneyCell v={r.empty ? null : r.expense} currency={currency} /></td>
+      {siteCols.map((h) => siteCell(r, h))}
       <td><MoneyCell v={r.empty ? null : r.earn} currency={currency} /></td>
       <td><MoneyCell v={r.empty ? null : r.profit} currency={currency} tone /></td>
       <td className={r.empty || r.pct == null ? undefined : roiToneClass(r.pct)}>{r.empty || r.pct == null ? <span className="rs-dim">{dash}</span> : formatRoiPct(r.pct)}</td>
@@ -77,11 +81,11 @@ function PeriodTable({ title, first, rows, total, currency, totalLabel, headRigh
         <table className="rs-table">
           <thead>
             <tr>
-              <th>{first}</th><th>Ad exp</th><th>GST</th><th>Total expense</th><th>Revenue</th><th>Profit</th><th>Percentage (%)</th>
+              <th>{first}</th><th>Ad exp</th><th>GST</th><th>Total expense</th>{siteCols.map((h) => <th key={h} className="rs-site-th" title={h}><span className="rs-site-tag">Link</span>{h}</th>)}<th>{siteCols.length ? 'Total income' : 'Revenue'}</th><th>Profit</th><th>Percentage (%)</th>
             </tr>
           </thead>
           <tbody>
-            {rows.length ? rows.map((r) => body(r)) : <tr><td colSpan={7} className="rs-dim rs-pad">{emptyNote || 'No data for these dates.'}</td></tr>}
+            {rows.length ? rows.map((r) => body(r)) : <tr><td colSpan={7 + siteCols.length} className="rs-dim rs-pad">{emptyNote || 'No data for these dates.'}</td></tr>}
             {rows.length && total ? body({ ...total, label: totalLabel, key: 'total' }, true) : null}
           </tbody>
         </table>
@@ -155,13 +159,24 @@ export default function RoiAppSheetView({
   const daysOfMonth = useMemo(() => {
     const byDate = new Map(dayRows.map((r) => [r.date, r]));
     const out = [];
+    const hostTotals = new Map();
     for (let d = 1; d <= daysIn(activeMonth); d += 1) {
       const ymd = `${activeMonth}-${String(d).padStart(2, '0')}`;
       if (range?.endDate && ymd > range.endDate) break;
-      out.push({ ...(byDate.get(ymd) || { empty: true }), key: ymd, label: dmy(ymd) });
+      const base = byDate.get(ymd) || { empty: true };
+      const siteEarn = {};
+      (base.parts || []).forEach((p) => {
+        if (p.type !== 'site') return;
+        const h = lc(p.name);
+        siteEarn[h] = (siteEarn[h] || 0) + p.earn;
+        hostTotals.set(h, (hostTotals.get(h) || 0) + p.earn);
+      });
+      out.push({ ...base, siteEarn, key: ymd, label: dmy(ymd) });
     }
+    const siteCols = [...hostTotals.entries()].sort((a, b) => b[1] - a[1]).map(([h]) => h);
     const mr = monthRows.find((r) => r.date === activeMonth);
-    return { rows: out, total: mr || null };
+    const siteEarn = Object.fromEntries(hostTotals);
+    return { rows: out, total: mr ? { ...mr, siteEarn } : null, siteCols };
   }, [dayRows, monthRows, activeMonth, range?.endDate]);
 
   // Pulse: the month the range ends in.
@@ -319,6 +334,7 @@ export default function RoiAppSheetView({
             first="Date"
             rows={daysOfMonth.rows}
             total={daysOfMonth.total}
+            siteCols={daysOfMonth.siteCols}
             totalLabel={`${monthLabel(activeMonth)} total`}
             currency={currency}
             emptyNote={loading ? 'Loading…' : undefined}

@@ -3092,7 +3092,32 @@ async function buildRoiCountryBreakdown(clientId, {
     }));
 
   // Selected sites per day (earn only, no Ads spend): lets the Day-by-day table list each site under its day.
-  if (needDaily && siteKeyFilter?.size && earnByTargetCountryDaily?.size) {
+  // Viewing in another timezone: the site's days come from the hourly data in that zone (below), not the network's days.
+  const zonedSiteDaily = needDaily && siteKeyFilter?.size
+    ? await zonedTargets(clientId, start, end, { perDay: true, sites: [...siteKeyFilter], apps: [] })
+    : null;
+  if (zonedSiteDaily) {
+    const siteSet = new Set([...siteKeyFilter].map((k) => normSiteHost(k)));
+    const byDaySite = new Map();
+    for (const r of zonedSiteDaily.sites) {
+      const host = normSiteHost(r.targetKey);
+      if (!siteSet.has(host) || !(Number(r.earn) > 0) || !r.date) continue;
+      const k = `${ymd(r.date)}|${host}`;
+      byDaySite.set(k, (byDaySite.get(k) || 0) + Number(r.earn));
+    }
+    for (const [k, earn] of byDaySite.entries()) {
+      const [date, host] = k.split('|');
+      const m = await metricsFor(earn, 0, 0, {}, { endDate: end });
+      countryTargetDailyBreakdown.push({
+        date, adsAccountId: '', accountName: '', targetType: 'site', targetKey: host,
+        countryCode: '', countryName: '',
+        adsSpend: 0, earn: m.earn, otherExpenses: 0, profitSpend: m.profitSpend, profitExpense: m.profitExpense,
+        roiSpendPercent: null, roiExpensePercent: null, impressions: 0, clicks: 0, conversions: 0, ctr: null, ecpm: null,
+        earnOnly: true,
+      });
+    }
+  }
+  if (!zonedSiteDaily && needDaily && siteKeyFilter?.size && earnByTargetCountryDaily?.size) {
     const siteSet = new Set([...siteKeyFilter].map((k) => normSiteHost(k)));
     const dailySiteEarn = new Map();
     for (const [k, earn] of earnByTargetCountryDaily.entries()) {
@@ -3137,7 +3162,7 @@ async function buildRoiCountryBreakdown(clientId, {
 
   // Selected sites have earnings but no Ads spend, so they never get a daily row of their own. Add one per
   // day x site x country (earn only) so the day-by-day table can show each site's revenue next to each app's.
-  if (needDaily && siteKeyFilter?.size) {
+  if (!zonedSiteDaily && needDaily && siteKeyFilter?.size) {
     try {
       const siteDaily = await loadGamEarnByTargetCountryDailyScoped(clientId, start, end, {
         appKeys: [],
