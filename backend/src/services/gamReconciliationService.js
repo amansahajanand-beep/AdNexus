@@ -14,6 +14,7 @@ const {
   rebuildNetworkRollupsFromGrain,
 } = require('./networkRollupStore');
 const { gamSyncQueue, isSyncQueueEnabled } = require('../queues/gamSync');
+const { networkToday } = require('./networkTimezone');
 
 /** Float noise only — pass/fail is cent-exact, not a 1% band. */
 const CENT_EPS = 0.005;
@@ -270,7 +271,7 @@ async function reconcileDayJob(day) {
 }
 
 async function reconcileRecentDays() {
-  const today = todayInTZ();
+  const today = await networkToday();
   const yesterday = shiftYMD(today, -1);
   logger.info(`Reconciliation recent: ${yesterday} + ${today}`);
   return fixRange(yesterday, today);
@@ -303,7 +304,7 @@ async function runBootReconciliation() {
     return;
   }
   try {
-    const today = todayInTZ();
+    const today = await networkToday();
     const yesterday = shiftYMD(today, -1);
     logger.info('Reconciliation boot: comparing today + yesterday vs live GAM…');
     const recent = await fixRange(yesterday, today);
@@ -341,16 +342,17 @@ async function drainIncompleteHistory() {
   }
   drainInFlight.add(cid);
   try {
-    const hist = historicalRangeForPresets();
-    const endDate = hist.yesterday || shiftYMD(todayInTZ(), -1);
-    const startDate = hist.startDate;
+    const endDate = shiftYMD(await networkToday(), -1);
+    const { startDate } = historicalRangeForPresets();
     const { listMissingGrainDates } = require('./gamSyncService');
     const missing = await listMissingGrainDates(startDate, endDate);
     if (!missing.length) {
       logger.info(`Drain: historical window complete (${startDate} → ${endDate})`);
       return { missing: 0, queued: 0, startDate, endDate };
     }
-    const batch = missing.slice(0, 7);
+    // Newest first. Days before the network had traffic return no rows and stay "missing" for good, so taking the
+    // oldest 7 retried the same empty days forever and never reached recent gaps.
+    const batch = missing.slice(-7).reverse();
     let queued = 0;
     for (const day of batch) {
       const res = await enqueueNetworkKpiDay(day);

@@ -362,9 +362,10 @@ async function startServer() {
             listDatesMissingRichDims,
             syncDateRangeFromGAM,
           } = require('./services/gamSyncService');
-          const { todayInTZ, historicalRangeForPresets } = require('./utils/datetime');
+          const { historicalRangeForPresets } = require('./utils/datetime');
+          const { networkToday } = require('./services/networkTimezone');
           const { gamSyncQueue } = require('./queues/gamSync');
-          const today = todayInTZ();
+          const today = await networkToday(client);
           const hist = historicalRangeForPresets();
           const redisOk = process.env.REDIS_DISABLED !== 'true' && process.env.REDIS_URL;
 

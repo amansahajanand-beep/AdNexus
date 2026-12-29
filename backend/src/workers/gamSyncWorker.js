@@ -28,6 +28,7 @@ const {
 const { todayInTZ, shiftYMD } = require('../utils/datetime');
 const { runWithClient } = require('../utils/clientContext');
 const { getClientById, ensureBootstrapFromEnv } = require('../models/clientStore');
+const { networkToday } = require('../services/networkTimezone');
 
 /** In-process guards so extended never stampedes the PG pool alongside sync-today. */
 let syncTodayRunning = 0;
@@ -94,7 +95,7 @@ async function processJob(job) {
 }
 
 async function demoteStaleSyncToday(job) {
-  const today = todayInTZ();
+  const today = await networkToday();
   const day = job.data?.date ? String(job.data.date).slice(0, 10) : '';
   if (!day || day === today) return false;
 
@@ -133,7 +134,7 @@ async function processJobInner(job) {
   }
 
   // Hourly window: only today (and light reconcile) jobs run; backfill yields/defers.
-  if (await isTodayPriorityActive() && !isGamJobAllowedDuringTodayPriority(job)) {
+  if (await isTodayPriorityActive() && !isGamJobAllowedDuringTodayPriority(job, await networkToday())) {
     await deferForTodayPriority(job);
   }
 
@@ -257,7 +258,7 @@ async function processJobInner(job) {
     }
 
     if (job.name === 'sync-today') {
-      const day = todayInTZ();
+      const day = await networkToday();
       const cid = String(job.data?.clientId || '');
       // Drop legacy/duplicate job ids — only the stable per-day id may run.
       try {

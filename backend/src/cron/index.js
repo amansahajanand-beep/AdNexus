@@ -16,7 +16,8 @@ const cron   = require('node-cron');
 const logger = require('../utils/logger');
 const { gamSyncQueue } = require('../queues/gamSync');
 const { adsSyncQueue } = require('../queues/adsSync');
-const { todayInTZ, historicalRangeForPresets, listCalendarMonthsNewestFirst, shiftYMD } = require('../utils/datetime');
+const { todayInTZ, hourInTZ, historicalRangeForPresets, listCalendarMonthsNewestFirst, shiftYMD } = require('../utils/datetime');
+const { getNetworkTz, networkToday } = require('../services/networkTimezone');
 
 async function eachActiveClient(fn) {
   const { listActiveClients } = require('../models/clientStore');
@@ -138,21 +139,24 @@ async function purgeDuplicateSyncTodayJobs(clientId, today = todayInTZ()) {
 }
 
 /**
- * Drop leftover sync-today jobs whose payload date is no longer calendar today.
+ * Drop leftover sync-today jobs whose payload date is no longer today in that network's timezone.
  * Incomplete past days are requeued as sync-day (reconcile / fill-gaps still cover the rest).
  */
 async function purgeStaleSyncTodayJobs() {
   if (gamSyncQueue.disabled || typeof gamSyncQueue.getJobs !== 'function') return 0;
-  const today = todayInTZ();
   let removed = 0;
   let demoted = 0;
   try {
+    const todayByClient = new Map();
+    await eachActiveClient(async (client) => {
+      todayByClient.set(String(client.id), await networkToday(client));
+    });
     const jobs = await gamSyncQueue.getJobs(['waiting', 'delayed', 'paused', 'failed'], 0, 400);
     for (const job of jobs) {
       if (!job || job.name !== 'sync-today') continue;
       const day = job.data?.date ? String(job.data.date).slice(0, 10) : '';
-      if (!day || day === today) continue;
       const cid = job.data?.clientId;
+      if (!day || day === (todayByClient.get(String(cid)) || todayInTZ())) continue;
       if (cid) {
         try {
           await gamSyncQueue.add('sync-day', {
@@ -181,7 +185,7 @@ async function purgeStaleSyncTodayJobs() {
     }
     if (removed) {
       logger.info(
-        `Cron: purged ${removed} stale sync-today job(s) (today=${today}, demoted=${demoted})`
+        `Cron: purged ${removed} stale sync-today job(s) (demoted=${demoted})`
       );
     }
   } catch (e) {
@@ -190,12 +194,41 @@ async function purgeStaleSyncTodayJobs() {
   return removed;
 }
 
+/** Network-local hours at which the day that just closed is pulled again in full: at midnight, then for late GAM data. */
+const CLOSED_DAY_HOURS = [0, 3];
+
+/**
+ * sync-today stops covering a day at the network's midnight, up to an hour after its last run. Pull that closed day
+ * once more in full (every slice), so per-site and per-app revenue does not stay at the last hourly snapshot.
+ */
+async function enqueueClosedDay(client, today, tag = '') {
+  const hour = hourInTZ(new Date(), await getNetworkTz(client));
+  if (!CLOSED_DAY_HOURS.includes(hour)) return;
+  const day = shiftYMD(today, -1);
+  try {
+    await gamSyncQueue.add('sync-day', {
+      date: day,
+      includeFull: false,
+      clientId: client.id,
+    }, {
+      jobId: `sync-day-${client.id.slice(0, 8)}-${day}-closed-${hour}`,
+      priority: 2,
+      attempts: 2,
+      backoff: { type: 'exponential', delay: 20000 },
+    });
+    logger.info(`Cron: enqueued closed-day sync-day for ${day} client=${client.id.slice(0, 8)}${tag}`);
+  } catch (e) {
+    if (!/JobId|already exists|duplicat/i.test(e.message || '')) {
+      logger.error('Cron: failed to enqueue closed-day sync:', e.message);
+    }
+  }
+}
+
 /**
  * Enqueue lean sync-today. Optional clientIds limits to specific networks
  * (watchdog must not re-queue every network when one is stale).
  */
 async function enqueueLeanToday({ reason, clientIds = null } = {}) {
-  const today = todayInTZ();
   await purgeStaleSyncTodayJobs();
   const tag = reason ? ` (${reason})` : '';
   const only = Array.isArray(clientIds) && clientIds.length
@@ -206,6 +239,8 @@ async function enqueueLeanToday({ reason, clientIds = null } = {}) {
     const cid = client.id;
     if (only && !only.has(String(cid))) return;
 
+    const today = await networkToday(client);
+    await enqueueClosedDay(client, today, tag);
     await purgeDuplicateSyncTodayJobs(cid, today);
 
     if (await hasLiveSyncTodayJob(cid, today)) {
@@ -261,13 +296,12 @@ async function enqueueLeanToday({ reason, clientIds = null } = {}) {
 }
 
 async function enqueueLeanYesterdayAndFullToday({ reason } = {}) {
-  const today = todayInTZ();
   const hourSlot = Math.floor(Date.now() / (60 * 60 * 1000));
-  const { yesterday } = historicalRangeForPresets();
   const tag = reason ? ` (${reason})` : '';
 
   await eachActiveClient(async (client) => {
     const cid = client.id;
+    const yesterday = shiftYMD(await networkToday(client), -1);
     try {
       await gamSyncQueue.add('sync-day', {
         date: yesterday,
@@ -294,13 +328,13 @@ async function enqueueLeanYesterdayAndFullToday({ reason } = {}) {
  * Yesterday is already covered by enqueueLeanYesterdayAndFullToday, so it is included here only once.
  */
 async function enqueueResyncRecentDays({ reason, days: daysOverride, clientIds } = {}) {
-  const today = todayInTZ();
   // Nightly default is RESYNC_RECENT_DAYS (7). A manual repair run may pass `days` (up to 90) and `clientIds`.
   const days = Math.min(90, Math.max(1, parseInt(daysOverride || process.env.RESYNC_RECENT_DAYS || '7', 10) || 7));
   const tag = reason ? ` (${reason})` : '';
   await eachActiveClient(async (client) => {
     if (Array.isArray(clientIds) && !clientIds.includes(client.id)) return;
     const cid = client.id;
+    const today = await networkToday(client);
     for (let back = 1; back <= days; back += 1) {
       const day = shiftYMD(today, -back);
       try {
@@ -340,12 +374,12 @@ async function enqueueExtendedMetricsSync({ reason } = {}) {
     }
   } catch (_) { /* gate optional at boot */ }
 
-  const today = todayInTZ();
-  const yesterday = shiftYMD(today, -1);
   const slot = Math.floor(Date.now() / (90 * 60 * 1000));
 
   await eachActiveClient(async (client) => {
     const cid = client.id;
+    const today = await networkToday(client);
+    const yesterday = shiftYMD(today, -1);
     const days = [
       { day: today, delay: 0 },
       // Stagger yesterday so only one extended day hits the pool at a time.
@@ -456,11 +490,11 @@ async function enqueueMonthCompleteBackfill({ reason, maxMonths = null } = {}) {
 }
 
 async function enqueueReconcileRecent({ reason } = {}) {
-  const today = todayInTZ();
-  const yesterday = shiftYMD(today, -1);
   const tag = reason ? ` (${reason})` : '';
   await eachActiveClient(async (client) => {
     const cid = client.id;
+    const today = await networkToday(client);
+    const yesterday = shiftYMD(today, -1);
     try {
       await gamSyncQueue.add('reconcile-range', {
         startDate: yesterday,
@@ -629,9 +663,9 @@ async function watchdogStaleSync() {
   } = require('../services/syncPriorityGate');
   const clients = await listActiveClients();
   const staleMs = 75 * 60 * 1000;
-  const today = todayInTZ();
   for (const client of clients) {
     try {
+      const today = await networkToday(client);
       const { rows } = await query(
         `SELECT finished_at FROM sync_log
          WHERE client_id = $1::uuid AND sync_type = 'sync-today' AND status = 'success'
@@ -679,7 +713,6 @@ async function runHourlyTodayPrioritySync({ reason = 'hourly' } = {}) {
     waitForSyncTodaySuccess,
   } = require('../services/syncPriorityGate');
   const { listActiveClients } = require('../models/clientStore');
-  const today = todayInTZ();
 
   await runWithTodayPriority(async ({ startedAt, waitMs, nested }) => {
     await enqueueLeanToday({ reason });
@@ -690,7 +723,7 @@ async function runHourlyTodayPrioritySync({ reason = 'hourly' } = {}) {
     }
     const clients = await listActiveClients();
     for (const client of clients) {
-      await waitForSyncTodaySuccess(client.id, today, {
+      await waitForSyncTodaySuccess(client.id, await networkToday(client), {
         timeoutMs: waitMs,
         sinceMs: startedAt - 5_000,
       });
@@ -1139,6 +1172,8 @@ function startCron() {
 module.exports = {
   startCron,
   enqueueHourlyLeanSync,
+  enqueueLeanToday,
+  enqueueLeanYesterdayAndFullToday,
   purgeStaleSyncTodayJobs,
   purgeDuplicateSyncTodayJobs,
   hasLiveSyncTodayJob,

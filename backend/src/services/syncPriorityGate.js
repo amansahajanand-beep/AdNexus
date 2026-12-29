@@ -101,10 +101,9 @@ async function assertNotTodayPriority(context = 'backfill') {
   }
 }
 
-/** GAM jobs allowed while today-priority is active. */
-function isGamJobAllowedDuringTodayPriority(job) {
+/** GAM jobs allowed while today-priority is active. `today` is the job's network day (see networkToday). */
+function isGamJobAllowedDuringTodayPriority(job, today = todayInTZ()) {
   const name = String(job?.name || '');
-  const today = todayInTZ();
   const yesterday = shiftYMD(today, -1);
   const date = job?.data?.date ? String(job.data.date).slice(0, 10) : null;
   const start = job?.data?.startDate ? String(job.data.startDate).slice(0, 10) : null;

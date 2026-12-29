@@ -56,6 +56,7 @@ const {
   redisDel, redisDelByPattern, bumpCacheGeneration, TTL, redisGet, redisSet, MAX_REDIS_ARRAY_ITEMS,
 } = require('../redisClient');
 const { todayInTZ, shiftYMD, listDateWindowsNewestFirst, listDateWindowsOldestFirst } = require('../utils/datetime');
+const { networkToday } = require('./networkTimezone');
 const { normalizeReportRows, rowsHaveMetrics } = require('../utils/rowNormalize');
 const {
   resolveInventoryFields,
@@ -5552,11 +5553,15 @@ async function streamSyncFromGAM(startDate, endDate, syncType = 'sync-backfill',
   const touchedDates = new Set();
   const kpiOnly = opts.kpiOnly === true || syncType === 'sync-network-kpi';
   const extendedOnly = opts.extendedOnly === true || syncType === 'sync-extended';
-  const today = todayInTZ();
+  const today = await networkToday();
   // Historical fills must yield mid-run when hourly today-priority turns on.
   // Extended metrics also yield so hourly Totals stay first.
-  const yieldOnTodayPriority = syncType !== 'sync-today'
-    && !(syncType === 'sync-day' && startDate === today && endDate === today);
+  // Yesterday's sync-day is allowed to start inside the window (syncPriorityGate), so it must be allowed to finish:
+  // yielding here left the day that just closed with a partial snapshot. A network_kpi pull is one tiny report.
+  const isRecentDay = startDate === endDate && (startDate === today || startDate === shiftYMD(today, -1));
+  const yieldOnTodayPriority = !kpiOnly
+    && syncType !== 'sync-today'
+    && !(syncType === 'sync-day' && isRecentDay);
   const fetchOpts = {
     ...(kpiOnly ? { kpiOnly: true, sliceKeys: ['network_kpi'] } : {}),
     ...(extendedOnly ? { extendedOnly: true } : {}),
@@ -5667,7 +5672,7 @@ async function dailyHasCountryAndDevice() {
 }
 
 async function presentHasCountryAndDevice() {
-  const today = todayInTZ();
+  const today = await networkToday();
   return grainHasRichDimsForDate(today);
 }
 

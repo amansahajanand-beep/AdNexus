@@ -9,8 +9,8 @@
 const axios = require('axios');
 const { query } = require('../db');
 const logger = require('../utils/logger');
-const { APP_TIMEZONE } = require('../utils/datetime');
-const { runWithClient } = require('../utils/clientContext');
+const { APP_TIMEZONE, todayInTZ } = require('../utils/datetime');
+const { runWithClient, getClient } = require('../utils/clientContext');
 
 const known = new Map(); // client id -> IANA zone
 const inflight = new Map();
@@ -79,4 +79,13 @@ async function getNetworkTz(client) {
   return (await inflight.get(client.id)) || APP_TIMEZONE;
 }
 
-module.exports = { getNetworkTz, isValidTz };
+/**
+ * The calendar day Ad Manager is currently on for a network ('YYYY-MM-DD'). Sync jobs must use this, not the app-wide
+ * todayInTZ(): when it is already tomorrow in APP_TIMEZONE but still today in a US network, Ad Manager has no rows
+ * for "tomorrow", so the sync fails and the rest of the network's real day is never collected.
+ */
+async function networkToday(client = getClient()) {
+  return todayInTZ(await getNetworkTz(client));
+}
+
+module.exports = { getNetworkTz, networkToday, isValidTz };
