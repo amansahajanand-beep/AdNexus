@@ -15,7 +15,7 @@ const axios = require('axios');
 const { GAM_API_VERSION } = require('./gamVersion');
 const { cache } = require('../gam/client');
 const logger = require('./logger');
-const { isLikelyWebDomain, isLikelyAdUnitName } = require('./adUnit');
+const { isLikelyWebDomainInAdUnit, isLikelyAdUnitName } = require('./adUnit');
 
 const { getClient, tenantKey } = require('./clientContext');
 const NETWORK_CODE = () => getClient()?.networkCode || process.env.GAM_NETWORK_CODE;
@@ -235,7 +235,7 @@ function buildSiteMapFromHierarchy({ units, rootId, level2 }, gamSites = null) {
     const fromName = u.name;
     const host = fromService
       ? fromService.replace(/^https?:\/\//, '').split('/')[0]
-      : (!isLikelyAdUnitName(fromName) && isLikelyWebDomain(fromName) ? fromName : '');
+      : (!isLikelyAdUnitName(fromName) && isLikelyWebDomainInAdUnit(fromName) ? fromName : '');
     siteUrlByLevel2Id[u.id] = host && !isLikelyAdUnitName(host) ? host : '';
   });
 

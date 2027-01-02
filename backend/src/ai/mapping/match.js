@@ -4,6 +4,8 @@
  * little; a token that appears in one target (quiz2, playskite) counts for a lot.
  */
 
+const { isWebTld } = require('../../utils/webTlds');
+
 /** Words that describe how a campaign is set up, not what it promotes. */
 const STOP = new Set([
   'display', 'search', 'youtube', 'pmax', 'performance', 'max', 'campaign', 'campaigns', 'ads', 'ad',
@@ -45,6 +47,7 @@ const stripDigits = (t) => t.replace(/\d+$/, '');
 /** Identity words of a site host: labels without www or the TLD; a trailing number also gives the bare word. */
 function hostTokens(host) {
   const labels = String(host || '').toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').split('.').filter(Boolean);
+  if (labels.length > 1 && isWebTld(labels[labels.length - 1])) labels.pop();
   while (labels.length > 1 && TLDS.has(labels[labels.length - 1])) labels.pop();
   const out = [];
   for (const label of labels) {

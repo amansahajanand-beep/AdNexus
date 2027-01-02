@@ -9,16 +9,36 @@
  *   appName    → MOBILE_APP_NAME (display name)
  */
 
+const { isWebTld } = require('./webTlds');
+
+/** Common endings, accepted for any name. Every other ending goes through isWebTld (official list). */
 const WEB_TLD_RE = /\.(com|net|org|in|io|co|uk|dev|app|me|tv|info|biz|edu|gov|au|ca|de|fr|jp|sg|ae|us|online|site|xyz|store|shop|live|club|fun|top|space|website|today|world|news|blog|cloud|digital|link|click|pro|vip|icu|cyou|buzz)(\.[a-z]{2})?$/i;
 
+/** App IDs are written back to front (com.photo.gallery), so these first parts mean "app", not "website". */
+const APP_ID_PREFIX_RE = /^(com|org|net)\./i;
+
+/** Website host with any real domain ending (.com, .in, .online, .tech, …); not an app ID or an IP address. */
 function isLikelyWebDomain(s) {
-  return WEB_TLD_RE.test(String(s || '').trim());
+  const host = String(s || '').trim();
+  if (WEB_TLD_RE.test(host)) return true;
+  if (/\s/.test(host) || APP_ID_PREFIX_RE.test(host)) return false;
+  const labels = host.split('.');
+  return labels.length > 1 && labels.every(Boolean) && isWebTld(labels[labels.length - 1]);
+}
+
+/**
+ * Same check for a name taken from an ad unit, where app IDs are common too (xyz.videodownloader.free).
+ * With a less common ending only a plain root domain counts; subdomains still come from the GAM site name.
+ */
+function isLikelyWebDomainInAdUnit(s) {
+  const host = String(s || '').trim();
+  return WEB_TLD_RE.test(host) || (host.split('.').length === 2 && isLikelyWebDomain(host));
 }
 
 function domainFromAdUnit(site) {
   if (!site) return '';
   const prefix = String(site).replace(/\s*\(\d+\)\s*$/, '').trim().split('_')[0];
-  return isLikelyWebDomain(prefix) ? prefix : '';
+  return isLikelyWebDomainInAdUnit(prefix) ? prefix : '';
 }
 
 /** True when ad-unit root domain matches site host root (gamisco.com_* ↔ *.gamisco.com). */
@@ -274,6 +294,7 @@ function enrichReportRow(row) {
 
 module.exports = {
   isLikelyWebDomain,
+  isLikelyWebDomainInAdUnit,
   isLikelyAdUnitName,
   normalizeHost,
   pickSiteHost,

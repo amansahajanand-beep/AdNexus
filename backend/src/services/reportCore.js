@@ -1894,7 +1894,7 @@ async function ensureInventoryCatalog(token) {
   }
 }
 
-const LEGACY_CATALOG_KEYS = ['filter_catalog_inventory_v26', 'filter_catalog_inventory_v25'];
+const LEGACY_CATALOG_KEYS = ['filter_catalog_inventory_v27', 'filter_catalog_inventory_v26', 'filter_catalog_inventory_v25'];
 let catalogBgRefresh = null;
 // The catalog is rebuilt by the 00:05 daily cron (cron/index.js). Page loads only trigger a
 // safety-net rebuild if the saved copy is over a day old (e.g. the cron missed a run).
